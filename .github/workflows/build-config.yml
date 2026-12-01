@@ -39,3 +39,30 @@ jobs:
           test -f config/binary
           test -f config/chroot
           test -f config/source
+
+  build-iso:
+    needs: validate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Install ISO build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y \
+            live-build debootstrap xorriso squashfs-tools \
+            grub-pc-bin grub-efi-amd64-bin mtools dosfstools
+      - name: Build Nexus OS live ISO
+        run: bash scripts/build-iso.sh
+      - name: Upload ISO and checksum
+        uses: actions/upload-artifact@v4
+        with:
+          name: nexus-os-amd64-live-image
+          path: |
+            *.iso
+            *.iso.sha256
+          if-no-files-found: error
+          retention-days: 7

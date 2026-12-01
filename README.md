@@ -8,7 +8,7 @@ The product vision and foundational decisions are defined in [docs/MASTER_PROJEC
 
 The first engineering milestone establishes a Debian live-image build workflow using **Debian 13 (trixie)** and `live-build`. The initial image uses XFCE as a practical, replaceable desktop baseline while Nexus-specific shell components are developed. This is a bootstrap environment, not the finished Nexus desktop.
 
-The image targets amd64 UEFI/BIOS hybrid boot and includes:
+The image targets amd64 UEFI/BIOS hybrid boot, includes a small `/etc/nexus-release` identity marker and login banner, and provides:
 - Linux kernel and Debian live boot
 - XFCE desktop, LightDM, NetworkManager, and Thunar
 - PipeWire audio stack

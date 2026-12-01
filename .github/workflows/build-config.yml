@@ -31,11 +31,12 @@ jobs:
           apt-get install --no-install-recommends -y \
             live-build debootstrap xorriso squashfs-tools \
             grub-pc-bin grub-efi-amd64-bin mtools dosfstools \
-            syslinux-utils sudo shellcheck
+            syslinux-utils sudo shellcheck python3
 
           sh -n auto/config
           bash -n scripts/build-iso.sh
           shellcheck scripts/build-iso.sh
+          python3 -c 'import ast, pathlib; ast.parse(pathlib.Path("scripts/desktop-benchmark.py").read_text())'
           test -s config/package-lists/nexus.list.chroot
           ! grep -Ev '^[[:space:]]*(#.*)?$' config/package-lists/nexus.list.chroot | sort | uniq -d | grep .
 

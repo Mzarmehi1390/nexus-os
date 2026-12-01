@@ -4,11 +4,11 @@ set -Eeuo pipefail
 ROOT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"
 
-required_tools=(lb debootstrap xorriso mksquashfs grub-mkstandalone mcopy mkfs.vfat)
+required_tools=(lb debootstrap xorriso mksquashfs grub-mkstandalone mcopy mkfs.vfat isohybrid)
 for tool in "${required_tools[@]}"; do
   if ! command -v "$tool" >/dev/null 2>&1; then
     printf 'Missing required build tool: %s\n' "$tool" >&2
-    printf 'Install live-build, debootstrap, xorriso, squashfs-tools, grub-efi-amd64-bin, mtools, and dosfstools.\n' >&2
+    printf 'Install live-build, debootstrap, xorriso, squashfs-tools, grub-efi-amd64-bin, mtools, dosfstools, and syslinux-utils.\n' >&2
     exit 1
   fi
 done

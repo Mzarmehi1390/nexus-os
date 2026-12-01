@@ -370,3 +370,49 @@ This order reduces the risk of selecting UI or AI technology before hardware, ba
 
 ---
 **End of Nexus OS Technology Evaluation Framework v0.1.0.**
+
+
+## 11. Evidence snapshot — 2026-12-01
+
+This is a preliminary source review, not a final scoring exercise. Search snippets and project landing pages are useful for triage; approval still requires reviewing the relevant documentation, license, release/security history, and a Nexus prototype.
+
+### 11.1 Base-system findings
+
+| Candidate | Evidence observed | Initial implication | Remaining validation |
+|---|---|---|---|
+| NixOS | Official manual documents declarative system configuration, test/switch flows, and boot-generation rollback. | Strong candidate where reproducible declarative system state and rollback are central. | Installer customization, hardware enablement, binary cache trust, image build/release pipeline, contributor learning curve, desktop integration. |
+| Fedora Atomic family | Fedora describes rpm-ostree-based desktop variants; deployment-oriented updates and rollback are documented. | Strong candidate for an image/deployment model and desktop-focused upstream ecosystem. | Custom image ownership, layered-package constraints, recovery/installer customization, lifecycle policy, integration with Nexus-specific services. |
+| Debian Stable | Debian documents a five-year release lifecycle for stable releases (three years full support plus two years LTS); Debian 13 lists amd64 and arm64 among supported architectures. | Strong candidate where conservative package base and broad architecture coverage matter. | Transactional image/rollback design would need additional engineering; desktop freshness, custom installer, and update/recovery integration. |
+
+Sources:
+- NixOS manual: https://nixos.org/manual/nixos/stable/index.html
+- Fedora Atomic Desktops project: https://fedoraproject.org/wiki/Changes/AtomicDesktops
+- Debian release lifecycle: https://www.debian.org/releases/
+- Debian 13 release information: https://www.debian.org/releases/stable/index.en.html
+
+Preliminary conclusion: keep all three candidates open. NixOS currently aligns naturally with declarative configuration; Fedora Atomic aligns naturally with deployment-based desktop updates; Debian offers a conservative, broad-architecture base but would require Nexus to design more of its image/rollback layer. No candidate has yet been built or measured by Nexus.
+
+### 11.2 Display/compositor findings
+
+- Wayland is a protocol and architecture, not a ready-made desktop environment. The compositor owns important window-management and user-experience behavior; therefore, selecting Wayland does not by itself select the shell or compositor.
+- Mutter is a mature compositor/display-server library used by GNOME Shell and includes window management, compositing, focus, workspace, keybinding, and monitor-configuration functionality.
+- Smithay provides Rust building blocks for compositors; its own documentation explicitly says it is not a full compositor. Choosing it therefore means accepting responsibility for significant integration and product engineering.
+- KWin remains a candidate for an existing-compositor integration prototype; do not assume it is easier or more suitable without testing the required shell customization boundaries.
+
+Sources:
+- Wayland architecture: https://wayland.freedesktop.org/docs/book/Architecture.html
+- Wayland protocol model: https://wayland.freedesktop.org/docs/book/Protocol.html
+- Mutter documentation: https://gnome.pages.gitlab.gnome.org/mutter/
+- Smithay project and scope: https://github.com/Smithay/smithay
+
+Preliminary conclusion: keep Wayland as the leading protocol direction for evaluation, but do not approve a custom compositor yet. Compare (A) an existing compositor with a Nexus shell against (B) a nested Smithay proof-of-concept. A custom compositor is a high-maintenance choice and must demonstrate a requirement that cannot reasonably be met by an existing compositor.
+
+### 11.3 Required next prototypes
+
+1. Build the same minimal bootable image using the leading base-system candidates in isolated, reproducible environments.
+2. Boot each image in the same UEFI VM profile; record image size, build time, boot success, update behavior, rollback behavior, and idle resources.
+3. On the first physical x86_64 reference device, test firmware, graphics, network, audio, input, suspend/resume, and recovery.
+4. Launch representative Wayland clients in an existing-compositor environment; validate scaling, multi-monitor, clipboard, portals, screen capture, accessibility, and session recovery.
+5. Build a minimal nested Smithay compositor experiment only after the existing-compositor baseline is working; compare engineering scope and frame-time/input latency under the same test conditions.
+
+Do not turn this snapshot into weighted scores until versions, hardware, methods, and evidence are recorded. No benchmark has been run as part of this document update.

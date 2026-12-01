@@ -23,7 +23,7 @@ jobs:
       - name: Check out source
         uses: actions/checkout@v4
         with:
-          ref: engineering/bootable-live-image
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
 
       - name: Validate configuration and build Nexus OS ISO
         run: |
@@ -49,6 +49,12 @@ jobs:
           chmod 0440 /etc/sudoers.d/nexusbuild
           chown -R nexusbuild:nexusbuild "$GITHUB_WORKSPACE"
           su --command "cd '$GITHUB_WORKSPACE' && bash scripts/build-iso.sh" nexusbuild
+
+          iso="$(find "$GITHUB_WORKSPACE" -maxdepth 1 -type f -name '*.iso' -print -quit)"
+          test -n "$iso"
+          test -s "$iso.sha256"
+          xorriso -indev "$iso" -pvd_info >/dev/null
+          sha256sum --check "$iso.sha256"
 
       - name: Upload ISO and checksum
         uses: actions/upload-artifact@v4

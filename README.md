@@ -11,7 +11,8 @@ Nexus OS is a hybrid Linux-based operating system project focused on a distincti
 ## Start here
 
 - [Master Project Context](docs/MASTER_PROJECT_CONTEXT.md) — primary vision, scope, architecture direction, constraints, and engineering model.
-- [AI Agent Instructions](AGENTS.md) — repository-wide contributor rules.
+- [Product Requirements (PRD)](docs/PRODUCT_REQUIREMENTS.md) — product goals, users, prioritized requirements, acceptance evidence, release scope, and open questions.
+- [AI Agent Instructions](AGENTS.md) — repository-wide contributor rules and branch boundaries.
 - [Decision Register](docs/DECISIONS.md) — approved decisions and technology questions under investigation.
 - [Preliminary Roadmap](docs/ROADMAP.md) — phases and exit evidence.
 
@@ -24,6 +25,10 @@ Nexus OS is a hybrid Linux-based operating system project focused on a distincti
 - Prefer mature foundations; custom-build where it creates meaningful value.
 - Controlled autonomous development with explicit approval for high-impact decisions.
 
+## Repository and branch policy
+
+This repository is private. The `docs/master-project-context-v0.1.0` branch is reserved for project context, product requirements, decisions, roadmap, and AI-contributor guidance. OS implementation work belongs on separate implementation branches and must not be mixed into this documentation branch. Do not merge the context branch into `main` without explicit user approval.
+
 ## Repository
 
-This repository is private. See the project documents above before proposing or implementing architectural changes.
+Read the project documents above before proposing or implementing architectural changes.

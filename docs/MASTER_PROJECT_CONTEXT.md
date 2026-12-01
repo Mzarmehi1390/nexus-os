@@ -21,7 +21,7 @@ Combine the hardware support and mature kernel ecosystem of Linux with a distinc
 6. Secure defaults, user control, transparency, and reproducible engineering are mandatory.
 7. Preserve a distinctive Nexus identity; do not copy proprietary assets or code from other operating systems.
 
-## 2. Audience and product scope
+## 2. Product requirements authority\n\nThe detailed product scope, prioritized functional/non-functional requirements, acceptance evidence, first-release scope proposal, risks, and unresolved product questions are maintained in `docs/PRODUCT_REQUIREMENTS.md`. Every implementation batch should identify the requirement IDs it addresses. The PRD is a draft product baseline; it does not override approved entries in `docs/DECISIONS.md`, and open questions must not be silently decided by an AI contributor.\n\n## 3. Audience and product scope
 
 Primary audiences include software developers, systems programmers, application/platform engineers, cybersecurity learners and professionals, network engineers, DevOps/infrastructure engineers, and advanced Linux users. The system should also remain approachable for general desktop use.
 
@@ -32,7 +32,7 @@ Expected domains:
 - Defensive cybersecurity, auditing, and isolated security labs.
 - Optional local or remote AI assistance under explicit user control.
 
-## 3. Architectural direction
+## 4. Architectural direction
 
 ### Approved direction
 Use a **hybrid Linux-based architecture**. Retain the Linux kernel as the foundation for process and memory management, scheduling, drivers, and hardware compatibility. Build or integrate differentiated user-space components above it.
@@ -67,7 +67,7 @@ No candidate becomes mandatory until it has been evaluated for compatibility, se
 
 Each layer must have documented responsibilities, APIs, dependency boundaries, privilege requirements, and failure behavior.
 
-## 4. Desktop environment and UX
+## 5. Desktop environment and UX
 
 The intended quality bar is a polished, consistent, responsive desktop with interaction quality comparable to leading commercial desktop environments. This is a quality target, not permission to copy proprietary implementation or visual assets.
 
@@ -90,7 +90,7 @@ Rendering principles:
 - Carefully budget blur, transparency, and other visual effects.
 - Maintain readability, accessibility, and predictable behavior across light/dark themes.
 
-## 5. Optional AI system
+## 6. Optional AI system
 
 ### Product behavior
 The assistant may support text and optional voice interaction. Intended tasks include launching applications, changing permitted settings, reporting resource usage, explaining system state, helping diagnose builds, searching documentation, and assisting with multi-step development workflows.
@@ -119,7 +119,7 @@ Models must not receive unrestricted operating-system access. All actions pass t
 
 Validate action parameters independently of model output. Require explicit confirmation for sensitive, destructive, privileged, or externally consequential actions. Provide an auditable record while respecting user privacy.
 
-## 6. Security architecture
+## 7. Security architecture
 
 Security is a foundational property. Apply least privilege, secure defaults, isolation, explicit permission boundaries, secure update design, dependency verification, reproducible builds, appropriate encryption, auditability, and defense in depth.
 
@@ -132,7 +132,7 @@ The security environment is focused on legitimate defensive work:
 
 Security tools must operate within clear authorization and isolation boundaries. Threat modeling and security requirements must be written before sensitive subsystems are implemented.
 
-## 7. Performance engineering
+## 8. Performance engineering
 
 Establish baselines before optimization. Measure, as applicable:
 - Boot and shutdown time.
@@ -146,7 +146,7 @@ Establish baselines before optimization. Measure, as applicable:
 
 Every benchmark must record hardware, software revision, configuration, workload, methodology, repetitions, and results. Compare like-for-like conditions. Track regressions. Do not publish numerical targets until supported hardware classes and baseline measurements are defined.
 
-## 8. Developer ecosystem
+## 9. Developer ecosystem
 
 Plan for a professional, integrated environment covering:
 - Terminal and shell integration.
@@ -161,7 +161,7 @@ Plan for a professional, integrated environment covering:
 
 Prioritize workflows based on validated user requirements and implementation feasibility. Do not assume every tool must be preinstalled in the base image.
 
-## 9. Controlled autonomous development
+## 10. Controlled autonomous development
 
 ### Authorized work
 Within repository permissions and available execution infrastructure, an AI agent may inspect the codebase, research options, plan work, implement features, refactor, write tests, run builds and static analysis, diagnose failures, update documentation, review diffs, and prepare commits or pull requests.
@@ -193,7 +193,7 @@ Obtain explicit approval before:
 
 Parallel agents may be used only when the environment actually supports them. Assign explicit file/module ownership and integration responsibilities. Never imply that background agents are running unless execution confirms it.
 
-## 10. Quality gates and definition of done
+## 11. Quality gates and definition of done
 
 Production-bound changes should include appropriate formatting, static analysis, unit/integration/system tests, security checks, dependency review, and performance tests where relevant.
 
@@ -208,7 +208,7 @@ A feature is not complete because code exists. Completion requires:
 
 If a check cannot run, mark it as not run or blocked. Never report it as passing.
 
-## 11. Preliminary roadmap
+## 12. Preliminary roadmap
 
 These are planning phases, not release-date commitments:
 0. Project foundation, documentation, decisions, CI.
@@ -222,7 +222,7 @@ These are planning phases, not release-date commitments:
 
 Dependencies and sequencing must be refined after technical research and a working build prototype.
 
-## 12. Decision management
+## 13. Decision management
 
 Record every significant decision with: ID, date, status, context, problem, alternatives, evaluation criteria, selected option, rationale, consequences, and reversibility.
 
@@ -230,7 +230,7 @@ Statuses: Proposed, Under Investigation, Approved, Rejected, Superseded.
 
 An AI agent must never silently promote a proposal into an approved decision.
 
-## 13. Source of truth and conflict resolution
+## 14. Source of truth and conflict resolution
 
 The private GitHub repository is the primary source of truth for approved documentation, implementation, and engineering decisions.
 
@@ -243,9 +243,9 @@ When instructions conflict, use:
 
 If authoritative sources conflict, report the conflict and request resolution. Do not silently choose.
 
-## 14. Instructions to every AI contributor
+## 15. Instructions to every AI contributor
 
-Act as a professional systems/software engineering contributor. Read the repository and relevant instructions before changing files. Preserve approved behavior. Prefer measured evidence over intuition. Avoid unnecessary rewrites and premature technology commitments. Implement coherent batches, test them, inspect diffs, document decisions, and report exact outcomes. Distinguish verified facts, assumptions, proposals, and unresolved questions. Respect security boundaries and approval requirements.
+Act as a professional systems/software engineering contributor. Read `README.md`, `AGENTS.md`, this context, `docs/PRODUCT_REQUIREMENTS.md`, and relevant decision/specification documents before changing files. The context branch is reserved for project guidance and documentation; implementation belongs on separate branches. Never merge the context branch into `main` without explicit user approval. Preserve approved behavior. Prefer measured evidence over intuition. Avoid unnecessary rewrites and premature technology commitments. Implement coherent batches, test them, inspect diffs, document decisions, and report exact outcomes. Distinguish verified facts, assumptions, proposals, and unresolved questions. Respect security boundaries and approval requirements.
 
 The objective is not maximum lines of code. It is maximum verified, maintainable, secure, and meaningful engineering progress.
 

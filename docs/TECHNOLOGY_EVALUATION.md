@@ -416,3 +416,36 @@ Preliminary conclusion: keep Wayland as the leading protocol direction for evalu
 5. Build a minimal nested Smithay compositor experiment only after the existing-compositor baseline is working; compare engineering scope and frame-time/input latency under the same test conditions.
 
 Do not turn this snapshot into weighted scores until versions, hardware, methods, and evidence are recorded. No benchmark has been run as part of this document update.
+
+
+### 11.4 IPC, service activation, and authorization findings
+
+Primary-source review indicates that these concerns should be treated as separate architectural layers rather than choosing one technology to do everything:
+
+- **D-Bus** provides a standard Linux desktop/system message-bus model, authentication, message routing, service activation, and policy controls. Its API-design guidance distinguishes the system bus from a per-user session bus and warns that the session bus is generally not a privilege boundary.
+- **polkit** is an authorization decision service for privileged mechanisms that receive requests from unprivileged subjects. It does not replace input validation or service-side authorization checks; the privileged mechanism must still treat the caller and all request parameters as untrusted.
+- **systemd socket activation** can create/listen on sockets before a daemon starts and pass the sockets to it, allowing on-demand service startup and cleaner daemon lifecycle handling.
+- **Unix domain sockets** remain a candidate for narrow private service APIs where a message bus would add unnecessary routing or API surface. Peer identity, access control, protocol versioning, and message validation must be explicitly designed.
+
+Sources:
+- D-Bus specification: https://dbus.freedesktop.org/doc/dbus-specification.html
+- D-Bus API design and security guidance: https://dbus.freedesktop.org/doc/dbus-api-design.html
+- polkit reference manual: https://polkit.pages.freedesktop.org/polkit/polkit.8.html
+- polkit application best practices: https://www.freedesktop.org/software/polkit/docs/latest/polkit-apps.html
+- systemd daemon/socket activation guidance: https://www.freedesktop.org/software/systemd/man/latest/daemon.html
+
+**Preliminary architectural hypothesis (not approved):**
+1. Use D-Bus as the default integration candidate for desktop/system services where Linux desktop interoperability and service activation are useful.
+2. Use polkit or an equivalently reviewed authorization authority for specific privileged operations, with narrowly scoped actions and explicit user interaction where policy requires it.
+3. Use Unix domain sockets for private, narrow, high-throughput or tightly scoped internal APIs when D-Bus is not a better fit.
+4. Keep service authentication, authorization, input validation, and audit logging inside the service boundary. A successful IPC connection must never be treated as permission to perform every operation.
+5. Keep AI tool execution behind the same policy gateway as other untrusted clients; AI must not gain a privileged bypass path.
+
+Required prototype:
+- Define one read-only service API and one privileged operation with a narrow typed request.
+- Test caller identity, unauthorized caller denial, malformed/oversized messages, replay/idempotency behavior, timeout/cancellation, service restart, and audit events.
+- Verify that authorization is checked by the privileged mechanism, not trusted to the client UI.
+- Compare D-Bus plus polkit against a Unix-socket implementation for complexity, compatibility, observability, and resource overhead.
+- Verify service activation and shutdown behavior on the selected base system.
+
+No IPC prototype or security test has been executed by this documentation update.

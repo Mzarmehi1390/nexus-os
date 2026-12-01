@@ -1,6 +1,8 @@
 # Base operating system and live boot
 linux-image-amd64
 live-boot
+live-config
+live-config-systemd
 systemd-sysv
 systemd-timesyncd
 sudo

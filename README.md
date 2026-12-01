@@ -6,7 +6,7 @@ The product vision and foundational decisions are defined in [docs/MASTER_PROJEC
 
 ## Current implementation
 
-The first engineering milestone establishes a reproducible Debian live-image build using **Debian 13 (trixie)** and `live-build`. The initial image uses XFCE as a practical, replaceable desktop baseline while Nexus-specific shell components are developed. This is a bootstrap environment, not the finished Nexus desktop.
+The first engineering milestone establishes a Debian live-image build workflow using **Debian 13 (trixie)** and `live-build`. The initial image uses XFCE as a practical, replaceable desktop baseline while Nexus-specific shell components are developed. This is a bootstrap environment, not the finished Nexus desktop.
 
 The image targets amd64 UEFI/BIOS hybrid boot and includes:
 - Linux kernel and Debian live boot
@@ -46,7 +46,7 @@ The build invokes `sudo` for the privileged live-build stage. Generated files ar
 
 ## Testing
 
-The GitHub Actions workflow validates that live-build can generate its configuration on every push to `main` and `engineering/**`, and on pull requests. A successful configuration check is not equivalent to a completed ISO build or a boot test; those remain explicit validation steps.
+The GitHub Actions workflow validates that live-build can generate its configuration on every push to `main` and `engineering/**`, and on pull requests. A successful configuration check is not equivalent to a completed ISO build or a boot test; those remain explicit validation steps. Package versions currently follow the Debian trixie repositories, so this milestone does not claim bit-for-bit reproducible ISO output.
 
 For a manual boot test, use a disposable VM (for example QEMU/KVM) and attach the generated ISO as a virtual CD-ROM. Do not test an early OS image on a machine containing important data.
 

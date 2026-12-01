@@ -15,8 +15,8 @@ check-deps:
 config: check-deps
 	@lb config
 
-build: config
-	@sudo lb build
+build:
+	@bash scripts/build-iso.sh
 
 clean:
 	@sudo lb clean --purge 2>/dev/null || true

@@ -25,7 +25,7 @@ Use a Debian 13 (trixie) amd64 host or VM. Install the build dependencies:
 ```sh
 sudo apt update
 sudo apt install --no-install-recommends live-build debootstrap xorriso \
-  squashfs-tools grub-pc-bin grub-efi-amd64-bin mtools dosfstools
+  squashfs-tools grub-pc-bin grub-efi-amd64-bin mtools dosfstools syslinux-utils
 ```
 
 Build the ISO from the repository root as a normal user:

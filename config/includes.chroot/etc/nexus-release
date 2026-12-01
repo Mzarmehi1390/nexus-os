@@ -1,0 +1,6 @@
+Nexus OS development image
+Version: 0.1.0-dev
+Base: Debian GNU/Linux 13 (trixie)
+Architecture: amd64
+Desktop: XFCE bootstrap (temporary)
+Status: experimental; not for production use

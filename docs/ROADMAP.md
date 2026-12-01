@@ -17,6 +17,7 @@
 
 Phase 0 remains in progress. Its documentation baseline now includes:
 - [x] Master project context and contributor instructions.
+- [x] AI agent operating model and branch/approval policy.
 - [x] Decision register with approved decisions separated from open evaluations.
 - [x] Preliminary phase roadmap.
 - [x] Initial product requirements baseline (draft; open product questions remain).

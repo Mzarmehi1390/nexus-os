@@ -13,44 +13,16 @@ permissions:
   contents: read
 
 jobs:
-  validate:
-    runs-on: ubuntu-latest
-    container: debian:trixie
-    steps:
-      - name: Check out source
-        uses: actions/checkout@v4
-        with:
-          # Use the source branch SHA directly. The synthetic PR merge ref can
-          # be unavailable for private repositories in some app-token setups.
-          ref: engineering/bootable-live-image
-      - name: Install live-build
-        run: |
-          apt-get update
-          apt-get install --no-install-recommends -y live-build debootstrap xorriso shellcheck
-      - name: Check shell syntax and package manifest
-        run: |
-          sh -n auto/config
-          bash -n scripts/build-iso.sh
-          shellcheck scripts/build-iso.sh
-          test -s config/package-lists/nexus.list.chroot
-          ! grep -Ev '^[[:space:]]*(#.*)?$' config/package-lists/nexus.list.chroot | sort | uniq -d | grep .
-      - name: Validate live-build configuration
-        run: |
-          bash auto/config
-          test -f config/binary
-          test -f config/chroot
-          test -f config/source
-
-  build-iso:
-    needs: validate
+  validate-and-build:
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - name: Check out source
         uses: actions/checkout@v4
         with:
           ref: engineering/bootable-live-image
-      - name: Build ISO in a privileged Debian trixie container
+
+      - name: Validate and build in privileged Debian trixie container
         run: |
           docker run --privileged --rm \
             -v "$GITHUB_WORKSPACE:/workspace" \
@@ -61,13 +33,26 @@ jobs:
               apt-get install --no-install-recommends -y \
                 live-build debootstrap xorriso squashfs-tools \
                 grub-pc-bin grub-efi-amd64-bin mtools dosfstools \
-                syslinux-utils sudo
+                syslinux-utils sudo shellcheck
+
+              sh -n auto/config
+              bash -n scripts/build-iso.sh
+              shellcheck scripts/build-iso.sh
+              test -s config/package-lists/nexus.list.chroot
+              ! grep -Ev "^[[:space:]]*(#.*)?$" config/package-lists/nexus.list.chroot | sort | uniq -d | grep .
+
+              bash auto/config
+              test -f config/binary
+              test -f config/chroot
+              test -f config/source
+
               useradd --create-home --uid 1001 nexusbuild
               echo "nexusbuild ALL=(ALL) NOPASSWD: ALL" > /etc/sudoers.d/nexusbuild
               chmod 0440 /etc/sudoers.d/nexusbuild
               chown -R nexusbuild:nexusbuild /workspace
               su --command "cd /workspace && bash scripts/build-iso.sh" nexusbuild
             '
+
       - name: Upload ISO and checksum
         uses: actions/upload-artifact@v4
         with:

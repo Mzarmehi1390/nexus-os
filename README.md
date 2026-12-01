@@ -1,16 +1,18 @@
 # Nexus OS
 
-Nexus OS is an independent, professional Linux-based desktop operating system. It retains the Linux kernel and aims to deliver a polished, macOS-inspired desktop experience with a distinctly Nexus identity.
+Nexus OS is an independent, professional Linux-based desktop operating system. It retains the Linux kernel and aims to deliver a polished, macOS-inspired desktop experience with a distinctly Nexus identity and a primary focus on software developers.
 
-The desktop product direction is documented in [Nexus Desktop UX Direction](docs/NEXUS_DESKTOP_UX.md). The current compositor/session prototype comparison is tracked in [ADR 0001](docs/adr/0001-desktop-platform-prototype.md).
+The long-term product contract is defined in [Product Requirements](docs/PRODUCT_REQUIREMENTS.md), with delivery sequencing in the [Engineering Roadmap](docs/ROADMAP.md). The desktop experience is detailed in [Nexus Desktop UX Direction](docs/NEXUS_DESKTOP_UX.md), and current compositor/session candidates are tracked in [ADR 0001](docs/adr/0001-desktop-platform-prototype.md).
 
-## Desktop product target
+## Product direction
 
-The intended experience includes a persistent top bar/global menu, a compact dock, polished window management and workspaces, fast keyboard-first search, a coherent file manager, and unified system settings. The target is macOS-level familiarity and consistency—not a pixel-for-pixel copy of Apple's proprietary interface or assets.
+Nexus combines four first-class goals:
+- A carefully optimized Linux foundation with maintainable kernel updates.
+- A cohesive, polished desktop with a Nexus identity and macOS-level interaction quality.
+- A developer-first workstation with curated toolchains, project isolation, containers, debugging, and diagnostics.
+- Nexus Intelligence: a local-first assistant, enabled by default but fully disableable, which can converse and perform explicitly authorized system actions.
 
-**Low resource use is a first-class requirement.** The core shell and settings should use native, shared components; no Electron-based core shell; minimal resident services; near-zero idle CPU; optional visual effects; and responsive operation on modest hardware. Memory, CPU, login time, and responsiveness must be measured before calling the desktop lightweight.
-
-Linux applications do not all export menus in a common format. Nexus will provide a global menu where applications support it and a consistent fallback for applications that do not.
+Low resource use is a requirement across all components. AI models are loaded on demand, not kept resident by default; core OS operation never depends on AI or network access. No model, compositor, toolkit, or kernel patch is selected without evidence and testing.
 
 ## Current implementation
 
@@ -23,8 +25,6 @@ The image targets amd64 UEFI/BIOS hybrid boot and provides:
 - Common firmware and hardware diagnostics
 - Git, compiler toolchain, GDB, and basic network diagnostics
 - Firefox ESR
-
-AI is intentionally not part of the boot-critical or desktop-critical path.
 
 ## Build environment
 
@@ -83,8 +83,9 @@ For a manual boot test, use a disposable VM and attach the generated ISO as a vi
 
 ## Project principles
 
-- AI is optional and never receives unrestricted system privileges.
-- Normal desktop operation must not depend on network access or AI services.
+- AI is enabled by default in the intended installed product, but is fully disableable and must not be required for normal operation.
+- AI never receives unrestricted system privileges; supported actions go through a validated, permission-checked API.
+- Local models are loaded on demand; no large model is bundled in the base ISO.
 - Preserve upstream Linux security and update mechanisms.
 - Keep the system modular, accessible, measurable, and testable.
 - Keep the working live-image path bootable while the Nexus desktop is developed.

@@ -35,7 +35,8 @@ jobs:
 
           sh -n auto/config
           bash -n scripts/build-iso.sh
-          shellcheck scripts/build-iso.sh
+          bash -n scripts/test-iso-vm.sh
+          shellcheck scripts/build-iso.sh scripts/test-iso-vm.sh
           python3 -c 'import ast, pathlib; ast.parse(pathlib.Path("scripts/desktop-benchmark.py").read_text())'
           test -s config/package-lists/nexus.list.chroot
           ! grep -Ev '^[[:space:]]*(#.*)?$' config/package-lists/nexus.list.chroot | sort | uniq -d | grep .

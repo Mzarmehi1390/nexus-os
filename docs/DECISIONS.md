@@ -53,8 +53,8 @@ Statuses:
 
 ### NEXUS-0101 — Base system
 - **Status:** Under Investigation
-- **Candidates:** NixOS and other suitable Linux foundations.
-- **Required evaluation:** Reproducible builds, package/update model, hardware support, security, maintainability, installer path, and suitability for a custom desktop product.
+- **Candidates:** NixOS; Fedora Atomic family; Debian Stable; Ubuntu LTS or another suitable Linux foundation if evidence justifies it.
+- **Required evaluation:** Reproducible builds, declarative configuration, transactional updates/rollback, package/update model, hardware support, security, lifecycle, maintainability, installer path, and suitability for a custom desktop product. A preliminary evidence snapshot exists in `docs/TECHNOLOGY_EVALUATION.md`; no candidate has been built or benchmarked by Nexus.
 
 ### NEXUS-0102 — Systems languages
 - **Status:** Proposed
@@ -63,8 +63,8 @@ Statuses:
 
 ### NEXUS-0103 — Display and compositor stack
 - **Status:** Under Investigation
-- **Candidates:** Wayland and a Smithay-based or alternative compositor.
-- **Required evaluation:** GPU/driver compatibility, accessibility, multi-monitor behavior, input, color management, performance, and maintenance cost.
+- **Candidates:** Wayland protocol; KWin, Mutter, and Smithay-based compositor prototype; other maintained alternatives if justified.
+- **Required evaluation:** GPU/driver compatibility, accessibility, multi-monitor behavior, input, color management, performance, maintenance cost, and the difference between integrating an existing compositor and owning a custom compositor. See `docs/TECHNOLOGY_EVALUATION.md`.
 
 ### NEXUS-0104 — Package and application distribution
 - **Status:** Under Investigation

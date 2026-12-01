@@ -76,5 +76,12 @@ Statuses:
 - **Candidates:** Existing open-weight models, including DeepSeek; local inference runtimes to be evaluated.
 - **Required evaluation:** License, quality, hardware requirements, privacy, offline operation, load/unload behavior, and resource isolation.
 
+
+### NEXUS-0106 — IPC and privileged-operation authorization
+- **Status:** Under Investigation
+- **Candidates:** D-Bus for desktop/system integration; polkit or an equivalent reviewed authority for privileged-operation authorization; Unix domain sockets for narrowly scoped private APIs; systemd socket activation where supported by the selected base.
+- **Required evaluation:** Caller identity, service-side authorization, input validation, least privilege, activation/lifecycle, protocol compatibility, auditability, cancellation, and runtime overhead. AI requests must pass through the same authorization gateway as other untrusted clients.
+- **Evidence:** Preliminary source review recorded in `docs/TECHNOLOGY_EVALUATION.md`; no Nexus prototype or security test has been run.
+
 ---
 Do not treat proposed or under-investigation entries as approved implementation requirements.

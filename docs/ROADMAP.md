@@ -13,6 +13,21 @@
 | 6 | Optimization and stabilization | Reproducible benchmarks, compatibility matrix, security/reliability results |
 | 7 | Release engineering | Installer, update/rollback strategy, release checks, user documentation |
 
+## Phase 0 — foundation exit checklist
+
+Phase 0 remains in progress. Its documentation baseline now includes:
+- [x] Master project context and contributor instructions.
+- [x] Decision register with approved decisions separated from open evaluations.
+- [x] Preliminary phase roadmap.
+- [x] Initial product requirements baseline (draft; open product questions remain).
+- [ ] Architecture evaluation plan and subsystem boundary map.
+- [ ] Threat-modeling approach and initial system threat model.
+- [ ] Initial hardware/support target decision.
+- [ ] CI strategy and a validated minimal documentation/build workflow.
+- [ ] Reproducible development environment specification.
+
+A checked documentation item means the corresponding document exists; it does not mean the underlying operating-system capability has been implemented or validated.
+
 ## Planning rules
 - Do not assign release dates before estimating dependencies and validating build feasibility.
 - Define measurable acceptance criteria for each milestone.

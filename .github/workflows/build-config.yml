@@ -1,0 +1,29 @@
+name: Build configuration
+
+on:
+  push:
+    branches:
+      - main
+      - "engineering/**"
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Install live-build
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y live-build debootstrap xorriso
+      - name: Validate live-build configuration
+        run: |
+          lb config
+          test -f config/binary
+          test -f config/chroot
+          test -f config/source

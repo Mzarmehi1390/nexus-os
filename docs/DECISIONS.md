@@ -43,6 +43,12 @@ Statuses:
 - **Decision:** AI assistance is optional; the operating system must remain fully usable with AI disabled.
 - **Rationale:** User control, privacy, resource efficiency, and resilience.
 
+### NEXUS-0007 — Documentation/context branch purpose
+- **Status:** Approved
+- **Decision:** The `docs/master-project-context-v0.1.0` branch is reserved for project context, product requirements, AI-contributor guidance, architecture/product documentation, decisions, and roadmap maintenance. Operating-system implementation code belongs on separate implementation branches.
+- **Rationale:** Keep the AI's project instructions and product/engineering reference material coherent and separate from implementation work.
+- **Governance:** Do not merge this branch into `main` without explicit user approval. Documentation changes on this branch do not authorize changes to repository visibility, access, licensing, or release policy.
+
 ## Proposed / under investigation
 
 ### NEXUS-0101 — Base system

@@ -43,6 +43,7 @@ jobs:
   build-iso:
     needs: validate
     runs-on: ubuntu-24.04
+    container: debian:trixie
     timeout-minutes: 45
     steps:
       - name: Check out source
@@ -51,12 +52,16 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - name: Install ISO build dependencies
         run: |
-          sudo apt-get update
-          sudo apt-get install --no-install-recommends -y \
+          apt-get update
+          apt-get install --no-install-recommends -y \
             live-build debootstrap xorriso squashfs-tools \
-            grub-pc-bin grub-efi-amd64-bin mtools dosfstools
-      - name: Build Nexus OS live ISO
-        run: bash scripts/build-iso.sh
+            grub-pc-bin grub-efi-amd64-bin mtools dosfstools sudo
+          useradd --create-home --uid 1001 nexusbuild
+          echo "nexusbuild ALL=(ALL) NOPASSWD: ALL" > /etc/sudoers.d/nexusbuild
+          chmod 0440 /etc/sudoers.d/nexusbuild
+          chown -R nexusbuild:nexusbuild "$GITHUB_WORKSPACE"
+      - name: Build Nexus OS live ISO as an unprivileged user
+        run: su --command "cd '$GITHUB_WORKSPACE' && bash scripts/build-iso.sh" nexusbuild
       - name: Upload ISO and checksum
         uses: actions/upload-artifact@v4
         with:

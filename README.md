@@ -46,7 +46,7 @@ The build invokes `sudo` for the privileged live-build stage. Generated files ar
 
 ## Testing
 
-The GitHub Actions workflow validates that live-build can generate its configuration on every push to `main` and `engineering/**`, and on pull requests. A successful configuration check is not equivalent to a completed ISO build or a boot test. CI now runs a separate full ISO build after configuration validation and uploads the ISO plus checksum as a short-lived workflow artifact; VM boot testing remains a separate validation step. Package versions currently follow the Debian trixie repositories, so this milestone does not claim bit-for-bit reproducible ISO output.
+The GitHub Actions workflow validates that live-build can generate its configuration on every push to `main` and `engineering/**`, and on pull requests. A successful configuration check is not equivalent to a completed ISO build or a boot test. CI now runs a separate full ISO build after configuration validation in an ephemeral privileged Debian trixie container (live-build needs mount support) and uploads the ISO plus checksum as a short-lived workflow artifact; VM boot testing remains a separate validation step. Package versions currently follow the Debian trixie repositories, so this milestone does not claim bit-for-bit reproducible ISO output.
 
 For a manual boot test, use a disposable VM (for example QEMU/KVM) and attach the generated ISO as a virtual CD-ROM. Do not test an early OS image on a machine containing important data.
 

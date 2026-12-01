@@ -55,7 +55,7 @@ jobs:
           apt-get update
           apt-get install --no-install-recommends -y \
             live-build debootstrap xorriso squashfs-tools \
-            grub-pc-bin grub-efi-amd64-bin mtools dosfstools sudo
+            grub-pc-bin grub-efi-amd64-bin mtools dosfstools syslinux-utils sudo
           useradd --create-home --uid 1001 nexusbuild
           echo "nexusbuild ALL=(ALL) NOPASSWD: ALL" > /etc/sudoers.d/nexusbuild
           chmod 0440 /etc/sudoers.d/nexusbuild

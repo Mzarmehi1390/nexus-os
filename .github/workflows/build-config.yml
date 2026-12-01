@@ -14,7 +14,10 @@ permissions:
 
 jobs:
   validate-and-build:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
+    container:
+      image: debian:trixie
+      options: --privileged
     timeout-minutes: 60
     steps:
       - name: Check out source
@@ -22,36 +25,30 @@ jobs:
         with:
           ref: engineering/bootable-live-image
 
-      - name: Validate and build in privileged Debian trixie container
+      - name: Validate configuration and build Nexus OS ISO
         run: |
-          docker run --privileged --rm \
-            -v "$GITHUB_WORKSPACE:/workspace" \
-            -w /workspace \
-            debian:trixie \
-            bash -euxo pipefail -c '
-              apt-get update
-              apt-get install --no-install-recommends -y \
-                live-build debootstrap xorriso squashfs-tools \
-                grub-pc-bin grub-efi-amd64-bin mtools dosfstools \
-                syslinux-utils sudo shellcheck
+          apt-get update
+          apt-get install --no-install-recommends -y \
+            live-build debootstrap xorriso squashfs-tools \
+            grub-pc-bin grub-efi-amd64-bin mtools dosfstools \
+            syslinux-utils sudo shellcheck
 
-              sh -n auto/config
-              bash -n scripts/build-iso.sh
-              shellcheck scripts/build-iso.sh
-              test -s config/package-lists/nexus.list.chroot
-              ! grep -Ev "^[[:space:]]*(#.*)?$" config/package-lists/nexus.list.chroot | sort | uniq -d | grep .
+          sh -n auto/config
+          bash -n scripts/build-iso.sh
+          shellcheck scripts/build-iso.sh
+          test -s config/package-lists/nexus.list.chroot
+          ! grep -Ev '^[[:space:]]*(#.*)?$' config/package-lists/nexus.list.chroot | sort | uniq -d | grep .
 
-              bash auto/config
-              test -f config/binary
-              test -f config/chroot
-              test -f config/source
+          bash auto/config
+          test -f config/binary
+          test -f config/chroot
+          test -f config/source
 
-              useradd --create-home --uid 1001 nexusbuild
-              echo "nexusbuild ALL=(ALL) NOPASSWD: ALL" > /etc/sudoers.d/nexusbuild
-              chmod 0440 /etc/sudoers.d/nexusbuild
-              chown -R nexusbuild:nexusbuild /workspace
-              su --command "cd /workspace && bash scripts/build-iso.sh" nexusbuild
-            '
+          useradd --create-home --uid 1001 nexusbuild
+          echo "nexusbuild ALL=(ALL) NOPASSWD: ALL" > /etc/sudoers.d/nexusbuild
+          chmod 0440 /etc/sudoers.d/nexusbuild
+          chown -R nexusbuild:nexusbuild "$GITHUB_WORKSPACE"
+          su --command "cd '$GITHUB_WORKSPACE' && bash scripts/build-iso.sh" nexusbuild
 
       - name: Upload ISO and checksum
         uses: actions/upload-artifact@v4

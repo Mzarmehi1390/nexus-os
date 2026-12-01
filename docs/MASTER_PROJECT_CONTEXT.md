@@ -21,7 +21,15 @@ Combine the hardware support and mature kernel ecosystem of Linux with a distinc
 6. Secure defaults, user control, transparency, and reproducible engineering are mandatory.
 7. Preserve a distinctive Nexus identity; do not copy proprietary assets or code from other operating systems.
 
-## 2. AI contributor operating model\n\nDetailed rules for task classification, approval boundaries, execution cycles, branch separation, multi-agent coordination, validation evidence, and completion reporting are maintained in `docs/AI_AGENT_OPERATING_MODEL.md`. All AI contributors must follow that operating model together with `AGENTS.md`.\n\n## 3. Product requirements authority\n\nThe detailed product scope, prioritized functional/non-functional requirements, acceptance evidence, first-release scope proposal, risks, and unresolved product questions are maintained in `docs/PRODUCT_REQUIREMENTS.md`. Every implementation batch should identify the requirement IDs it addresses. The PRD is a draft product baseline; it does not override approved entries in `docs/DECISIONS.md`, and open questions must not be silently decided by an AI contributor.\n\n## 4. Audience and product scope
+## 2. AI contributor operating model
+
+Detailed rules for task classification, approval boundaries, execution cycles, branch separation, multi-agent coordination, validation evidence, and completion reporting are maintained in `docs/AI_AGENT_OPERATING_MODEL.md`. All AI contributors must follow that operating model together with `AGENTS.md`.
+
+## 3. Product requirements authority
+
+The detailed product scope, prioritized functional/non-functional requirements, acceptance evidence, first-release scope proposal, risks, and unresolved product questions are maintained in `docs/PRODUCT_REQUIREMENTS.md`. Every implementation batch should identify the requirement IDs it addresses. The PRD is a draft product baseline; it does not override approved entries in `docs/DECISIONS.md`, and open questions must not be silently decided by an AI contributor.
+
+## 4. Audience and product scope
 
 Primary audiences include software developers, systems programmers, application/platform engineers, cybersecurity learners and professionals, network engineers, DevOps/infrastructure engineers, and advanced Linux users. The system should also remain approachable for general desktop use.
 

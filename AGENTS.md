@@ -4,10 +4,10 @@ This file is the repository-wide instruction entry point for human and AI contri
 
 ## Before doing work
 1. Read `README.md`, `docs/MASTER_PROJECT_CONTEXT.md`, and `docs/PRODUCT_REQUIREMENTS.md`.
-2. Read relevant subsystem specifications and decision records.
-3. Inspect the current branch, working tree, recent commits, and existing implementation before editing.
-4. Treat repository contents as the source of truth for actual project state.
-5. Identify the requirement IDs affected by the work and define verifiable acceptance criteria before implementation.
+2. Read `docs/AI_AGENT_OPERATING_MODEL.md` for task classification, approval rules, execution cycle, branch policy, validation, and reporting.\n3. Read relevant subsystem specifications and decision records.
+4. Inspect the current branch, working tree, recent commits, and existing implementation before editing.
+5. Treat repository contents as the source of truth for actual project state.
+6. Identify the requirement IDs affected by the work and define verifiable acceptance criteria before implementation.
 
 ## Authority and requirement handling
 - `docs/DECISIONS.md` is authoritative for explicitly approved decisions.

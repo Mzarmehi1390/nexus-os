@@ -7,7 +7,7 @@ help:
 	@printf '%s\n' 'Nexus OS development targets:' '  make check-deps  Check live-build toolchain' '  make config      Generate Debian live-build configuration' '  make build       Build the bootable amd64 ISO' '  make clean       Remove generated build artifacts'
 
 check-deps:
-	@for tool in lb debootstrap xorriso mksquashfs grub-mkstandalone mcopy mkfs.vfat; do \
+	@for tool in lb debootstrap xorriso mksquashfs grub-mkstandalone mcopy mkfs.vfat isohybrid; do \
 		command -v "$$tool" >/dev/null || { echo "Required build tool missing: $$tool"; exit 1; }; \
 	done
 	@echo "Build dependencies found."

@@ -64,6 +64,16 @@ python3 scripts/desktop-benchmark.py --seconds 10 > desktop-benchmark.json
 
 Compare candidates using the same VM hardware, display resolution, graphics mode, applications, and idle workload. The report includes available RAM, system-wide CPU activity during the sampling interval, and the largest resident processes. It does not measure login time or input latency; those require separate timed and interactive tests. RSS can double-count shared pages, so it must not be treated as exact total memory use.
 
+## VM boot smoke test
+
+Install QEMU and its graphical frontend (`qemu-system-x86 qemu-system-gui xorriso`), then boot an ISO interactively:
+
+```sh
+make vm-test ISO=live-image-amd64.hybrid.iso
+```
+
+For UEFI, use `scripts/test-iso-vm.sh --uefi image.iso` after installing OVMF. The VM has no virtual hard disk. Follow the [VM smoke-test checklist](docs/VM_SMOKE_TEST.md) and record actual results. This is a manual harness, not an automated boot assertion.
+
 ## Testing
 
 GitHub Actions validates shell syntax, package-list consistency, live-build configuration, builds the full ISO in an ephemeral privileged Debian trixie container, verifies the ISO volume descriptor and SHA-256 checksum, and uploads the ISO plus checksum as a short-lived workflow artifact.

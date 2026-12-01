@@ -1,10 +1,10 @@
 SHELL := /bin/bash
 .DEFAULT_GOAL := help
 
-.PHONY: help check-deps config build clean
+.PHONY: help check-deps config build vm-test clean
 
 help:
-	@printf '%s\n' 'Nexus OS development targets:' '  make check-deps  Check live-build toolchain' '  make config      Generate Debian live-build configuration' '  make build       Build the bootable amd64 ISO' '  make clean       Remove generated build artifacts'
+	@printf '%s\n' 'Nexus OS development targets:' '  make check-deps  Check live-build toolchain' '  make config      Generate Debian live-build configuration' '  make build       Build the bootable amd64 ISO' '  make vm-test ISO=path/to/image.iso  Boot an ISO in QEMU' '  make clean       Remove generated build artifacts'
 
 check-deps:
 	@for tool in lb debootstrap xorriso mksquashfs grub-mkstandalone mcopy mkfs.vfat isohybrid; do \
@@ -17,6 +17,10 @@ config: check-deps
 
 build: check-deps
 	@bash scripts/build-iso.sh
+
+vm-test:
+	@test -n "$(ISO)" || { echo "Usage: make vm-test ISO=path/to/image.iso"; exit 2; }
+	@bash scripts/test-iso-vm.sh "$(ISO)"
 
 clean:
 	@sudo lb clean --purge 2>/dev/null || true

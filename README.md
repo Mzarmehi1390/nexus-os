@@ -1,14 +1,20 @@
 # Nexus OS
 
-Nexus OS is an independent, professional hybrid Linux-based desktop operating system. It retains the Linux kernel while building a coherent Nexus desktop and platform around it.
+Nexus OS is an independent, professional Linux-based desktop operating system. It retains the Linux kernel and aims to deliver a polished, macOS-inspired desktop experience with a distinctly Nexus identity.
 
-The product vision and foundational decisions are defined in [docs/MASTER_PROJECT_CONTEXT.md](docs/MASTER_PROJECT_CONTEXT.md).
+The desktop product direction is documented in [Nexus Desktop UX Direction](docs/NEXUS_DESKTOP_UX.md).
+
+## Desktop product target
+
+The intended experience includes a persistent top bar/global menu, a compact dock, polished window management and workspaces, fast keyboard-first search, a coherent file manager, and unified system settings. The target is macOS-level familiarity and consistency—not a pixel-for-pixel copy of Apple's proprietary interface or assets.
+
+**Low resource use is a first-class requirement.** The core shell and settings should use native, shared components; no Electron-based core shell; minimal resident services; near-zero idle CPU; optional visual effects; and responsive operation on modest hardware. Memory, CPU, login time, and responsiveness must be measured before calling the desktop lightweight.
 
 ## Current implementation
 
-The first engineering milestone establishes a Debian live-image build workflow using **Debian 13 (trixie)** and `live-build`. The initial image uses XFCE as a practical, replaceable desktop baseline while Nexus-specific shell components are developed. This is a bootstrap environment, not the finished Nexus desktop.
+The first engineering milestone establishes a Debian live-image build workflow using **Debian 13 (trixie)** and `live-build`. The initial image uses XFCE as a practical, replaceable desktop baseline. XFCE is temporary scaffolding, not the final Nexus desktop.
 
-The image targets amd64 UEFI/BIOS hybrid boot, includes a small `/etc/nexus-release` identity marker and login banner, and provides:
+The image targets amd64 UEFI/BIOS hybrid boot and provides:
 - Linux kernel and Debian live boot
 - XFCE desktop, LightDM, NetworkManager, and Thunar
 - PipeWire audio stack
@@ -16,7 +22,7 @@ The image targets amd64 UEFI/BIOS hybrid boot, includes a small `/etc/nexus-rele
 - Git, compiler toolchain, GDB, and basic network diagnostics
 - Firefox ESR
 
-AI is intentionally not part of the boot-critical path.
+AI is intentionally not part of the boot-critical or desktop-critical path.
 
 ## Build environment
 
@@ -46,7 +52,9 @@ The build invokes `sudo` for the privileged live-build stage. Generated files ar
 
 ## Testing
 
-The GitHub Actions workflow validates that live-build can generate its configuration on every push to `main` and `engineering/**`, and on pull requests. A successful configuration check is not equivalent to a completed ISO build or a boot test. CI now runs a separate full ISO build after configuration validation in an ephemeral privileged Debian trixie container (live-build needs mount support) and uploads the ISO plus checksum as a short-lived workflow artifact; VM boot testing remains a separate validation step. Package versions currently follow the Debian trixie repositories, so this milestone does not claim bit-for-bit reproducible ISO output.
+GitHub Actions validates shell syntax, package-list consistency, live-build configuration, builds the full ISO in an ephemeral privileged Debian trixie container, verifies the ISO volume descriptor and SHA-256 checksum, and uploads the ISO plus checksum as a short-lived workflow artifact.
+
+A successful CI build is not equivalent to a VM boot test. VM boot testing remains a separate validation step. Package versions currently follow Debian trixie repositories, so this milestone does not claim bit-for-bit reproducible ISO output.
 
 For a manual boot test, use a disposable VM (for example QEMU/KVM) and attach the generated ISO as a virtual CD-ROM. Do not test an early OS image on a machine containing important data.
 
@@ -55,8 +63,8 @@ For a manual boot test, use a disposable VM (for example QEMU/KVM) and attach th
 | Command | Purpose |
 | --- | --- |
 | `make check-deps` | Check required build tools |
-| `make config` | Generate live-build configuration |
-| `make build` | Build the bootable ISO |
+| `make config` | Generate Debian live-build configuration |
+| `make build` | Build the bootable amd64 ISO |
 | `make clean` | Remove generated build artifacts |
 
 ## Project principles
@@ -64,4 +72,5 @@ For a manual boot test, use a disposable VM (for example QEMU/KVM) and attach th
 - AI is optional and never receives unrestricted system privileges.
 - Normal desktop operation must not depend on network access or AI services.
 - Preserve upstream Linux security and update mechanisms.
-- Keep the system modular and testable; prefer small, reviewable platform components over a monolithic custom shell.
+- Keep the system modular, accessible, measurable, and testable.
+- Keep the working live-image path bootable while the Nexus desktop is developed.

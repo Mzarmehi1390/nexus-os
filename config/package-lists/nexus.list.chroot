@@ -1,0 +1,56 @@
+# Base operating system and live boot
+linux-image-amd64
+live-boot
+systemd-sysv
+systemd-timesyncd
+sudo
+dbus
+polkitd
+
+# Graphical desktop baseline (initial milestone)
+xorg
+xfce4
+xfce4-terminal
+lightdm
+lightdm-gtk-greeter
+network-manager
+network-manager-gnome
+udisks2
+gvfs
+thunar
+thunar-volman
+tumbler
+
+# Audio, printing, and common hardware support
+pipewire
+pipewire-audio
+wireplumber
+alsa-utils
+cups
+ipp-usb
+firmware-linux
+firmware-linux-nonfree
+
+# Developer and diagnostic essentials
+git
+curl
+wget
+ca-certificates
+build-essential
+pkg-config
+gdb
+strace
+htop
+pciutils
+usbutils
+iproute2
+iputils-ping
+dnsutils
+less
+vim-tiny
+
+# User-facing utilities
+firefox-esr
+fonts-dejavu
+fonts-liberation
+network-manager

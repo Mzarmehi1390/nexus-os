@@ -21,10 +21,13 @@ Phase 0 remains in progress. Its documentation baseline now includes:
 - [x] Decision register with approved decisions separated from open evaluations.
 - [x] Preliminary phase roadmap.
 - [x] Initial product requirements baseline (draft; open product questions remain).
-- [ ] Architecture evaluation plan and subsystem boundary map.
-- [ ] Threat-modeling approach and initial system threat model.
+- [x] Logical architecture baseline and subsystem boundary map (technology-neutral draft).
+- [x] Initial security threat model and threat register.
+- [x] Technology evaluation framework and candidate register.
 - [ ] Initial hardware/support target decision.
 - [ ] CI strategy and a validated minimal documentation/build workflow.
+- [ ] Evidence-backed evaluation of initial hardware target and base OS candidates.
+- [ ] Evidence-backed evaluation of display/compositor and service/IPC options.
 - [ ] Reproducible development environment specification.
 
 A checked documentation item means the corresponding document exists; it does not mean the underlying operating-system capability has been implemented or validated.

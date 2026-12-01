@@ -1,0 +1,17 @@
+# Debian live-build generated configuration and output
+/config/binary
+/config/bootstrap
+/config/chroot
+/config/common
+/config/source
+/config/binary*
+/config/chroot*
+/auto/*.local
+/chroot/
+/binary/
+/cache/
+/*.iso
+/*.iso.sha256
+/*.manifest
+/*.packages
+/*.buildlog

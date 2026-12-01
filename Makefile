@@ -13,7 +13,7 @@ check-deps:
 	@echo "Build dependencies found."
 
 config: check-deps
-	@lb config
+	@bash auto/config
 
 build:
 	@bash scripts/build-iso.sh

@@ -17,7 +17,7 @@ if [[ $EUID -eq 0 ]]; then
   exit 1
 fi
 
-lb config
+bash auto/config
 sudo lb build
 
 iso="$(find "$ROOT_DIR" -maxdepth 1 -type f -name '*.iso' -print -quit)"

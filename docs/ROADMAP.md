@@ -24,10 +24,10 @@ Phase 0 remains in progress. Its documentation baseline now includes:
 - [x] Logical architecture baseline and subsystem boundary map (technology-neutral draft).
 - [x] Initial security threat model and threat register.
 - [x] Technology evaluation framework and candidate register.
-- [ ] Initial hardware/support target decision.
+- [x] Preliminary hardware target profiles documented (`docs/HARDWARE_TARGET_PROFILES.md`); final physical reference device decision remains open.
 - [ ] CI strategy and a validated minimal documentation/build workflow.
-- [ ] Evidence-backed evaluation of initial hardware target and base OS candidates.
-- [ ] Evidence-backed evaluation of display/compositor and service/IPC options.
+- [ ] Physical reference device selected and tested; base OS candidates built and compared using the same VM/physical test procedure.
+- [ ] Existing-compositor vs custom-compositor prototype comparison; service/IPC prototype and authorization tests.
 - [ ] Reproducible development environment specification.
 
 A checked documentation item means the corresponding document exists; it does not mean the underlying operating-system capability has been implemented or validated.

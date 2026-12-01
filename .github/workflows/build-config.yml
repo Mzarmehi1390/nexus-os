@@ -14,13 +14,25 @@ permissions:
 jobs:
   validate:
     runs-on: ubuntu-latest
+    container: debian:trixie
     steps:
       - name: Check out source
         uses: actions/checkout@v4
+        with:
+          # Use the source branch SHA directly. The synthetic PR merge ref can
+          # be unavailable for private repositories in some app-token setups.
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - name: Install live-build
         run: |
-          sudo apt-get update
-          sudo apt-get install --no-install-recommends -y live-build debootstrap xorriso
+          apt-get update
+          apt-get install --no-install-recommends -y live-build debootstrap xorriso shellcheck
+      - name: Check shell syntax and package manifest
+        run: |
+          sh -n auto/config
+          bash -n scripts/build-iso.sh
+          shellcheck scripts/build-iso.sh
+          test -s config/package-lists/nexus.list.chroot
+          ! grep -Ev '^[[:space:]]*(#.*)?$' config/package-lists/nexus.list.chroot | sort | uniq -d | grep .
       - name: Validate live-build configuration
         run: |
           bash auto/config

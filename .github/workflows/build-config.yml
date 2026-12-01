@@ -22,7 +22,7 @@ jobs:
         with:
           # Use the source branch SHA directly. The synthetic PR merge ref can
           # be unavailable for private repositories in some app-token setups.
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          ref: engineering/bootable-live-image
       - name: Install live-build
         run: |
           apt-get update

@@ -24,6 +24,9 @@ class DesktopProfilePreparationTests(unittest.TestCase):
         (root / "profiles" / "labwc" / "includes.chroot" / "profile-marker").write_text(
             "labwc\n", encoding="utf-8"
         )
+        autostart = root / "profiles" / "labwc" / "includes.chroot" / "etc" / "skel" / ".config" / "labwc" / "autostart"
+        autostart.parent.mkdir(parents=True)
+        autostart.write_text("#!/bin/sh\n", encoding="utf-8")
         (root / "profiles" / "labwc" / "packages.list.chroot").write_text(manifest, encoding="utf-8")
         return root
 
@@ -41,6 +44,8 @@ class DesktopProfilePreparationTests(unittest.TestCase):
             self.assertEqual(
                 (output / "config/includes.chroot/profile-marker").read_text(), "labwc\n"
             )
+            autostart = output / "config/includes.chroot/etc/skel/.config/labwc/autostart"
+            self.assertTrue(autostart.stat().st_mode & 0o111)
             self.assertTrue((output / "scripts/build-iso.sh").is_file())
             self.assertTrue((root / "config/includes.chroot/profile-marker").exists() is False)
 

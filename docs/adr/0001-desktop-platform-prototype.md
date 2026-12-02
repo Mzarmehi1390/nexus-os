@@ -16,12 +16,12 @@ The top-level menu needs special care. Linux applications do not all export thei
 
 - LXQt is a Qt-based desktop designed for speed and lower-powered machines. Debian stable packages it as a complete desktop metapackage.
 - labwc is a small wlroots-based stacking compositor. Its own project describes it as lightweight and intentionally focused; panels, launcher, wallpaper and other desktop services are supplied by clients.
-- LXQt's current Wayland session supports labwc. Some controls are compositor-dependent; for example, the LXQt Wayland documentation notes that monitor settings are available only with KWin.
+- Upstream LXQt documents Wayland sessions for labwc and KWin, but package availability must be checked against the pinned Debian suite. The `lxqt-wayland-session` package is not available in Debian 13/Trixie (it appears in the newer testing/Forky package set), so the Trixie prototype must not assume that packaged session integration exists. A labwc session entry and startup integration may need to be maintained by Nexus for the experiment. See the [Debian Trixie package index](https://packages.debian.org/trixie/x11/labwc) and [Debian package search for lxqt-wayland-session](https://packages.debian.org/search?keywords=lxqt-wayland-session).
 - This is the first candidate to measure for a low idle footprint. The custom Nexus shell would own the top bar, dock, launcher and coherent visual language.
 
 ### B. LXQt + KWin Wayland (feature-completeness prototype)
 
-- LXQt's Wayland session supports KWin and documents it as the most complete of its supported Wayland sessions, with additional KDE components.
+- `kwin-wayland` is packaged in Debian 13/Trixie. However, the absence of the packaged `lxqt-wayland-session` means a comparable LXQt-on-KWin session must be validated rather than assumed. A minimal Plasma Wayland session is a valid separate feature-completeness benchmark, but it is not an apples-to-apples LXQt comparison. See the [Debian Trixie kwin-wayland package](https://packages.debian.org/trixie/kwin-wayland).
 - KWin offers a more integrated compositor feature set and is a stronger candidate where monitor management, effects, and workspace behavior outweigh the smallest possible compositor footprint.
 - Measure it against labwc rather than assuming it is too heavy or sufficiently light.
 
@@ -39,12 +39,7 @@ The top-level menu needs special care. Linux applications do not all export thei
 
 ## Proposed experiment
 
-Build two isolated prototype images or VM snapshots from the same Debian 13 base:
-
-1. LXQt + labwc + the minimum session services.
-2. LXQt + KWin Wayland + the minimum session services required for equivalent functionality.
-
-Use Wayfire as a third prototype only if the first two do not meet the visual interaction requirements.
+Build isolated prototype images or VM snapshots from the same Debian 13 base. First establish a bootable, minimal labwc session with explicit session startup integration. Then evaluate KWin in two clearly labelled modes if feasible: a minimal KWin session with equivalent LXQt user applications, and a minimal Plasma Wayland reference. Do not describe the latter as an equivalent LXQt session. Do not add a package from Debian testing/Forky to the Trixie image just to make the experiment work; any suite change requires a separate ADR. Use Wayfire only if the first candidates fail the visual interaction requirements.
 
 Keep the XFCE live image bootable as the recovery/bootstrap session. Do not install multiple desktop stacks into the default ISO just to make comparisons.
 
@@ -72,6 +67,10 @@ Publish raw measurements and test conditions. Do not label the desktop "lightwei
 - Use Wayfire only where its effects/gesture support demonstrably improves the experience without violating the performance budget.
 - Build the Nexus shell as a small, modular process. Avoid Electron and avoid duplicating services already provided by the compositor or systemd.
 - Keep global application menus best-effort. The Nexus top bar must remain useful for applications that do not export menus.
+
+## Debian 13/Trixie feasibility gate
+
+Before producing candidate ISOs, validate every direct package name against the Trixie repository metadata and confirm that the selected display manager actually exposes the intended session. A package existing in a newer Debian suite is not evidence that it exists in Trixie. The first implementation task is therefore a small package/session feasibility check, not a bulk desktop installation. Keep the current XFCE image unchanged until each candidate can boot and reach a usable session.
 
 ## Not decided yet
 

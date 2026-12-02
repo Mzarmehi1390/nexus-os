@@ -1,0 +1,141 @@
+"""Toolkit-independent keyboard and filtering controller for the Nexus launcher."""
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from nexus.desktop.launcher import LauncherEntry, LauncherService
+
+
+@dataclass(frozen=True)
+class LauncherState:
+    query: str
+    category: str
+    favorites_only: bool
+    selected_desktop_id: str | None
+    visible_count: int
+
+
+class LauncherController:
+    """Coordinate launcher view state without launching processes itself."""
+
+    ALL_CATEGORIES = "All"
+
+    def __init__(self, service: LauncherService) -> None:
+        self._service = service
+        self._query = ""
+        self._category = self.ALL_CATEGORIES
+        self._favorites_only = False
+        self._entries: list[LauncherEntry] = []
+        self._selected_index = 0
+        self.refresh()
+
+    @property
+    def entries(self) -> tuple[LauncherEntry, ...]:
+        return tuple(self._entries)
+
+    @property
+    def selected_entry(self) -> LauncherEntry | None:
+        if not self._entries:
+            return None
+        return self._entries[self._selected_index]
+
+    @property
+    def categories(self) -> tuple[str, ...]:
+        values = sorted(
+            {entry.category for entry in self._service.list_applications()},
+            key=str.casefold,
+        )
+        return (self.ALL_CATEGORIES, *values)
+
+    @property
+    def state(self) -> LauncherState:
+        selected = self.selected_entry
+        return LauncherState(
+            query=self._query,
+            category=self._category,
+            favorites_only=self._favorites_only,
+            selected_desktop_id=selected.desktop_id if selected else None,
+            visible_count=len(self._entries),
+        )
+
+    def refresh(self) -> tuple[LauncherEntry, ...]:
+        previous_id = self.selected_entry.desktop_id if self.selected_entry else None
+        entries = self._service.list_applications(
+            self._query, favorites_only=self._favorites_only
+        )
+        if self._category != self.ALL_CATEGORIES:
+            entries = [entry for entry in entries if entry.category == self._category]
+        self._entries = entries
+
+        if previous_id is not None:
+            self._selected_index = next(
+                (index for index, entry in enumerate(entries)
+                 if entry.desktop_id == previous_id),
+                min(self._selected_index, max(0, len(entries) - 1)),
+            )
+        else:
+            self._selected_index = 0
+        return self.entries
+
+    def set_query(self, query: str) -> tuple[LauncherEntry, ...]:
+        if not isinstance(query, str):
+            raise ValueError("Search query must be text")
+        self._query = query
+        return self.refresh()
+
+    def set_category(self, category: str) -> tuple[LauncherEntry, ...]:
+        if not isinstance(category, str) or category not in self.categories:
+            raise ValueError("Unknown launcher category")
+        self._category = category
+        return self.refresh()
+
+    def set_favorites_only(self, enabled: bool) -> tuple[LauncherEntry, ...]:
+        if not isinstance(enabled, bool):
+            raise ValueError("Favorites filter must be boolean")
+        self._favorites_only = enabled
+        return self.refresh()
+
+    def move_selection(self, offset: int) -> LauncherEntry | None:
+        if not isinstance(offset, int) or isinstance(offset, bool):
+            raise ValueError("Selection offset must be an integer")
+        if not self._entries:
+            self._selected_index = 0
+            return None
+        self._selected_index = min(
+            max(self._selected_index + offset, 0), len(self._entries) - 1
+        )
+        return self.selected_entry
+
+    def select_first(self) -> LauncherEntry | None:
+        self._selected_index = 0
+        return self.selected_entry
+
+    def select_last(self) -> LauncherEntry | None:
+        self._selected_index = max(0, len(self._entries) - 1)
+        return self.selected_entry
+
+    def activate_selected(self) -> str | None:
+        """Return the selected trusted ID; execution is delegated to the broker."""
+        selected = self.selected_entry
+        return selected.desktop_id if selected else None
+
+    def toggle_selected_favorite(self) -> tuple[LauncherEntry, ...]:
+        selected = self.selected_entry
+        if selected is None:
+            return self.entries
+        self._service.set_favorite(selected.desktop_id, not selected.favorite)
+        return self.refresh()
+
+    def handle_key(self, key: str) -> str | None:
+        """Handle common launcher keys; Enter returns an ID but never executes it."""
+        if key == "ArrowDown":
+            self.move_selection(1)
+        elif key == "ArrowUp":
+            self.move_selection(-1)
+        elif key == "Home":
+            self.select_first()
+        elif key == "End":
+            self.select_last()
+        elif key == "Enter":
+            return self.activate_selected()
+        return None

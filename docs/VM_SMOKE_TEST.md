@@ -54,6 +54,8 @@ the same checklist above and additionally verify:
 - [ ] The selected user session is **labwc (Wayland)**, not an Xfce session.
 - [ ] The session starts without immediately returning to LightDM.
 - [ ] Waybar appears and remains responsive.
+- [ ] The Nexus launcher item opens Wofi when clicked.
+- [ ] Battery status is shown on battery-equipped hardware and does not break the panel on desktop/VM hardware without a battery.
 - [ ] Wofi opens from the configured launcher shortcut.
 - [ ] The configured terminal shortcut opens `foot`.
 - [ ] `Super+E` opens the Thunar file manager.
@@ -62,6 +64,7 @@ the same checklist above and additionally verify:
 - [ ] `Super+F` toggles fullscreen and `Super+M` toggles maximize.
 - [ ] `Alt+left-click` moves a window and `Alt+right-click` resizes it.
 - [ ] The labwc window menu and basic window actions work.
+- [ ] The root menu contains working Applications, File Manager, Web Browser, and Terminal entries.
 - [ ] Mako notification daemon starts and displays a test notification.
 - [ ] NetworkManager applet starts when a network device is available.
 - [ ] Screen capture tools `grim` and `slurp` are present; validate capture

@@ -16,7 +16,7 @@ from nexus.intelligence.action_broker import ActionError, create_default_broker
 from nexus.intelligence.application_catalog import load_trusted_catalog
 
 
- _RTL_LANGUAGES = frozenset({"ar", "fa", "he", "ur", "ps", "sd", "ug", "yi"})
+_RTL_LANGUAGES = frozenset({"ar", "fa", "he", "ur", "ps", "sd", "ug", "yi"})
 
 
 def _desktop_text_direction(locale_name: str | None = None):

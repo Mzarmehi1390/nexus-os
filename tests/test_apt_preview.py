@@ -79,6 +79,31 @@ class AptPreviewTests(unittest.TestCase):
         with self.assertRaises(PackageManagerError):
             service.preview("install", [f"pkg{i}" for i in range(33)])
 
+    def test_rejects_malformed_package_metadata_from_apt(self):
+        def malformed_runner(command, **kwargs):
+            return subprocess.CompletedProcess(command, 0, "Inst ../bad (1.0)\\n", "")
+        with self.assertRaisesRegex(PackageManagerError, "invalid package name"):
+            AptPreviewService(runner=malformed_runner).preview("install", ["curl"])
+
+        def malformed_arch_runner(command, **kwargs):
+            return subprocess.CompletedProcess(command, 0, "Inst curl:bad_arch (1.0)\\n", "")
+        with self.assertRaisesRegex(PackageManagerError, "invalid package architecture"):
+            AptPreviewService(runner=malformed_arch_runner).preview("install", ["curl"])
+
+    def test_rejects_excessive_change_count_and_summary(self):
+        def many_changes(command, **kwargs):
+            output = "".join(f"Inst pkg{i} (1.0)\\n" for i in range(257))
+            return subprocess.CompletedProcess(command, 0, output, "")
+        with self.assertRaisesRegex(PackageManagerError, "too many package changes"):
+            AptPreviewService(runner=many_changes).preview("install", ["curl"])
+
+        def long_summary(command, **kwargs):
+            return subprocess.CompletedProcess(
+                command, 0, "The following packages will be installed: " + "x" * 9000, ""
+            )
+        with self.assertRaisesRegex(PackageManagerError, "summary exceeded"):
+            AptPreviewService(runner=long_summary).preview("install", ["curl"])
+
     def test_reports_apt_failure_without_exposing_unbounded_output(self):
         def failed_runner(command, **kwargs):
             return subprocess.CompletedProcess(command, 100, "", "E: package unavailable")

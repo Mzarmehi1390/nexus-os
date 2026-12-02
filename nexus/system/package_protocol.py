@@ -78,14 +78,18 @@ class PackagePreviewRequest:
                 raise PackageProtocolError("request must be UTF-8") from exc
         elif not isinstance(message, str):
             raise PackageProtocolError("request must be text or UTF-8 bytes")
-        if len(message.encode("utf-8")) > MAX_REQUEST_BYTES:
+        try:
+            encoded_size = len(message.encode("utf-8"))
+        except UnicodeEncodeError as exc:
+            raise PackageProtocolError("request must contain valid Unicode text") from exc
+        if encoded_size > MAX_REQUEST_BYTES:
             raise PackageProtocolError("request exceeds the size limit")
         try:
             payload = json.loads(message, object_pairs_hook=_unique_object)
         except PackageProtocolError:
             raise
-        except (json.JSONDecodeError, UnicodeEncodeError) as exc:
-            raise PackageProtocolError("request is not valid UTF-8 JSON") from exc
+        except (json.JSONDecodeError, UnicodeEncodeError, RecursionError) as exc:
+            raise PackageProtocolError("request is not valid bounded JSON") from exc
         if not isinstance(payload, dict):
             raise PackageProtocolError("request must be a JSON object")
         expected = {"schema_version", "request_id", "action", "operation", "packages"}

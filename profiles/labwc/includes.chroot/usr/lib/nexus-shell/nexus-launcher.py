@@ -22,6 +22,10 @@ _UI_TRANSLATIONS = {
         "subtitle": "یافتن برنامه",
         "search": "جست‌وجوی برنامه‌ها…",
         "favorites": "علاقه‌مندی‌ها",
+        "category_all": "همهٔ برنامه‌ها",
+        "category_development": "توسعه",
+        "category_system": "سیستم",
+        "category_utility": "ابزارها",
         "status_hint": "یک برنامه انتخاب کنید · برای اجرا Enter را بزنید",
         "favorite_add": "☆  افزودن به علاقه‌مندی‌ها",
         "favorite_remove": "★  حذف از علاقه‌مندی‌ها",
@@ -49,6 +53,10 @@ def _ui_text(key: str, locale_name: str | None = None, **values) -> str:
         "subtitle": "Find an application",
         "search": "Search applications…",
         "favorites": "Favorites",
+        "category_all": "All",
+        "category_development": "Development",
+        "category_system": "System",
+        "category_utility": "Utilities",
         "status_hint": "Select an application · Enter to open",
         "favorite_add": "☆  Add favorite",
         "favorite_remove": "★  Remove favorite",
@@ -129,8 +137,17 @@ class NexusLauncher(Gtk.Application):
 
         filters = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
         self.category = Gtk.ComboBoxText()
+        self._category_values = {}
+        category_labels = {
+            "All": _ui_text("category_all"),
+            "Development": _ui_text("category_development"),
+            "System": _ui_text("category_system"),
+            "Utilities": _ui_text("category_utility"),
+        }
         for value in self.controller.categories:
-            self.category.append_text(value)
+            label = category_labels.get(value, value)
+            self._category_values[label] = value
+            self.category.append_text(label)
         self.category.set_active(0)
         self.category.connect("changed", self._refresh)
         filters.pack_start(self.category, True, True, 0)
@@ -193,8 +210,9 @@ class NexusLauncher(Gtk.Application):
             return
         self.controller.set_query(self.search.get_text())
         category = self.category.get_active_text()
-        if category and category in self.controller.categories:
-            self.controller.set_category(category)
+        category_value = self._category_values.get(category, category)
+        if category_value and category_value in self.controller.categories:
+            self.controller.set_category(category_value)
         self.controller.set_favorites_only(self.favorites.get_active())
 
         for child in self.listbox.get_children():

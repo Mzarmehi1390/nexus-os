@@ -16,8 +16,8 @@ class PackageManagerError(RuntimeError):
     """Invalid request or failed APT preview."""
 
 
-_PACKAGE_NAME = re.compile(r"[a-z0-9][a-z0-9+.-]{0,127}$")
-_ARCHITECTURE = re.compile(r"[a-z0-9][a-z0-9-]*$")
+_PACKAGE_NAME = re.compile(r"[a-z0-9][a-z0-9+.-]{0,127}\Z")
+_ARCHITECTURE = re.compile(r"[a-z0-9][a-z0-9-]*\Z")
 _MAX_PACKAGES = 32
 _MAX_OUTPUT = 2 * 1024 * 1024
 

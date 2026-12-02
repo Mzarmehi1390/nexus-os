@@ -8,7 +8,10 @@ additively, which would contaminate the default XFCE image.
 A candidate manifest must be a **complete package list** for that image, not
 just a list of packages to add to XFCE. The labwc profile is the first
 standalone candidate. It combines the Debian Trixie labwc compositor with
-Waybar, Wofi, wallpaper/notification clients, portals and common utilities.
+Waybar, wallpaper/notification clients, portals, common utilities, and a
+first-party GTK launcher backed by Nexus's trusted application catalog and
+typed action broker. The launcher UI uses the existing toolkit-independent
+search, category, selection, and favorites controller.
 Its profile overlay supplies a LightDM default-session setting, a minimal
 labwc keymap/menu/autostart, and a Waybar panel configuration. The staging
 tool merges that overlay into the copied chroot includes and marks the labwc

@@ -66,6 +66,16 @@ jobs:
           assert "user-session=labwc" in conf
           autostart = root / "etc/skel/.config/labwc/autostart"
           assert autostart.stat().st_mode & 0o111, "labwc autostart must be executable"
+          json.loads((root / "usr/share/nexus/applications.json").read_text())
+          launcher = root / "usr/lib/nexus-shell/nexus-launcher.py"
+          import ast
+          ast.parse(launcher.read_text(), filename=str(launcher))
+          command = (root / "usr/lib/nexus-shell/nexus-shell.py").read_text()
+          assert "nexus-launcher.py" in command
+          assert "wofi" not in command
+          modules = pathlib.Path("/tmp/nexus-labwc-profile/config/includes.chroot/usr/lib/python3/dist-packages/nexus")
+          for module in modules.rglob("*.py"):
+              ast.parse(module.read_text(), filename=str(module))
           PY
 
   build-labwc-candidate:

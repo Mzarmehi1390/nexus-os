@@ -2,7 +2,7 @@
 
 Nexus OS is an independent, professional Linux-based desktop operating system. It retains the Linux kernel and aims to deliver a polished, macOS-inspired desktop experience with a distinctly Nexus identity and a primary focus on software developers.
 
-The long-term product contract is defined in [Product Requirements](docs/PRODUCT_REQUIREMENTS.md), with delivery sequencing in the [Engineering Roadmap](docs/ROADMAP.md). The desktop experience is detailed in [Nexus Desktop UX Direction](docs/NEXUS_DESKTOP_UX.md), and current compositor/session candidates are tracked in [ADR 0001](docs/adr/0001-desktop-platform-prototype.md).
+The long-term product contract is defined in [Product Requirements](docs/PRODUCT_REQUIREMENTS.md), with delivery sequencing in the [Engineering Roadmap](docs/ROADMAP.md). The desktop experience is detailed in [Nexus Desktop UX Direction](docs/NEXUS_DESKTOP_UX.md), and current compositor/session candidates are tracked in [ADR 0001](docs/adr/0001-desktop-platform-prototype.md). Build isolation for those experiments is specified in [ADR 0005](docs/adr/0005-isolated-desktop-candidate-build-profiles.md).
 
 ## Product direction
 
@@ -54,7 +54,7 @@ The build invokes `sudo` for the privileged live-build stage. Generated files ar
 
 ## Desktop prototype and measurement
 
-The first candidates are LXQt + labwc (lean-first) and LXQt + KWin Wayland (feature-completeness comparison). Wayfire remains an optional visual-effects candidate. No compositor or toolkit is locked in until comparable measurements and UX tests are available.
+The first candidates are LXQt + labwc (lean-first) and a KWin Wayland feature-completeness comparison. Wayfire remains an optional visual-effects candidate. Debian 13/Trixie does not currently package the upstream `lxqt-wayland-session` integration, so session startup must be proven for each candidate rather than inferred from upstream support. Candidate images will use isolated build trees; the default XFCE image must not accumulate multiple desktop stacks. No compositor or toolkit is locked in until comparable measurements and UX tests are available.
 
 After a candidate desktop has settled at idle, run this read-only resource snapshot:
 

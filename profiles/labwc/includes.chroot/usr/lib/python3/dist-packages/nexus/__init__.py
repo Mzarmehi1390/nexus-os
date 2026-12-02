@@ -1,1 +1,1 @@
-"""Nexus OS platform services."""
+"""Nexus OS Python packages."""

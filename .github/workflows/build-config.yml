@@ -8,6 +8,12 @@ on:
   pull_request:
     types: [opened, synchronize, reopened, edited]
   workflow_dispatch:
+    inputs:
+      build_iso:
+        description: "Build both bootable ISO artifacts (uses substantial runner time)"
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -44,8 +50,6 @@ jobs:
           mapfile -t packages < <(grep -Ev '^[[:space:]]*(#.*)?$' /tmp/nexus-labwc-profile/config/package-lists/nexus-labwc.list.chroot)
           apt-get --simulate install --no-install-recommends "${packages[@]}"
 
-          # Verify the LightDM session name resolves to a real Wayland session
-          # descriptor shipped by the exact Debian Trixie labwc package.
           mkdir -p /tmp/labwc-deb /tmp/labwc-root
           (cd /tmp/labwc-deb && apt-get download labwc)
           dpkg-deb --extract /tmp/labwc-deb/labwc_*.deb /tmp/labwc-root
@@ -54,6 +58,7 @@ jobs:
           grep -Eq '^Exec=labwc([[:space:]]|$)' "$session_file"
 
           python3 - <<'PY'
+          import ast
           import json
           import pathlib
           import xml.etree.ElementTree as ET
@@ -68,17 +73,45 @@ jobs:
           assert autostart.stat().st_mode & 0o111, "labwc autostart must be executable"
           json.loads((root / "usr/share/nexus/applications.json").read_text())
           launcher = root / "usr/lib/nexus-shell/nexus-launcher.py"
-          import ast
           ast.parse(launcher.read_text(), filename=str(launcher))
           command = (root / "usr/lib/nexus-shell/nexus-shell.py").read_text()
           assert "nexus-launcher.py" in command
           assert "wofi" not in command
-          modules = pathlib.Path("/tmp/nexus-labwc-profile/config/includes.chroot/usr/lib/python3/dist-packages/nexus")
+          modules = root / "usr/lib/python3/dist-packages/nexus"
           for module in modules.rglob("*.py"):
               ast.parse(module.read_text(), filename=str(module))
           PY
 
+  validate:
+    runs-on: ubuntu-latest
+    container:
+      image: debian:trixie
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+
+      - name: Run fast configuration and regression checks
+        shell: bash
+        run: |
+          apt-get update
+          apt-get install --no-install-recommends -y python3 shellcheck sudo
+
+          sh -n auto/config
+          bash -n scripts/build-iso.sh
+          bash -n scripts/test-iso-vm.sh
+          shellcheck scripts/build-iso.sh scripts/test-iso-vm.sh
+          python3 -c 'import ast, pathlib; ast.parse(pathlib.Path("scripts/desktop-benchmark.py").read_text())'
+          python3 -m unittest discover -s tests -v
+          python3 -c 'import ast, pathlib; ast.parse(pathlib.Path("scripts/test-unprivileged-apt-preview.py").read_text())'
+          useradd --create-home nexuspreview
+          su --command "cd '$GITHUB_WORKSPACE' && PYTHONPATH=. python3 scripts/test-unprivileged-apt-preview.py" nexuspreview
+          test -s config/package-lists/nexus.list.chroot
+          ! grep -Ev '^[[:space:]]*(#.*)?$' config/package-lists/nexus.list.chroot | sort | uniq -d | grep .
+
   build-labwc-candidate:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.build_iso }}
     runs-on: ubuntu-latest
     container:
       image: debian:trixie
@@ -119,7 +152,8 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-  validate-and-build:
+  build-base-image:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.build_iso }}
     runs-on: ubuntu-latest
     container:
       image: debian:trixie
@@ -131,22 +165,11 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
 
-      - name: Validate configuration and build Nexus OS ISO
+      - name: Build default Nexus OS ISO
+        shell: bash
         run: |
           apt-get update
           apt-get install --no-install-recommends -y live-build debootstrap xorriso squashfs-tools grub-pc-bin grub-efi-amd64-bin mtools dosfstools syslinux-utils sudo shellcheck python3
-
-          sh -n auto/config
-          bash -n scripts/build-iso.sh
-          bash -n scripts/test-iso-vm.sh
-          shellcheck scripts/build-iso.sh scripts/test-iso-vm.sh
-          python3 -c 'import ast, pathlib; ast.parse(pathlib.Path("scripts/desktop-benchmark.py").read_text())'
-          python3 -m unittest discover -s tests -v
-          python3 -c 'import ast, pathlib; ast.parse(pathlib.Path("scripts/test-unprivileged-apt-preview.py").read_text())'
-          useradd --create-home nexuspreview
-          su --command "cd '$GITHUB_WORKSPACE' && PYTHONPATH=. python3 scripts/test-unprivileged-apt-preview.py" nexuspreview
-          test -s config/package-lists/nexus.list.chroot
-          ! grep -Ev '^[[:space:]]*(#.*)?$' config/package-lists/nexus.list.chroot | sort | uniq -d | grep .
 
           bash auto/config
           test -f config/binary
@@ -165,9 +188,8 @@ jobs:
           xorriso -indev "$iso" -pvd_info >/dev/null
           sha256sum --check "$iso.sha256"
 
-      - name: Upload ISO and checksum (best effort)
+      - name: Upload default ISO and checksum
         uses: actions/upload-artifact@v4
-        continue-on-error: true
         with:
           name: nexus-os-amd64-live-image
           path: |

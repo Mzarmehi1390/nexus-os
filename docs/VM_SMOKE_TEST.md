@@ -62,6 +62,7 @@ the same checklist above and additionally verify:
 - [ ] Screen capture tools `grim` and `slurp` are present; validate capture
       interactively without treating package presence as proof of portal support.
 - [ ] Log out and back in once to check session restart behavior.
+- [ ] Open Persian/Arabic-script text in a GTK app and browser; verify glyph coverage and right-to-left text ordering (font presence alone is not proof of correct shaping or layout).
 
 Capture evidence for failures with the QEMU firmware mode, ISO SHA-256,
 LightDM/session logs, and the relevant user journal. The candidate uses

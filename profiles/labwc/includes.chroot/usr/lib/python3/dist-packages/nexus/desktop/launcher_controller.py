@@ -114,6 +114,16 @@ class LauncherController:
         self._selected_index = max(0, len(self._entries) - 1)
         return self.selected_entry
 
+    def select_entry(self, desktop_id: str) -> LauncherEntry | None:
+        """Select a currently visible entry by its trusted desktop ID."""
+        if not isinstance(desktop_id, str):
+            raise ValueError("Application ID must be text")
+        for index, entry in enumerate(self._entries):
+            if entry.desktop_id == desktop_id:
+                self._selected_index = index
+                return entry
+        raise ValueError("Application is not currently visible")
+
     def activate_selected(self) -> str | None:
         """Return the selected trusted ID; execution is delegated to the broker."""
         selected = self.selected_entry

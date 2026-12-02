@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import sys
 
 import gi
@@ -143,10 +144,7 @@ class NexusLauncher(Gtk.Application):
             row.desktop_id = entry.desktop_id
             line = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=13)
             line.set_border_width(7)
-            image = Gtk.Image.new_from_icon_name(
-                entry.icon or "application-x-executable", Gtk.IconSize.DIALOG
-            )
-            image.set_pixel_size(30)
+            image = self._make_icon(entry.icon)
             line.pack_start(image, False, False, 3)
             labels = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
             name = Gtk.Label(label=entry.name)
@@ -167,6 +165,16 @@ class NexusLauncher(Gtk.Application):
             row.add(line)
             self.listbox.add(row)
             self.rows[entry.desktop_id] = row
+        if not self.controller.entries:
+            empty = Gtk.ListBoxRow()
+            empty.set_selectable(False)
+            empty.set_activatable(False)
+            empty_label = Gtk.Label(label="No applications found")
+            empty_label.set_margin_top(32)
+            empty_label.set_margin_bottom(32)
+            empty_label.get_style_context().add_class("dim-label")
+            empty.add(empty_label)
+            self.listbox.add(empty)
         self.listbox.show_all()
         selected_id = self.controller.state.selected_desktop_id
         if selected_id in self.rows:
@@ -183,6 +191,22 @@ class NexusLauncher(Gtk.Application):
         if row is not None:
             self.controller.select_entry(row.desktop_id)
         self._update_favorite_button()
+
+    @staticmethod
+    def _make_icon(icon_name):
+        if icon_name and icon_name.startswith("/"):
+            try:
+                if os.path.isfile(icon_name):
+                    image = Gtk.Image.new_from_file(icon_name)
+                    image.set_pixel_size(30)
+                    return image
+            except OSError:
+                pass
+        image = Gtk.Image.new_from_icon_name(
+            icon_name or "application-x-executable", Gtk.IconSize.DIALOG
+        )
+        image.set_pixel_size(30)
+        return image
 
     def _selected_id(self):
         row = self.listbox.get_selected_row()
@@ -231,6 +255,14 @@ class NexusLauncher(Gtk.Application):
         if event.keyval == Gdk.KEY_Escape:
             self.quit()
             return True
+        if event.state & Gdk.ModifierType.CONTROL_MASK:
+            if event.keyval in (Gdk.KEY_f, Gdk.KEY_F):
+                self.search.grab_focus()
+                self.search.select_region(0, -1)
+                return True
+            if event.keyval in (Gdk.KEY_d, Gdk.KEY_D):
+                self._toggle_favorite()
+                return True
         if event.keyval in (Gdk.KEY_Up, Gdk.KEY_Down):
             rows = self.listbox.get_children()
             if rows:

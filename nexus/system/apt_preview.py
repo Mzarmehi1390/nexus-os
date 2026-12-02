@@ -1,0 +1,152 @@
+"""Safe, read-only APT transaction previews for Nexus OS.
+
+This module deliberately simulates transactions only. Applying a package
+transaction belongs to a separately privileged, policy-controlled service.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+import os
+import re
+import subprocess
+from typing import Callable, Mapping, Sequence
+
+
+class PackageManagerError(RuntimeError):
+    """Invalid request or failed APT preview."""
+
+
+_PACKAGE_NAME = re.compile(r"[a-z0-9][a-z0-9+.-]{0,127}\\Z")
+_MAX_PACKAGES = 32
+_MAX_OUTPUT = 2 * 1024 * 1024
+
+
+@dataclass(frozen=True)
+class PackageChange:
+    name: str
+    action: str
+    version: str | None = None
+    architecture: str | None = None
+
+
+@dataclass(frozen=True)
+class TransactionPreview:
+    operation: str
+    requested: tuple[str, ...]
+    changes: tuple[PackageChange, ...]
+    summary: str
+
+
+Runner = Callable[..., subprocess.CompletedProcess[str]]
+
+
+class AptPreviewService:
+    """Generate bounded APT simulations without modifying the host system."""
+
+    def __init__(
+        self,
+        *,
+        apt_get: str = "/usr/bin/apt-get",
+        timeout_seconds: int = 45,
+        runner: Runner = subprocess.run,
+    ) -> None:
+        if not os.path.isabs(apt_get):
+            raise ValueError("apt-get path must be absolute")
+        if not isinstance(timeout_seconds, int) or isinstance(timeout_seconds, bool):
+            raise ValueError("timeout must be an integer")
+        if not 1 <= timeout_seconds <= 120:
+            raise ValueError("timeout must be between 1 and 120 seconds")
+        self._apt_get = apt_get
+        self._timeout = timeout_seconds
+        self._runner = runner
+
+    @staticmethod
+    def _validate_packages(packages: Sequence[str]) -> tuple[str, ...]:
+        if isinstance(packages, (str, bytes)) or not isinstance(packages, Sequence):
+            raise PackageManagerError("packages must be a sequence of package names")
+        if not 1 <= len(packages) <= _MAX_PACKAGES:
+            raise PackageManagerError(f"request must contain 1..{_MAX_PACKAGES} packages")
+        normalized: list[str] = []
+        for package in packages:
+            if not isinstance(package, str) or not _PACKAGE_NAME.fullmatch(package):
+                raise PackageManagerError(f"invalid Debian package name: {package!r}")
+            if package in normalized:
+                raise PackageManagerError(f"duplicate package requested: {package}")
+            normalized.append(package)
+        return tuple(normalized)
+
+    def preview(self, operation: str, packages: Sequence[str]) -> TransactionPreview:
+        if operation not in {"install", "remove"}:
+            raise PackageManagerError("only install and remove previews are supported")
+        requested = self._validate_packages(packages)
+        command = [
+            self._apt_get,
+            "-s",
+            "-q",
+            "--no-install-recommends",
+            operation,
+            *requested,
+        ]
+        environment: Mapping[str, str] = {
+            "PATH": "/usr/sbin:/usr/bin:/sbin:/bin",
+            "LANG": "C",
+            "LC_ALL": "C",
+            "DEBIAN_FRONTEND": "noninteractive",
+        }
+        try:
+            completed = self._runner(
+                command,
+                check=False,
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=self._timeout,
+                env=dict(environment),
+                shell=False,
+            )
+        except subprocess.TimeoutExpired as exc:
+            raise PackageManagerError("APT preview timed out") from exc
+        except OSError as exc:
+            raise PackageManagerError("APT preview could not be started") from exc
+
+        stdout = completed.stdout or ""
+        stderr = completed.stderr or ""
+        if len(stdout.encode("utf-8")) + len(stderr.encode("utf-8")) > _MAX_OUTPUT:
+            raise PackageManagerError("APT preview output exceeded the safety limit")
+        if completed.returncode != 0:
+            detail = (stderr.strip() or stdout.strip()).splitlines()
+            message = detail[-1][:240] if detail else "unknown APT error"
+            raise PackageManagerError(f"APT preview failed: {message}")
+
+        changes: list[PackageChange] = []
+        for line in stdout.splitlines():
+            fields = line.split()
+            if not fields or fields[0] not in {"Inst", "Remv"}:
+                continue
+            if len(fields) < 2:
+                raise PackageManagerError("APT returned a malformed simulation")
+            name = fields[1].split(":", 1)[0]
+            version = None
+            architecture = None
+            if fields[0] == "Inst" and len(fields) >= 3:
+                version = fields[2].strip("()")
+            if ":" in fields[1]:
+                architecture = fields[1].split(":", 1)[1]
+            changes.append(PackageChange(
+                name=name,
+                action="install" if fields[0] == "Inst" else "remove",
+                version=version,
+                architecture=architecture,
+            ))
+
+        summary_lines = [
+            line.strip() for line in stdout.splitlines()
+            if line.strip().startswith(("The following", "0 upgraded", "Need to get", "After this"))
+        ]
+        return TransactionPreview(
+            operation=operation,
+            requested=requested,
+            changes=tuple(changes),
+            summary="\\n".join(summary_lines),
+        )

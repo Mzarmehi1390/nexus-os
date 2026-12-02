@@ -48,11 +48,15 @@ def prepare_profile(repo_root: Path, profile: str, output: Path) -> Path:
     source_config = repo_root / "config"
     source_auto = repo_root / "auto"
     build_script = repo_root / "scripts" / "build-iso.sh"
-    manifest = repo_root / "profiles" / profile / "packages.list.chroot"
+    profile_root = repo_root / "profiles" / profile
+    manifest = profile_root / "packages.list.chroot"
+    profile_overlay = profile_root / "includes.chroot"
 
     if not source_config.is_dir() or not source_auto.is_dir() or not build_script.is_file():
         raise ProfileError("repository is missing config/, auto/, or scripts/build-iso.sh")
     packages = read_manifest(manifest)
+    if profile_overlay.exists() and not profile_overlay.is_dir():
+        raise ProfileError(f"profile overlay must be a directory: {profile_overlay}")
 
     destination = output.expanduser().resolve()
     if destination == repo_root or repo_root in destination.parents:
@@ -70,6 +74,12 @@ def prepare_profile(repo_root: Path, profile: str, output: Path) -> Path:
             destination / "config",
             ignore=lambda _directory, names: {"package-lists"} if "package-lists" in names else set(),
         )
+        if profile_overlay.is_dir():
+            shutil.copytree(
+                profile_overlay,
+                destination / "config" / "includes.chroot",
+                dirs_exist_ok=True,
+            )
         package_dir = destination / "config" / "package-lists"
         package_dir.mkdir(parents=True, exist_ok=True)
         (package_dir / f"nexus-{profile}.list.chroot").write_text(

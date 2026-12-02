@@ -24,6 +24,7 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
 
       - name: Resolve candidate packages against Debian Trixie
+        shell: bash
         run: |
           apt-get update
           apt-get install --no-install-recommends -y python3

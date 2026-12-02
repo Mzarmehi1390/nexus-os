@@ -277,14 +277,20 @@ class NexusLauncher(Gtk.Application):
                 self._toggle_favorite()
                 return True
         if event.keyval in (Gdk.KEY_Up, Gdk.KEY_Down):
-            rows = self.listbox.get_children()
+            # Navigate only real catalog rows; the empty-state placeholder is
+            # deliberately non-actionable and must never enter keyboard focus.
+            rows = [self.rows[entry.desktop_id]
+                    for entry in self.controller.entries
+                    if entry.desktop_id in self.rows]
             if rows:
                 current = self.listbox.get_selected_row()
-                index = current.get_index() if current else 0
+                index = rows.index(current) if current in rows else 0
                 index += -1 if event.keyval == Gdk.KEY_Up else 1
                 index = max(0, min(index, len(rows) - 1))
                 self.listbox.select_row(rows[index])
-                self._update_favorite_button()
+            else:
+                self.listbox.unselect_all()
+            self._update_favorite_button()
             return True
         if event.keyval in (Gdk.KEY_Return, Gdk.KEY_KP_Enter):
             self._launch_selected()

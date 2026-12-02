@@ -1,0 +1,150 @@
+"""Nexus Intelligence: typed, allowlisted desktop action broker."""
+from __future__ import annotations
+
+from dataclasses import dataclass
+import json
+import os
+import re
+import subprocess
+from typing import Any, Callable, Mapping, Sequence
+
+
+class ActionError(ValueError):
+    """Malformed, unsupported, or unauthorized action."""
+
+
+@dataclass(frozen=True)
+class Action:
+    version: int
+    name: str
+    arguments: Mapping[str, Any]
+
+
+Handler = Callable[[Mapping[str, Any]], Mapping[str, Any]]
+ThemeSetter = Callable[[str], Mapping[str, Any]]
+_DESKTOP_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,127}")
+
+
+class ActionBroker:
+    """Dispatch only explicitly registered handlers; never execute model shell text."""
+
+    def __init__(self, handlers: Mapping[str, Handler] | None = None) -> None:
+        self._handlers = dict(handlers or {})
+
+    def register(self, name: str, handler: Handler) -> None:
+        if not name or name in self._handlers:
+            raise ActionError("Action name is empty or already registered")
+        self._handlers[name] = handler
+
+    @staticmethod
+    def parse(payload: str) -> Action:
+        try:
+            data = json.loads(payload)
+        except (TypeError, json.JSONDecodeError) as exc:
+            raise ActionError("Payload must be valid JSON") from exc
+        if not isinstance(data, dict):
+            raise ActionError("Payload must be a JSON object")
+        if set(data) != {"version", "action", "arguments"}:
+            raise ActionError("Payload must contain only version, action, arguments")
+        if type(data["version"]) is not int or data["version"] != 1:
+            raise ActionError("Unsupported action protocol version")
+        if not isinstance(data["action"], str) or not data["action"]:
+            raise ActionError("Action name must be a non-empty string")
+        if not isinstance(data["arguments"], dict):
+            raise ActionError("Action arguments must be an object")
+        return Action(1, data["action"], data["arguments"])
+
+    def dispatch(self, payload: str) -> Mapping[str, Any]:
+        action = self.parse(payload)
+        handler = self._handlers.get(action.name)
+        if handler is None:
+            raise ActionError(f"Unsupported action: {action.name}")
+        result = handler(action.arguments)
+        if not isinstance(result, Mapping):
+            raise ActionError("Action handler returned an invalid result")
+        return {"ok": True, "action": action.name, "result": dict(result)}
+
+
+def read_system_resources(arguments: Mapping[str, Any]) -> Mapping[str, Any]:
+    """Return a read-only memory snapshot from Linux procfs."""
+    if arguments:
+        raise ActionError("system.resources.read accepts no arguments")
+    memory: dict[str, int] = {}
+    try:
+        with open("/proc/meminfo", encoding="ascii") as stream:
+            for line in stream:
+                key, separator, value = line.partition(":")
+                if separator and key in {"MemTotal", "MemAvailable", "SwapTotal", "SwapFree"}:
+                    fields = value.split()
+                    if fields and fields[0].isdigit():
+                        memory[key] = int(fields[0])
+    except OSError as exc:
+        raise ActionError("System memory information is unavailable") from exc
+    if "MemTotal" not in memory or "MemAvailable" not in memory:
+        raise ActionError("System memory information is incomplete")
+    return {"memory_kib": memory}
+
+
+def make_application_launcher(catalog: Mapping[str, Sequence[str]]) -> Handler:
+    """Create a launcher from trusted desktop-ID -> fixed argv configuration."""
+    trusted: dict[str, tuple[str, ...]] = {}
+    for desktop_id, command in catalog.items():
+        if not isinstance(desktop_id, str) or not _DESKTOP_ID.fullmatch(desktop_id):
+            raise ActionError("Invalid desktop application ID in trusted catalog")
+        if not isinstance(command, (list, tuple)) or not command:
+            raise ActionError("Application command must be a non-empty argument list")
+        argv = tuple(command)
+        if any(not isinstance(part, str) or not part or "\x00" in part for part in argv):
+            raise ActionError("Application command contains an invalid argument")
+        if not os.path.isabs(argv[0]) or not os.access(argv[0], os.X_OK):
+            raise ActionError("Application executable must be an executable absolute path")
+        trusted[desktop_id] = argv
+
+    def launch(arguments: Mapping[str, Any]) -> Mapping[str, Any]:
+        if set(arguments) != {"desktop_id"}:
+            raise ActionError("app.launch requires only desktop_id")
+        desktop_id = arguments["desktop_id"]
+        if not isinstance(desktop_id, str) or not _DESKTOP_ID.fullmatch(desktop_id):
+            raise ActionError("Invalid desktop application ID")
+        command = trusted.get(desktop_id)
+        if command is None:
+            raise ActionError("Application is not in the trusted launch catalog")
+        try:
+            process = subprocess.Popen(
+                list(command), stdin=subprocess.DEVNULL,
+                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                close_fds=True, start_new_session=True,
+            )
+        except OSError as exc:
+            raise ActionError("Application could not be started") from exc
+        return {"desktop_id": desktop_id, "pid": process.pid}
+
+    return launch
+
+
+def make_theme_setter(setter: ThemeSetter) -> Handler:
+    """Validate theme input before calling a trusted desktop settings adapter."""
+    def set_theme(arguments: Mapping[str, Any]) -> Mapping[str, Any]:
+        if set(arguments) != {"theme"}:
+            raise ActionError("settings.theme.set requires only theme")
+        theme = arguments["theme"]
+        if not isinstance(theme, str) or theme not in {"light", "dark", "system"}:
+            raise ActionError("Theme must be light, dark, or system")
+        result = setter(theme)
+        if not isinstance(result, Mapping):
+            raise ActionError("Theme adapter returned an invalid result")
+        return dict(result)
+    return set_theme
+
+
+def create_default_broker(
+    applications: Mapping[str, Sequence[str]] | None = None,
+    theme_setter: ThemeSetter | None = None,
+) -> ActionBroker:
+    """Create the allowlist; desktop actions require trusted platform adapters."""
+    handlers: dict[str, Handler] = {"system.resources.read": read_system_resources}
+    if applications is not None:
+        handlers["app.launch"] = make_application_launcher(applications)
+    if theme_setter is not None:
+        handlers["settings.theme.set"] = make_theme_setter(theme_setter)
+    return ActionBroker(handlers)

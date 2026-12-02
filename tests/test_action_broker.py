@@ -1,0 +1,88 @@
+import json
+import os
+import unittest
+from unittest.mock import patch
+
+from nexus.intelligence.action_broker import ActionBroker, ActionError, create_default_broker
+
+
+class ActionBrokerTests(unittest.TestCase):
+    def payload(self, action="system.resources.read", arguments=None, **extra):
+        data = {"version": 1, "action": action, "arguments": arguments or {}}
+        data.update(extra)
+        return json.dumps(data)
+
+    def test_read_only_resource_action(self):
+        result = create_default_broker().dispatch(self.payload())
+        self.assertTrue(result["ok"])
+        self.assertIn("MemTotal", result["result"]["memory_kib"])
+
+    def test_unknown_action_is_rejected(self):
+        with self.assertRaises(ActionError):
+            create_default_broker().dispatch(self.payload("system.shell.execute"))
+
+    def test_extra_fields_are_rejected(self):
+        with self.assertRaises(ActionError):
+            create_default_broker().dispatch(self.payload(untrusted=True))
+
+    def test_wrong_protocol_version_is_rejected(self):
+        with self.assertRaises(ActionError):
+            create_default_broker().dispatch(self.payload(version=2))
+
+    def test_resource_action_rejects_arguments(self):
+        with self.assertRaises(ActionError):
+            create_default_broker().dispatch(self.payload(arguments={"path": "/etc/passwd"}))
+
+    def test_no_handler_means_no_execution(self):
+        with self.assertRaises(ActionError):
+            create_default_broker().dispatch(self.payload("app.launch", {"desktop_id": "terminal"}))
+
+    def test_handler_can_be_registered_explicitly(self):
+        broker = ActionBroker({"test.echo": lambda args: {"value": args["value"]}})
+        self.assertEqual(broker.dispatch(self.payload("test.echo", {"value": "ok"}))["result"]["value"], "ok")
+
+    def test_launcher_uses_only_trusted_argv(self):
+        executable = os.path.abspath("/bin/echo")
+        broker = create_default_broker(applications={"org.nexus.test": [executable, "fixed"]})
+        with patch("nexus.intelligence.action_broker.subprocess.Popen") as popen:
+            popen.return_value.pid = 42
+            result = broker.dispatch(self.payload("app.launch", {"desktop_id": "org.nexus.test"}))
+        self.assertEqual(result["result"]["pid"], 42)
+        self.assertEqual(popen.call_args.args[0], [executable, "fixed"])
+        self.assertTrue(popen.call_args.kwargs["close_fds"])
+
+    def test_launcher_rejects_unknown_application(self):
+        broker = create_default_broker(applications={"org.nexus.test": ["/bin/echo"]})
+        with self.assertRaises(ActionError):
+            broker.dispatch(self.payload("app.launch", {"desktop_id": "org.other"}))
+
+    def test_launcher_rejects_model_supplied_command(self):
+        broker = create_default_broker(applications={"org.nexus.test": ["/bin/echo"]})
+        with self.assertRaises(ActionError):
+            broker.dispatch(self.payload("app.launch", {"desktop_id": "org.nexus.test", "command": "echo"}))
+
+    def test_catalog_requires_absolute_executable(self):
+        with self.assertRaises(ActionError):
+            create_default_broker(applications={"org.nexus.test": ["echo"]})
+
+    def test_theme_adapter_receives_validated_theme(self):
+        seen = []
+        broker = create_default_broker(theme_setter=lambda theme: seen.append(theme) or {"theme": theme})
+        result = broker.dispatch(self.payload("settings.theme.set", {"theme": "dark"}))
+        self.assertEqual(seen, ["dark"])
+        self.assertEqual(result["result"]["theme"], "dark")
+
+    def test_invalid_theme_is_rejected_before_adapter(self):
+        seen = []
+        broker = create_default_broker(theme_setter=lambda theme: seen.append(theme) or {})
+        with self.assertRaises(ActionError):
+            broker.dispatch(self.payload("settings.theme.set", {"theme": []}))
+        self.assertEqual(seen, [])
+
+    def test_theme_action_requires_desktop_adapter(self):
+        with self.assertRaises(ActionError):
+            create_default_broker().dispatch(self.payload("settings.theme.set", {"theme": "dark"}))
+
+
+if __name__ == "__main__":
+    unittest.main()

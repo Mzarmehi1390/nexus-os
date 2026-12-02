@@ -15,13 +15,13 @@ import sys
 
 
 def run_launcher() -> int:
-    launcher = shutil.which("wofi")
-    if launcher is None:
-        print("Nexus launcher is unavailable: install the configured launcher backend.", file=sys.stderr)
+    launcher = "/usr/lib/nexus-shell/nexus-launcher.py"
+    if not os.path.isfile(launcher):
+        print("Nexus graphical launcher is not installed.", file=sys.stderr)
         return 127
     try:
         return subprocess.run(
-            [launcher, "--show", "drun"],
+            ["/usr/bin/python3", launcher],
             check=False,
             stdin=subprocess.DEVNULL,
         ).returncode

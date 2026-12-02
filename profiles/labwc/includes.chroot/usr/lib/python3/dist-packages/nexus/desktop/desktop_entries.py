@@ -79,7 +79,25 @@ def _read_desktop_file(path: Path, trusted_uid: int) -> bytes:
         os.close(descriptor)
 
 
-def _parse_metadata(data: bytes) -> DesktopApplicationMetadata | None:
+def _locale_candidates(locale_name: str | None) -> tuple[str, ...]:
+    """Return desktop-file locale keys from most to least specific."""
+    if not locale_name:
+        locale_name = (os.environ.get("LC_ALL") or os.environ.get("LC_MESSAGES")
+                       or os.environ.get("LANG") or "")
+    value = locale_name.split(".", 1)[0].split("@", 1)[0].replace("-", "_")
+    parts = [part for part in value.split("_") if part]
+    candidates = ["_".join(parts[:index]) for index in range(len(parts), 0, -1)]
+    return tuple(dict.fromkeys(candidates))
+
+
+def _localized_value(section, key: str, locales: Sequence[str]) -> str:
+    for locale_name in locales:
+        value = section.get(f"{key}[{locale_name}]", "").strip()
+        if value:
+            return value
+    return section.get(key, "").strip()
+
+def _parse_metadata(data: bytes, locale_name: str | None = None) -> DesktopApplicationMetadata | None:
     try:
         text = data.decode("utf-8")
         parser = configparser.ConfigParser(
@@ -104,7 +122,7 @@ def _parse_metadata(data: bytes) -> DesktopApplicationMetadata | None:
     except ValueError as exc:
         raise PreferenceError("Desktop entry has an invalid visibility flag") from exc
 
-    name = section.get("Name", "").strip()
+    name = _localized_value(section, "Name", _locale_candidates(locale_name))
     if not name or len(name) > _MAX_FIELD_LENGTH:
         return None
     raw_categories = section.get("Categories", "")
@@ -126,6 +144,7 @@ def load_desktop_metadata(
     ),
     *,
     trusted_uid: int = 0,
+    locale_name: str | None = None,
 ) -> dict[str, DesktopApplicationMetadata]:
     """Intersect trusted launch IDs with root-owned .desktop metadata.
 
@@ -158,7 +177,7 @@ def load_desktop_metadata(
             if desktop_id not in applications or not _SAFE_DESKTOP_ID.fullmatch(desktop_id):
                 continue
             try:
-                metadata = _parse_metadata(_read_desktop_file(path, trusted_uid))
+                metadata = _parse_metadata(_read_desktop_file(path, trusted_uid), locale_name)
             except (OSError, PreferenceError):
                 continue
             if metadata is not None and desktop_id not in result:

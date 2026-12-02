@@ -13,7 +13,12 @@ PROFILE = ROOT / "profiles" / "labwc" / "includes.chroot"
 class NexusLauncherProfileTests(unittest.TestCase):
     def test_launcher_entrypoint_is_valid_python(self):
         path = PROFILE / "usr/lib/nexus-shell/nexus-launcher.py"
-        ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+        source = path.read_text(encoding="utf-8")
+        ast.parse(source, filename=str(path))
+        self.assertIn("No applications found", source)
+        self.assertIn("Gdk.KEY_f", source)
+        self.assertIn("Gdk.KEY_d", source)
+        self.assertIn("def _make_icon", source)
 
     def test_profile_catalog_is_small_fixed_argv_data(self):
         path = PROFILE / "usr/share/nexus/applications.json"

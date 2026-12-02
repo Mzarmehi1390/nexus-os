@@ -80,3 +80,9 @@ the finished Nexus desktop.
 ## Scope and limitations
 
 This script launches QEMU interactively. It does not automatically assert that the desktop has booted. CI currently builds and integrity-checks the ISO, but does not claim a VM boot test. An automated test must capture boot evidence and assert a guest-ready signal rather than treating a running QEMU process as proof of successful boot.
+
+## Nexus Shell command entry point
+
+- Run `python3 /usr/lib/nexus-shell/nexus-shell.py session-info`; confirm it prints valid JSON and identifies the active Wayland session without exposing user-specific paths.
+- Press Super+D and click the Nexus panel launcher; both must open the same application list through the Nexus Shell entry point.
+- Confirm the launcher reports a clear error if its backend is unavailable, rather than silently failing.

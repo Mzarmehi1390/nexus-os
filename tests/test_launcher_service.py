@@ -1,0 +1,74 @@
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from nexus.desktop.launcher import LauncherService
+from nexus.desktop.preferences import PreferenceError
+
+
+class LauncherServiceTests(unittest.TestCase):
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temporary.cleanup)
+        self.apps = {
+            "org.nexus.CodeEditor": ("/usr/bin/true",),
+            "org.nexus.Terminal": ("/usr/bin/true",),
+            "org.nexus.FileManager": ("/usr/bin/true",),
+        }
+        self.launcher = LauncherService(
+            self.apps,
+            self.temporary.name,
+            categories={"org.nexus.CodeEditor": "Development"},
+        )
+
+    def test_lists_apps_in_stable_order_with_metadata(self):
+        entries = self.launcher.list_applications()
+        self.assertEqual([entry.desktop_id for entry in entries], sorted(self.apps))
+        editor = next(item for item in entries if item.desktop_id.endswith("CodeEditor"))
+        self.assertEqual(editor.name, "Codeeditor")
+        self.assertEqual(editor.category, "Development")
+        self.assertFalse(editor.favorite)
+
+    def test_search_matches_display_name_and_id(self):
+        self.assertEqual(
+            [item.desktop_id for item in self.launcher.list_applications("terminal")],
+            ["org.nexus.Terminal"],
+        )
+        self.assertEqual(
+            [item.desktop_id for item in self.launcher.list_applications("org.nexus.file")],
+            ["org.nexus.FileManager"],
+        )
+
+    def test_favorites_round_trip_and_filter(self):
+        self.launcher.set_favorite("org.nexus.Terminal", True)
+        self.assertTrue(self.launcher.list_applications("terminal")[0].favorite)
+        self.assertEqual(
+            [item.desktop_id for item in self.launcher.list_applications(favorites_only=True)],
+            ["org.nexus.Terminal"],
+        )
+        self.launcher.set_favorite("org.nexus.Terminal", False)
+        self.assertEqual(self.launcher.list_applications(favorites_only=True), [])
+        self.assertEqual(self.launcher.favorites_path.stat().st_mode & 0o777, 0o600)
+
+    def test_unknown_app_cannot_be_favorited(self):
+        with self.assertRaises(ValueError):
+            self.launcher.set_favorite("org.malicious.Command", True)
+
+    def test_corrupt_favorites_fail_closed(self):
+        self.launcher.directory.mkdir()
+        self.launcher.favorites_path.write_text('["org.unknown.App"]', encoding="utf-8")
+        with self.assertRaises(PreferenceError):
+            self.launcher.list_applications()
+
+    def test_symlink_favorites_rejected(self):
+        self.launcher.directory.mkdir()
+        target = Path(self.temporary.name) / "outside.json"
+        target.write_text("[]", encoding="utf-8")
+        self.launcher.favorites_path.symlink_to(target)
+        with self.assertRaises(PreferenceError):
+            self.launcher.list_applications()
+
+
+if __name__ == "__main__":
+    unittest.main()

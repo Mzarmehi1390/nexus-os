@@ -45,6 +45,29 @@ Record the result, QEMU version, host CPU/RAM, firmware mode, and ISO checksum.
 
 Prioritize a BIOS/SeaBIOS pass first, then repeat with `--uefi`. Do not mark the VM boot milestone complete until the checklist has been performed and results recorded.
 
+## labwc candidate checks
+
+When testing the isolated `nexus-os-labwc-candidate-amd64` artifact, use
+the same checklist above and additionally verify:
+
+- [ ] LightDM presents the expected login screen.
+- [ ] The selected user session is **labwc (Wayland)**, not an Xfce session.
+- [ ] The session starts without immediately returning to LightDM.
+- [ ] Waybar appears and remains responsive.
+- [ ] Wofi opens from the configured launcher shortcut.
+- [ ] The configured terminal shortcut opens `foot`.
+- [ ] The labwc window menu and basic window actions work.
+- [ ] Mako notification daemon starts and displays a test notification.
+- [ ] NetworkManager applet starts when a network device is available.
+- [ ] Screen capture tools `grim` and `slurp` are present; validate capture
+      interactively without treating package presence as proof of portal support.
+- [ ] Log out and back in once to check session restart behavior.
+
+Capture evidence for failures with the QEMU firmware mode, ISO SHA-256,
+LightDM/session logs, and the relevant user journal. The candidate uses
+upstream labwc/Waybar/Wofi components and is an evaluation profile, not yet
+the finished Nexus desktop.
+
 ## Scope and limitations
 
 This script launches QEMU interactively. It does not automatically assert that the desktop has booted. CI currently builds and integrity-checks the ISO, but does not claim a VM boot test. An automated test must capture boot evidence and assert a guest-ready signal rather than treating a running QEMU process as proof of successful boot.

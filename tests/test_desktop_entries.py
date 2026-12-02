@@ -98,5 +98,22 @@ class DesktopEntryMetadataTests(unittest.TestCase):
         self.assertEqual(entry.icon, "editor")
 
 
+    def test_local_desktop_entry_metadata_takes_precedence(self):
+        local = Path(self.temporary.name) / "local-applications"
+        local.mkdir(mode=0o755)
+        local.chmod(0o755)
+        content = "[Desktop Entry]\\nType=Application\\nName=Local Editor\\nIcon=local-editor\\n"
+        (local / "org.example.Editor.desktop").write_text(content, encoding="utf-8")
+        (local / "org.example.Editor.desktop").chmod(0o644)
+        self.write_entry(
+            "org.example.Editor",
+            "[Desktop Entry]\\nType=Application\\nName=System Editor\\nIcon=system-editor\\n",
+        )
+        metadata = load_desktop_metadata(
+            self.apps, [local, self.directory], trusted_uid=os.getuid()
+        )
+        self.assertEqual(metadata["org.example.Editor"].name, "Local Editor")
+        self.assertEqual(metadata["org.example.Editor"].icon, "local-editor")
+
 if __name__ == "__main__":
     unittest.main()

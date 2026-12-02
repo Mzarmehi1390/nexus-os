@@ -17,6 +17,7 @@ class PackageManagerError(RuntimeError):
 
 
 _PACKAGE_NAME = re.compile(r"[a-z0-9][a-z0-9+.-]{0,127}$")
+_ARCHITECTURE = re.compile(r"[a-z0-9][a-z0-9-]*$")
 _MAX_PACKAGES = 32
 _MAX_OUTPUT = 2 * 1024 * 1024
 
@@ -41,7 +42,7 @@ Runner = Callable[..., subprocess.CompletedProcess[str]]
 
 
 class AptPreviewService:
-    """Generate bounded APT simulations without modifying the host system."""
+    """Generate APT simulations without modifying the host system."""
 
     def __init__(
         self,
@@ -126,6 +127,11 @@ class AptPreviewService:
                 )
                 if version_token:
                     version = version_token.lstrip("(").rstrip(")")
+                if not separator and fields[-1].startswith("["):
+                    candidate = fields[-1].strip("[]()")
+                    if _ARCHITECTURE.fullmatch(candidate):
+                        architecture = candidate
+                        separator = ":"
             changes.append(PackageChange(
                 name=name,
                 action="install" if fields[0] == "Inst" else "remove",

@@ -41,6 +41,16 @@ jobs:
 
           mapfile -t packages < <(grep -Ev '^[[:space:]]*(#.*)?$' /tmp/nexus-labwc-profile/config/package-lists/nexus-labwc.list.chroot)
           apt-get --simulate install --no-install-recommends "${packages[@]}"
+
+          # Verify the LightDM session name resolves to a real Wayland session
+          # descriptor shipped by the exact Debian Trixie labwc package.
+          mkdir -p /tmp/labwc-deb /tmp/labwc-root
+          (cd /tmp/labwc-deb && apt-get download labwc)
+          dpkg-deb --extract /tmp/labwc-deb/labwc_*.deb /tmp/labwc-root
+          session_file=/tmp/labwc-root/usr/share/wayland-sessions/labwc.desktop
+          test -s "$session_file"
+          grep -Eq '^Exec=labwc([[:space:]]|$)' "$session_file"
+
           python3 - <<'PY'
           import json
           import pathlib

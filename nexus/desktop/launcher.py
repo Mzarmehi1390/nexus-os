@@ -13,6 +13,7 @@ from typing import Mapping, Sequence
 from nexus.desktop.preferences import PreferenceError
 
 _SAFE_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,127}")
+_MAX_FAVORITES_BYTES = 32 * 1024
 
 
 @dataclass(frozen=True)
@@ -51,20 +52,55 @@ class LauncherService:
     @staticmethod
     def _display_name(desktop_id: str) -> str:
         leaf = desktop_id.rsplit(".", 1)[-1]
-        return re.sub(r"[-_]+", " ", leaf).strip().title() or desktop_id
+        spaced = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", " ", leaf)
+        spaced = re.sub(r"[-_]+", " ", spaced)
+        return spaced.strip().title() or desktop_id
 
     def _read_favorites(self) -> set[str]:
         try:
-            info = self.favorites_path.lstat()
+            directory_info = self.directory.lstat()
+        except FileNotFoundError:
+            return set()
+        except OSError as exc:
+            raise PreferenceError("Launcher config directory could not be inspected") from exc
+        if (
+            not stat.S_ISDIR(directory_info.st_mode)
+            or directory_info.st_uid != os.getuid()
+            or directory_info.st_mode & (stat.S_IWGRP | stat.S_IWOTH)
+        ):
+            raise PreferenceError("Launcher config directory is not trusted")
+
+        try:
+            path_info = self.favorites_path.lstat()
         except FileNotFoundError:
             return set()
         except OSError as exc:
             raise PreferenceError("Launcher favorites could not be inspected") from exc
-        if not stat.S_ISREG(info.st_mode) or info.st_mode & (stat.S_IWGRP | stat.S_IWOTH):
+        if not stat.S_ISREG(path_info.st_mode):
             raise PreferenceError("Launcher favorites file is not trusted")
+
+        flags = os.O_RDONLY | getattr(os, "O_CLOEXEC", 0) | getattr(os, "O_NOFOLLOW", 0)
         try:
-            with self.favorites_path.open("r", encoding="utf-8") as stream:
-                values = json.load(stream)
+            descriptor = os.open(self.favorites_path, flags)
+            try:
+                opened_info = os.fstat(descriptor)
+                if (
+                    not stat.S_ISREG(opened_info.st_mode)
+                    or opened_info.st_dev != path_info.st_dev
+                    or opened_info.st_ino != path_info.st_ino
+                    or opened_info.st_uid != os.getuid()
+                    or opened_info.st_mode & (stat.S_IWGRP | stat.S_IWOTH)
+                    or opened_info.st_size > _MAX_FAVORITES_BYTES
+                ):
+                    raise PreferenceError("Launcher favorites file is not trusted")
+                with os.fdopen(descriptor, "r", encoding="utf-8") as stream:
+                    descriptor = -1
+                    values = json.load(stream)
+            finally:
+                if descriptor >= 0:
+                    os.close(descriptor)
+        except PreferenceError:
+            raise
         except (OSError, UnicodeError, json.JSONDecodeError) as exc:
             raise PreferenceError("Launcher favorites file is invalid") from exc
         if not isinstance(values, list) or any(
@@ -77,8 +113,12 @@ class LauncherService:
         try:
             self.directory.mkdir(mode=0o700, parents=True, exist_ok=True)
             directory_info = self.directory.lstat()
-            if not stat.S_ISDIR(directory_info.st_mode):
-                raise PreferenceError("Nexus config path must be a real directory")
+            if (
+                not stat.S_ISDIR(directory_info.st_mode)
+                or directory_info.st_uid != os.getuid()
+                or directory_info.st_mode & (stat.S_IWGRP | stat.S_IWOTH)
+            ):
+                raise PreferenceError("Nexus config path must be a trusted directory")
             if self.favorites_path.is_symlink():
                 raise PreferenceError("Launcher favorites must not be a symlink")
             descriptor, temporary_name = tempfile.mkstemp(
@@ -92,7 +132,9 @@ class LauncherService:
                     stream.flush()
                     os.fsync(stream.fileno())
                 os.replace(temporary_name, self.favorites_path)
-                directory_fd = os.open(self.directory, os.O_RDONLY | getattr(os, "O_DIRECTORY", 0))
+                directory_fd = os.open(
+                    self.directory, os.O_RDONLY | getattr(os, "O_DIRECTORY", 0)
+                )
                 try:
                     os.fsync(directory_fd)
                 finally:
@@ -105,7 +147,9 @@ class LauncherService:
         except OSError as exc:
             raise PreferenceError("Launcher favorites could not be saved") from exc
 
-    def list_applications(self, query: str = "", *, favorites_only: bool = False) -> list[LauncherEntry]:
+    def list_applications(
+        self, query: str = "", *, favorites_only: bool = False
+    ) -> list[LauncherEntry]:
         if not isinstance(query, str):
             raise ValueError("Search query must be text")
         favorites = self._read_favorites()

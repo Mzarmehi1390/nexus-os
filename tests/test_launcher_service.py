@@ -1,4 +1,3 @@
-import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -26,7 +25,7 @@ class LauncherServiceTests(unittest.TestCase):
         entries = self.launcher.list_applications()
         self.assertEqual([entry.desktop_id for entry in entries], sorted(self.apps))
         editor = next(item for item in entries if item.desktop_id.endswith("CodeEditor"))
-        self.assertEqual(editor.name, "Codeeditor")
+        self.assertEqual(editor.name, "Code Editor")
         self.assertEqual(editor.category, "Development")
         self.assertFalse(editor.favorite)
 
@@ -66,6 +65,12 @@ class LauncherServiceTests(unittest.TestCase):
         target = Path(self.temporary.name) / "outside.json"
         target.write_text("[]", encoding="utf-8")
         self.launcher.favorites_path.symlink_to(target)
+        with self.assertRaises(PreferenceError):
+            self.launcher.list_applications()
+
+    def test_oversized_favorites_rejected(self):
+        self.launcher.directory.mkdir()
+        self.launcher.favorites_path.write_text(" " * (32 * 1024 + 1), encoding="utf-8")
         with self.assertRaises(PreferenceError):
             self.launcher.list_applications()
 

@@ -82,8 +82,10 @@ not be mistaken for an install/remove implementation.
 The architecture prevents two cooperating Nexus components from starting
 conflicting package-changing operations at once, while retaining Debian's own
 package-manager safeguards. It deliberately does not claim to serialize
-external APT commands or to provide atomic package transactions. The next
-implementation stage is a D-Bus adapter that authenticates peer credentials
-and applies polkit policy before exposing this preview-only core. It must not
-elevate arbitrary client-supplied commands; the desktop UI must never execute
-root commands directly.
+external APT commands or to provide atomic package transactions.
+
+Privilege boundaries for preview and future mutations are defined in
+[ADR 0003](0003-package-service-privilege-boundaries.md). In particular, the
+preview-only core must remain unprivileged; Polkit is reserved for a future,
+separate privileged mutation service. A desktop UI must never execute root
+commands directly or elevate arbitrary client-supplied commands.

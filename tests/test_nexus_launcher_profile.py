@@ -45,6 +45,10 @@ class NexusLauncherProfileTests(unittest.TestCase):
         self.assertIn("translations.get(key, english[key])", source)
         self.assertIn('self.search.set_placeholder_text(_ui_text("search"))', source)
         self.assertIn('Gtk.CheckButton(label=_ui_text("favorites"))', source)
+        self.assertIn('"category_all": "همهٔ برنامه‌ها"', source)
+        self.assertIn('"category_development": "توسعه"', source)
+        self.assertIn('self._category_values[label] = value', source)
+        self.assertIn('self.controller.set_category(category_value)', source)
     def test_launcher_sets_direction_from_rtl_locale(self):
         path = PROFILE / "usr/lib/nexus-shell/nexus-launcher.py"
         source = path.read_text(encoding="utf-8")

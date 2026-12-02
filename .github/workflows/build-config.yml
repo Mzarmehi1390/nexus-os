@@ -36,6 +36,9 @@ jobs:
           shellcheck scripts/build-iso.sh scripts/test-iso-vm.sh
           python3 -c 'import ast, pathlib; ast.parse(pathlib.Path("scripts/desktop-benchmark.py").read_text())'
           python3 -m unittest discover -s tests -v
+          python3 -c 'import ast, pathlib; ast.parse(pathlib.Path("scripts/test-unprivileged-apt-preview.py").read_text())'
+          useradd --create-home --uid 1002 nexuspreview
+          su --command "cd '$GITHUB_WORKSPACE' && PYTHONPATH=. python3 scripts/test-unprivileged-apt-preview.py" nexuspreview
           test -s config/package-lists/nexus.list.chroot
           ! grep -Ev '^[[:space:]]*(#.*)?$' config/package-lists/nexus.list.chroot | sort | uniq -d | grep .
 

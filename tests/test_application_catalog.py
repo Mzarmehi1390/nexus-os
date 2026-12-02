@@ -1,6 +1,5 @@
 import json
 import os
-import stat
 import tempfile
 import unittest
 from pathlib import Path
@@ -35,6 +34,10 @@ class TrustedApplicationCatalogTests(unittest.TestCase):
             result["org.example.editor"],
             ("/usr/bin/env", "python3", "--version"),
         )
+
+    def test_missing_file_is_distinguishable(self):
+        with self.assertRaises(FileNotFoundError):
+            load_trusted_catalog(self.path, trusted_uid=self.owner)
 
     def test_rejects_group_or_world_writable_catalog(self):
         self.write_catalog(self.valid_document(), 0o666)
@@ -74,6 +77,16 @@ class TrustedApplicationCatalogTests(unittest.TestCase):
         document = self.valid_document()
         document["command"] = "not allowed"
         self.write_catalog(document)
+        with self.assertRaises(ActionError):
+            load_trusted_catalog(self.path, trusted_uid=self.owner)
+
+    def test_rejects_catalog_over_size_limit(self):
+        self.path.write_text(" " * (64 * 1024 + 1), encoding="utf-8")
+        with self.assertRaises(ActionError):
+            load_trusted_catalog(self.path, trusted_uid=self.owner)
+
+    def test_rejects_non_regular_file(self):
+        self.path.mkdir()
         with self.assertRaises(ActionError):
             load_trusted_catalog(self.path, trusted_uid=self.owner)
 

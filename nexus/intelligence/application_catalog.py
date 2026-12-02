@@ -31,7 +31,8 @@ def load_trusted_catalog(
 
     The caller must choose a trusted owner (root for the system catalog). The
     file contains only fixed argv arrays; model-provided text is never parsed
-    as a command line.
+    as a command line. FileNotFoundError is preserved so callers can treat an
+    uninstalled optional catalog differently from an unsafe catalog.
     """
     catalog_path = Path(path)
     try:
@@ -63,6 +64,8 @@ def load_trusted_catalog(
         finally:
             if descriptor >= 0:
                 os.close(descriptor)
+    except FileNotFoundError:
+        raise
     except ActionError:
         raise
     except (OSError, UnicodeError, json.JSONDecodeError) as exc:

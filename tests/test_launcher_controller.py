@@ -40,6 +40,13 @@ class LauncherControllerTests(unittest.TestCase):
         self.controller.handle_key("Home")
         self.assertEqual(self.controller.selected_entry.desktop_id, "org.nexus.CodeEditor")
 
+    def test_explicit_selection_tracks_the_visible_application(self):
+        selected = self.controller.select_entry("org.nexus.Terminal")
+        self.assertEqual(selected.desktop_id, "org.nexus.Terminal")
+        self.assertEqual(self.controller.activate_selected(), "org.nexus.Terminal")
+        with self.assertRaises(ValueError):
+            self.controller.select_entry("org.unknown.App")
+
     def test_enter_returns_id_without_executing(self):
         self.assertEqual(self.controller.handle_key("Enter"), "org.nexus.CodeEditor")
 

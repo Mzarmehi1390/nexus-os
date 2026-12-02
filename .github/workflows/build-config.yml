@@ -66,6 +66,48 @@ jobs:
           assert autostart.stat().st_mode & 0o111, "labwc autostart must be executable"
           PY
 
+  build-labwc-candidate:
+    runs-on: ubuntu-latest
+    container:
+      image: debian:trixie
+      options: --privileged
+    timeout-minutes: 60
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+
+      - name: Stage and build isolated labwc ISO
+        shell: bash
+        run: |
+          apt-get update
+          apt-get install --no-install-recommends -y live-build debootstrap xorriso squashfs-tools grub-pc-bin grub-efi-amd64-bin mtools dosfstools syslinux-utils sudo python3
+          python3 scripts/prepare_desktop_profile.py \\
+            --profile labwc \\
+            --output /tmp/nexus-labwc-build
+          chown -R "$(id -u):$(id -g)" /tmp/nexus-labwc-build
+          useradd --create-home --uid 1003 nexuslabwc
+          chown -R nexuslabwc:nexuslabwc /tmp/nexus-labwc-build
+          echo "nexuslabwc ALL=(ALL) NOPASSWD: ALL" > /etc/sudoers.d/nexuslabwc
+          chmod 0440 /etc/sudoers.d/nexuslabwc
+          su --command "cd /tmp/nexus-labwc-build && bash scripts/build-iso.sh" nexuslabwc
+          iso="$(find /tmp/nexus-labwc-build -maxdepth 1 -type f -name '*.iso' -print -quit)"
+          test -n "$iso"
+          test -s "$iso.sha256"
+          xorriso -indev "$iso" -pvd_info >/dev/null
+          sha256sum --check "$iso.sha256"
+
+      - name: Upload labwc candidate ISO
+        uses: actions/upload-artifact@v4
+        with:
+          name: nexus-os-labwc-candidate-amd64
+          path: |
+            /tmp/nexus-labwc-build/*.iso
+            /tmp/nexus-labwc-build/*.iso.sha256
+          if-no-files-found: error
+          retention-days: 7
+
   validate-and-build:
     runs-on: ubuntu-latest
     container:

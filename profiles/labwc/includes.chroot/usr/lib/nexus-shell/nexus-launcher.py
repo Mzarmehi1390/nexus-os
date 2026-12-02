@@ -87,6 +87,7 @@ class NexusLauncher(Gtk.Application):
         self.listbox.set_selection_mode(Gtk.SelectionMode.SINGLE)
         self.listbox.set_activate_on_single_click(False)
         self.listbox.connect("row-activated", self._launch_row)
+        self.listbox.connect("row-selected", self._on_row_selected)
         scroller.add(self.listbox)
         outer.pack_start(scroller, True, True, 0)
 
@@ -178,6 +179,11 @@ class NexusLauncher(Gtk.Application):
         self._update_favorite_button()
         count = len(self.controller.entries)
         self.status.set_text(f"{count} application{'s' if count != 1 else ''}")
+
+    def _on_row_selected(self, _listbox, row) -> None:
+        if row is not None:
+            self.controller.select_entry(row.desktop_id)
+        self._update_favorite_button()
 
     def _selected_id(self):
         row = self.listbox.get_selected_row()

@@ -276,7 +276,9 @@ class NexusLauncher(Gtk.Application):
             if event.keyval in (Gdk.KEY_d, Gdk.KEY_D):
                 self._toggle_favorite()
                 return True
-        if event.keyval in (Gdk.KEY_Up, Gdk.KEY_Down):
+        if event.keyval in (
+            Gdk.KEY_Up, Gdk.KEY_Down, Gdk.KEY_Home, Gdk.KEY_End
+        ):
             # Navigate only real catalog rows; the empty-state placeholder is
             # deliberately non-actionable and must never enter keyboard focus.
             rows = [self.rows[entry.desktop_id]
@@ -285,8 +287,13 @@ class NexusLauncher(Gtk.Application):
             if rows:
                 current = self.listbox.get_selected_row()
                 index = rows.index(current) if current in rows else 0
-                index += -1 if event.keyval == Gdk.KEY_Up else 1
-                index = max(0, min(index, len(rows) - 1))
+                if event.keyval == Gdk.KEY_Home:
+                    index = 0
+                elif event.keyval == Gdk.KEY_End:
+                    index = len(rows) - 1
+                else:
+                    index += -1 if event.keyval == Gdk.KEY_Up else 1
+                    index = max(0, min(index, len(rows) - 1))
                 self.listbox.select_row(rows[index])
             else:
                 self.listbox.unselect_all()

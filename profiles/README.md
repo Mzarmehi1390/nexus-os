@@ -31,9 +31,11 @@ replaces the package-list directory with exactly the selected profile
 manifest, copies the guarded ISO build entrypoint, and writes
 NEXUS_BUILD_PROFILE. It never builds the ISO itself.
 
-CI resolves the direct packages in each candidate manifest against the pinned
-Debian Trixie repositories. This is a package-availability check, not proof
-that the image boots. Build the staged ISO separately and complete the VM
-smoke test before calling the candidate usable. The existing root
+Automatic CI resolves the direct packages in each candidate manifest against
+the pinned Debian Trixie repositories and runs regression tests. This is a
+package-availability check, not proof that the image boots. To build ISO
+artifacts, use Actions → Build configuration → Run workflow and enable
+`build_iso`; both the default and labwc images are built. Complete the VM
+smoke test before calling either image usable. The existing root
 configuration remains the XFCE bootstrap and is not modified by profile
 staging.

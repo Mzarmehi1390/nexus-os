@@ -54,9 +54,9 @@ the same checklist above and additionally verify:
 - [ ] The selected user session is **labwc (Wayland)**, not an Xfce session.
 - [ ] The session starts without immediately returning to LightDM.
 - [ ] Waybar appears and remains responsive.
-- [ ] The Nexus launcher item opens Wofi when clicked.
+- [ ] The Nexus launcher item opens the first-party GTK launcher when clicked.
 - [ ] Battery status is shown on battery-equipped hardware and does not break the panel on desktop/VM hardware without a battery.
-- [ ] Wofi opens from the configured launcher shortcut.
+- [ ] Super+D opens the first-party launcher with application search, categories, and favorites.
 - [ ] The configured terminal shortcut opens `foot`.
 - [ ] `Super+E` opens the Thunar file manager.
 - [ ] `Print` saves a full-screen PNG under `~/Pictures/Screenshots/`.
@@ -73,9 +73,9 @@ the same checklist above and additionally verify:
 - [ ] Open Persian/Arabic-script text in a GTK app and browser; verify glyph coverage and right-to-left text ordering (font presence alone is not proof of correct shaping or layout).
 
 Capture evidence for failures with the QEMU firmware mode, ISO SHA-256,
-LightDM/session logs, and the relevant user journal. The candidate uses
-upstream labwc/Waybar/Wofi components and is an evaluation profile, not yet
-the finished Nexus desktop.
+LightDM/session logs, and the relevant user journal. The candidate uses upstream labwc/Waybar components with a first-party GTK
+launcher integrated with Nexus's trusted application catalog and action broker.
+It remains an evaluation profile, not yet the finished Nexus desktop.
 
 ## Scope and limitations
 
@@ -84,5 +84,5 @@ This script launches QEMU interactively. It does not automatically assert that t
 ## Nexus Shell command entry point
 
 - Run `python3 /usr/lib/nexus-shell/nexus-shell.py session-info`; confirm it prints valid JSON and identifies the active Wayland session without exposing user-specific paths.
-- Press Super+D and click the Nexus panel launcher; both must open the same application list through the Nexus Shell entry point.
-- Confirm the launcher reports a clear error if its backend is unavailable, rather than silently failing.
+- Press Super+D and click the Nexus panel launcher; both must open the same first-party GTK application list through the Nexus Shell entry point. Search by name, switch categories, toggle favorites, navigate with arrow keys, and launch Firefox, Thunar, and foot from the trusted catalog. Verify that unknown IDs cannot be launched.
+- Confirm the launcher reports a clear error if GTK or the trusted application catalog is unavailable, rather than silently failing.

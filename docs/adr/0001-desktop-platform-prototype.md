@@ -12,22 +12,23 @@ The top-level menu needs special care. Linux applications do not all export thei
 
 ## Candidates
 
-### A. LXQt + labwc + Nexus shell (lean-first prototype)
+### A. labwc + modular Wayland clients + future Nexus shell (lean-first prototype)
 
-- LXQt is a Qt-based desktop designed for speed and lower-powered machines. Debian stable packages it as a complete desktop metapackage.
-- labwc is a small wlroots-based stacking compositor. Its own project describes it as lightweight and intentionally focused; panels, launcher, wallpaper and other desktop services are supplied by clients.
-- Upstream LXQt documents Wayland sessions for labwc and KWin, but package availability must be checked against the pinned Debian suite. The `lxqt-wayland-session` package is not available in Debian 13/Trixie (it appears in the newer testing/Forky package set), so the Trixie prototype must not assume that packaged session integration exists. A labwc session entry and startup integration may need to be maintained by Nexus for the experiment. See the [Debian Trixie package index](https://packages.debian.org/trixie/x11/labwc) and [Debian package search for lxqt-wayland-session](https://packages.debian.org/search?keywords=lxqt-wayland-session).
-- This is the first candidate to measure for a low idle footprint. The custom Nexus shell would own the top bar, dock, launcher and coherent visual language.
+- labwc is a wlroots-based stacking compositor. Its Debian package is small, and its own documentation describes a deliberately focused compositor that relies on clients for panels, wallpaper, screenshots and other desktop services.
+- Debian 13/Trixie provides labwc and installs /usr/share/wayland-sessions/labwc.desktop; the session file is supplied by the package rather than maintained by Nexus.
+- LightDM's session search path includes /usr/share/wayland-sessions, and Debian's Wayland guidance confirms that LightDM can start a Wayland desktop session even though LightDM itself is not a Wayland greeter. The greeter remains an X11 component in this prototype.
+- The first candidate profile combines labwc with Waybar, Wofi, a wallpaper client, notifications, a terminal, portals and familiar desktop utilities. These are temporary upstream building blocks, not the finished Nexus shell. Nexus must replace/integrate them behind a coherent shell and settings/permission model before production.
+- Debian Trixie does not provide lxqt-wayland-session; do not assume an LXQt Wayland session package from newer testing/Forky is available in the pinned suite.
 
-### B. LXQt + KWin Wayland (feature-completeness prototype)
+### B. KWin Wayland (feature-completeness prototype)
 
-- `kwin-wayland` is packaged in Debian 13/Trixie. However, the absence of the packaged `lxqt-wayland-session` means a comparable LXQt-on-KWin session must be validated rather than assumed. A minimal Plasma Wayland session is a valid separate feature-completeness benchmark, but it is not an apples-to-apples LXQt comparison. See the [Debian Trixie kwin-wayland package](https://packages.debian.org/trixie/kwin-wayland).
-- KWin offers a more integrated compositor feature set and is a stronger candidate where monitor management, effects, and workspace behavior outweigh the smallest possible compositor footprint.
-- Measure it against labwc rather than assuming it is too heavy or sufficiently light.
+- kwin-wayland is packaged in Debian 13/Trixie. A minimal KWin session with equivalent Nexus user applications must be validated separately.
+- A minimal Plasma Wayland session is a valid feature-completeness benchmark, but it is not an apples-to-apples comparison with the modular labwc profile.
+- Measure KWin against labwc rather than assuming it is too heavy or sufficiently light.
 
 ### C. Wayfire + Nexus shell (visual-effects prototype)
 
-- Wayfire is wlroots-based and explicitly targets a customizable, extensible and lightweight environment.
+- Wayfire is wlroots-based and targets a customizable, extensible environment.
 - Its plugin architecture makes it useful for evaluating gestures and restrained desktop effects.
 - Effects must remain optional and disabled by default; this candidate is not the default until it demonstrates stability and a resource advantage over the other options.
 
@@ -39,9 +40,9 @@ The top-level menu needs special care. Linux applications do not all export thei
 
 ## Proposed experiment
 
-Build isolated prototype images or VM snapshots from the same Debian 13 base. First establish a bootable, minimal labwc session with explicit session startup integration. Then evaluate KWin in two clearly labelled modes if feasible: a minimal KWin session with equivalent LXQt user applications, and a minimal Plasma Wayland reference. Do not describe the latter as an equivalent LXQt session. Do not add a package from Debian testing/Forky to the Trixie image just to make the experiment work; any suite change requires a separate ADR. Use Wayfire only if the first candidates fail the visual interaction requirements.
+Build isolated prototype images or VM snapshots from the same Debian 13 base. The first labwc candidate manifest is now staged under profiles/labwc/; CI must resolve every direct package against Debian Trixie before the profile is considered package-feasible. Then build the candidate ISO separately and confirm that LightDM presents the labwc session and reaches a usable desktop in a VM.
 
-Keep the XFCE live image bootable as the recovery/bootstrap session. Do not install multiple desktop stacks into the default ISO just to make comparisons.
+Keep the XFCE live image bootable as the recovery/bootstrap session. Do not install multiple desktop stacks into the default ISO just to make comparisons. Do not add a package from Debian testing/Forky to the Trixie image; any suite change requires a separate ADR.
 
 ## Measurement protocol
 
@@ -70,7 +71,7 @@ Publish raw measurements and test conditions. Do not label the desktop "lightwei
 
 ## Debian 13/Trixie feasibility gate
 
-Before producing candidate ISOs, validate every direct package name against the Trixie repository metadata and confirm that the selected display manager actually exposes the intended session. A package existing in a newer Debian suite is not evidence that it exists in Trixie. The first implementation task is therefore a small package/session feasibility check, not a bulk desktop installation. Keep the current XFCE image unchanged until each candidate can boot and reach a usable session.
+The labwc binary and its Wayland session desktop file are present in Debian Trixie. Debian's LightDM session configuration searches the Wayland session directory, and Debian's Wayland documentation says LightDM can start Wayland desktop sessions. The candidate manifest is additionally checked by CI using APT dependency resolution against Trixie's enabled archive components. These checks establish package/session discoverability only; they do not prove successful login, usable hardware acceleration, or a complete desktop. The VM smoke-test gate remains mandatory.
 
 ## Not decided yet
 

@@ -66,6 +66,15 @@ class PackageOperationLockTests(unittest.TestCase):
             with PackageOperationLock(self.lock_path).acquire():
                 pass
 
+    def test_rejects_symlink_parent_directory(self):
+        real_directory = self.directory / "real"
+        real_directory.mkdir()
+        alias_directory = self.directory / "alias"
+        alias_directory.symlink_to(real_directory, target_is_directory=True)
+        with self.assertRaisesRegex(OperationLockError, "real directory"):
+            with PackageOperationLock(alias_directory / "package.lock").acquire():
+                pass
+
     def test_rejects_hard_linked_lock_file(self):
         self.lock_path.write_text("")
         alias = self.directory / "alias"

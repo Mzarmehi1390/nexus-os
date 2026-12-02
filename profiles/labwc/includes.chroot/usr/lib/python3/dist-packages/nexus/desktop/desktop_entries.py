@@ -161,6 +161,7 @@ def load_desktop_metadata(
                 metadata = _parse_metadata(_read_desktop_file(path, trusted_uid))
             except (OSError, PreferenceError):
                 continue
-            if metadata is not None:
+            if metadata is not None and desktop_id not in result:
+                # Earlier directories have higher precedence (e.g. /usr/local).
                 result[desktop_id] = metadata
     return result

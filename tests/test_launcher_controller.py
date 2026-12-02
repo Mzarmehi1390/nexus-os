@@ -87,5 +87,28 @@ class LauncherControllerTests(unittest.TestCase):
             self.controller.move_selection(True)
 
 
+
+    def test_unknown_key_does_not_change_selection(self):
+        before = self.controller.selected_entry.desktop_id
+        self.assertIsNone(self.controller.handle_key("Escape"))
+        self.assertEqual(self.controller.selected_entry.desktop_id, before)
+
+    def test_selection_falls_back_when_selected_item_is_filtered_out(self):
+        self.controller.move_selection(2)
+        self.assertEqual(self.controller.selected_entry.desktop_id, "org.nexus.Terminal")
+        self.controller.set_query("editor")
+        self.assertEqual(self.controller.selected_entry.desktop_id, "org.nexus.CodeEditor")
+
+    def test_favorite_toggle_without_selection_is_a_noop(self):
+        self.controller.set_query("missing")
+        self.assertEqual(self.controller.toggle_selected_favorite(), ())
+        self.assertEqual(self.service.list_applications(favorites_only=True), [])
+
+    def test_category_filter_can_be_reset(self):
+        self.controller.set_category("Development")
+        self.assertEqual(self.controller.state.visible_count, 1)
+        self.controller.set_category("All")
+        self.assertEqual(self.controller.state.visible_count, 3)
+
 if __name__ == "__main__":
     unittest.main()

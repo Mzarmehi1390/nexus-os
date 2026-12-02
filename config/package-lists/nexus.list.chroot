@@ -54,4 +54,5 @@ vim-tiny
 # User-facing utilities
 firefox-esr
 fonts-dejavu
+fonts-noto-core
 fonts-liberation

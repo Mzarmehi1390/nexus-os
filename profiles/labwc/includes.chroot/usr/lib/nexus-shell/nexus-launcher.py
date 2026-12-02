@@ -156,7 +156,7 @@ class NexusLauncher(Gtk.Application):
         self.status.set_halign(Gtk.Align.START)
         self.status.get_style_context().add_class("dim-label")
         footer.pack_start(self.status, True, True, 0)
-        self.favorite_button = Gtk.Button(label="☆  Add favorite")
+        self.favorite_button = Gtk.Button(label=_ui_text("favorite_add"))
         self.favorite_button.set_tooltip_text(_ui_text("favorite_tooltip"))
         self.favorite_button.connect("clicked", self._toggle_favorite)
         footer.pack_start(self.favorite_button, False, False, 0)

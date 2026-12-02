@@ -96,10 +96,13 @@ def _parse_metadata(data: bytes) -> DesktopApplicationMetadata | None:
     section = parser["Desktop Entry"]
     if section.get("Type", "") != "Application":
         return None
-    if section.getboolean("Hidden", fallback=False) or section.getboolean(
-        "NoDisplay", fallback=False
-    ):
-        return None
+    try:
+        if section.getboolean("Hidden", fallback=False) or section.getboolean(
+            "NoDisplay", fallback=False
+        ):
+            return None
+    except ValueError as exc:
+        raise PreferenceError("Desktop entry has an invalid visibility flag") from exc
 
     name = section.get("Name", "").strip()
     if not name or len(name) > _MAX_FIELD_LENGTH:

@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "applications": {
+    "firefox-esr": ["/usr/bin/firefox-esr"],
+    "thunar": ["/usr/bin/thunar"],
+    "foot": ["/usr/bin/foot"]
+  }
+}

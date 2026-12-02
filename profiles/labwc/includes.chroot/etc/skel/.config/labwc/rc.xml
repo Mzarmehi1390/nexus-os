@@ -7,8 +7,23 @@
     <keybind key="W-d">
       <action name="Execute" command="wofi --show drun"/>
     </keybind>
+    <keybind key="W-e">
+      <action name="Execute" command="thunar"/>
+    </keybind>
+    <keybind key="Print">
+      <action name="Execute" command="sh -c 'mkdir -p &quot;$HOME/Pictures/Screenshots&quot;; grim &quot;$HOME/Pictures/Screenshots/$(date +%Y%m%d-%H%M%S).png&quot;'"/>
+    </keybind>
+    <keybind key="W-Shift-s">
+      <action name="Execute" command="sh -c 'mkdir -p &quot;$HOME/Pictures/Screenshots&quot;; grim -g &quot;$(slurp)&quot; &quot;$HOME/Pictures/Screenshots/$(date +%Y%m%d-%H%M%S).png&quot;'"/>
+    </keybind>
     <keybind key="W-q">
       <action name="Close"/>
+    </keybind>
+    <keybind key="W-f">
+      <action name="ToggleFullscreen"/>
+    </keybind>
+    <keybind key="W-m">
+      <action name="ToggleMaximize"/>
     </keybind>
     <keybind key="W-Escape">
       <action name="Exit"/>
@@ -18,6 +33,14 @@
     <context name="Root">
       <mousebind button="Right" action="Press">
         <action name="ShowMenu" menu="root-menu"/>
+      </mousebind>
+    </context>
+    <context name="Client">
+      <mousebind button="Left" action="Press" mod="A">
+        <action name="Move"/>
+      </mousebind>
+      <mousebind button="Right" action="Press" mod="A">
+        <action name="Resize"/>
       </mousebind>
     </context>
   </mouse>

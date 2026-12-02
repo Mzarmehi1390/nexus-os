@@ -2,16 +2,24 @@
 <openbox_menu>
   <menu id="root-menu" label="Nexus">
     <item label="Applications">
-      <action name="Execute" command="wofi --show drun"/>
+      <action name="Execute">
+        <command>python3 /usr/lib/nexus-shell/nexus-shell.py launcher</command>
+      </action>
     </item>
     <item label="File Manager">
-      <action name="Execute" command="thunar"/>
+      <action name="Execute">
+        <command>thunar</command>
+      </action>
     </item>
     <item label="Web Browser">
-      <action name="Execute" command="firefox-esr"/>
+      <action name="Execute">
+        <command>firefox-esr</command>
+      </action>
     </item>
     <item label="Terminal">
-      <action name="Execute" command="foot"/>
+      <action name="Execute">
+        <command>foot</command>
+      </action>
     </item>
     <separator/>
     <item label="Exit session">

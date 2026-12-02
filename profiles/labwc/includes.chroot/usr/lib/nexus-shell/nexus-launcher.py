@@ -88,6 +88,7 @@ class NexusLauncher(Gtk.Application):
         self.listbox.set_activate_on_single_click(False)
         self.listbox.connect("row-activated", self._launch_row)
         self.listbox.connect("row-selected", self._on_row_selected)
+        self.listbox.connect("key-press-event", self._on_list_key_press)
         scroller.add(self.listbox)
         outer.pack_start(scroller, True, True, 0)
 
@@ -264,6 +265,26 @@ class NexusLauncher(Gtk.Application):
         except (ActionError, OSError) as exc:
             self.status.set_text(f"Could not open application: {exc}")
 
+    def _on_list_key_press(self, _listbox, event):
+        if event.keyval not in (Gdk.KEY_Page_Up, Gdk.KEY_Page_Down):
+            return False
+        rows = [self.rows[entry.desktop_id]
+                for entry in self.controller.entries
+                if entry.desktop_id in self.rows]
+        if not rows:
+            return True
+        current = self.listbox.get_selected_row()
+        index = rows.index(current) if current in rows else 0
+        row_height = rows[0].get_allocated_height()
+        page_size = max(
+            1, self.listbox.get_allocation().height // row_height
+        ) if row_height > 0 else 5
+        offset = -page_size if event.keyval == Gdk.KEY_Page_Up else page_size
+        index = max(0, min(index + offset, len(rows) - 1))
+        self.listbox.select_row(rows[index])
+        rows[index].grab_focus()
+        self._update_favorite_button()
+        return True
     def _on_key_press(self, _widget, event):
         if event.keyval == Gdk.KEY_Escape:
             self.quit()

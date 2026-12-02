@@ -56,6 +56,11 @@ the same checklist above and additionally verify:
 - [ ] Waybar appears and remains responsive.
 - [ ] Wofi opens from the configured launcher shortcut.
 - [ ] The configured terminal shortcut opens `foot`.
+- [ ] `Super+E` opens the Thunar file manager.
+- [ ] `Print` saves a full-screen PNG under `~/Pictures/Screenshots/`.
+- [ ] `Super+Shift+S` starts region selection and saves a PNG.
+- [ ] `Super+F` toggles fullscreen and `Super+M` toggles maximize.
+- [ ] `Alt+left-click` moves a window and `Alt+right-click` resizes it.
 - [ ] The labwc window menu and basic window actions work.
 - [ ] Mako notification daemon starts and displays a test notification.
 - [ ] NetworkManager applet starts when a network device is available.

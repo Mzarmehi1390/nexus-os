@@ -41,6 +41,20 @@ jobs:
 
           mapfile -t packages < <(grep -Ev '^[[:space:]]*(#.*)?$' /tmp/nexus-labwc-profile/config/package-lists/nexus-labwc.list.chroot)
           apt-get --simulate install --no-install-recommends "${packages[@]}"
+          python3 - <<'PY'
+          import json
+          import pathlib
+          import xml.etree.ElementTree as ET
+
+          root = pathlib.Path("/tmp/nexus-labwc-profile/config/includes.chroot")
+          json.loads((root / "etc/skel/.config/waybar/config").read_text())
+          ET.parse(root / "etc/skel/.config/labwc/rc.xml")
+          ET.parse(root / "etc/skel/.config/labwc/menu.xml")
+          conf = (root / "etc/lightdm/lightdm.conf.d/50-nexus-session.conf").read_text()
+          assert "user-session=labwc" in conf
+          autostart = root / "etc/skel/.config/labwc/autostart"
+          assert autostart.stat().st_mode & 0o111, "labwc autostart must be executable"
+          PY
 
   validate-and-build:
     runs-on: ubuntu-latest

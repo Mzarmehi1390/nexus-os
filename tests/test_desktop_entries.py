@@ -1,0 +1,102 @@
+import os
+import tempfile
+import unittest
+from pathlib import Path
+
+from nexus.desktop.desktop_entries import load_desktop_metadata
+from nexus.desktop.launcher import LauncherService
+from nexus.desktop.preferences import PreferenceError
+
+
+class DesktopEntryMetadataTests(unittest.TestCase):
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temporary.cleanup)
+        self.directory = Path(self.temporary.name) / "applications"
+        self.directory.mkdir(mode=0o755)
+        self.directory.chmod(0o755)
+        self.apps = {
+            "org.example.Editor": ("/usr/bin/editor",),
+            "org.example.Terminal": ("/usr/bin/terminal",),
+        }
+
+    def write_entry(self, desktop_id, content):
+        path = self.directory / f"{desktop_id}.desktop"
+        path.write_text(content, encoding="utf-8")
+        path.chmod(0o644)
+        return path
+
+    def test_reads_metadata_but_ignores_exec_command(self):
+        self.write_entry(
+            "org.example.Editor",
+            "[Desktop Entry]\nType=Application\nName=Code Editor\n"
+            "Categories=Development;IDE;\nIcon=accessories-text-editor\n"
+            "Exec=sh -c 'touch /tmp/should-not-exist'\n",
+        )
+        metadata = load_desktop_metadata(
+            self.apps, [self.directory], trusted_uid=os.getuid()
+        )
+        self.assertEqual(metadata["org.example.Editor"].name, "Code Editor")
+        self.assertEqual(metadata["org.example.Editor"].category, "Development")
+        self.assertEqual(metadata["org.example.Editor"].icon, "accessories-text-editor")
+
+    def test_hidden_and_nodisplay_entries_are_skipped(self):
+        self.write_entry(
+            "org.example.Editor",
+            "[Desktop Entry]\nType=Application\nName=Secret\nHidden=true\n",
+        )
+        self.assertEqual(
+            load_desktop_metadata(self.apps, [self.directory], trusted_uid=os.getuid()), {}
+        )
+
+    def test_non_application_entries_are_skipped(self):
+        self.write_entry(
+            "org.example.Editor",
+            "[Desktop Entry]\nType=Link\nName=Web Link\n",
+        )
+        self.assertEqual(
+            load_desktop_metadata(self.apps, [self.directory], trusted_uid=os.getuid()), {}
+        )
+
+    def test_untrusted_or_unlisted_desktop_ids_are_not_exposed(self):
+        self.write_entry(
+            "org.other.Untrusted",
+            "[Desktop Entry]\nType=Application\nName=Other\n",
+        )
+        self.assertEqual(
+            load_desktop_metadata(self.apps, [self.directory], trusted_uid=os.getuid()), {}
+        )
+
+    def test_rejects_untrusted_directory(self):
+        self.directory.chmod(0o777)
+        with self.assertRaises(PreferenceError):
+            load_desktop_metadata(self.apps, [self.directory], trusted_uid=os.getuid())
+
+    def test_oversized_file_is_ignored(self):
+        path = self.write_entry(
+            "org.example.Editor",
+            "[Desktop Entry]\nType=Application\nName=" + ("x" * (65 * 1024)) + "\n",
+        )
+        metadata = load_desktop_metadata(
+            self.apps, [self.directory], trusted_uid=os.getuid()
+        )
+        self.assertNotIn("org.example.Editor", metadata)
+
+    def test_launcher_uses_metadata_name_and_icon(self):
+        self.write_entry(
+            "org.example.Editor",
+            "[Desktop Entry]\nType=Application\nName=Code Editor\nIcon=editor\n",
+        )
+        metadata = load_desktop_metadata(
+            self.apps, [self.directory], trusted_uid=os.getuid()
+        )
+        launcher = LauncherService(
+            self.apps, Path(self.temporary.name) / "config", metadata=metadata
+        )
+        entry = launcher.list_applications()[0]
+        self.assertEqual(entry.name, "Code Editor")
+        self.assertEqual(entry.icon, "editor")
+
+
+if __name__ == "__main__":
+    unittest.main()

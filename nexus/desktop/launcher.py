@@ -22,6 +22,7 @@ class LauncherEntry:
     name: str
     category: str
     favorite: bool
+    icon: str | None = None
 
 
 class LauncherService:
@@ -33,6 +34,7 @@ class LauncherService:
         config_home: str | os.PathLike[str] | None = None,
         *,
         categories: Mapping[str, str] | None = None,
+        metadata: Mapping[str, object] | None = None,
     ) -> None:
         self._applications = dict(applications)
         for desktop_id, argv in self._applications.items():
@@ -41,6 +43,7 @@ class LauncherService:
             if not isinstance(argv, (tuple, list)) or not argv:
                 raise ValueError("Invalid trusted application command")
         self._categories = dict(categories or {})
+        self._metadata = dict(metadata or {})
         home = Path(config_home) if config_home is not None else Path(
             os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")
         )
@@ -156,13 +159,17 @@ class LauncherService:
         needle = query.casefold().strip()
         entries: list[LauncherEntry] = []
         for desktop_id in sorted(self._applications, key=str.casefold):
-            name = self._display_name(desktop_id)
-            category = self._categories.get(desktop_id, "Other")
+            metadata = self._metadata.get(desktop_id)
+            name = getattr(metadata, "name", None) or self._display_name(desktop_id)
+            category = self._categories.get(
+                desktop_id, getattr(metadata, "category", None) or "Other"
+            )
+            icon = getattr(metadata, "icon", None)
             if favorites_only and desktop_id not in favorites:
                 continue
             if needle and needle not in name.casefold() and needle not in desktop_id.casefold():
                 continue
-            entries.append(LauncherEntry(desktop_id, name, category, desktop_id in favorites))
+            entries.append(LauncherEntry(desktop_id, name, category, desktop_id in favorites, icon))
         return entries
 
     def set_favorite(self, desktop_id: str, favorite: bool) -> None:

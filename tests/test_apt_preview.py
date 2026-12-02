@@ -1,0 +1,108 @@
+"""Tests for read-only APT transaction previews."""
+from __future__ import annotations
+
+import subprocess
+import unittest
+
+from nexus.system.apt_preview import AptPreviewService, PackageManagerError
+
+
+class AptPreviewTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.calls = []
+
+    def runner(self, command, **kwargs):
+        self.calls.append((command, kwargs))
+        return subprocess.CompletedProcess(
+            command,
+            0,
+            stdout=(
+                "Inst curl (8.5.0-1 Debian:13/stable [amd64])\n"
+                "Inst libcurl4 [8.4.0-1] (8.5.0-1 Debian:13/stable [amd64])\n"
+                "Remv old-package [1.0]\n"
+                "0 upgraded, 2 newly installed, 1 to remove.\n"
+            ),
+            stderr="",
+        )
+
+    def test_install_preview_uses_simulation_and_fixed_argv(self):
+        service = AptPreviewService(runner=self.runner)
+        preview = service.preview("install", ["curl"])
+
+        self.assertEqual(preview.operation, "install")
+        self.assertEqual(preview.requested, ("curl",))
+        self.assertEqual(
+            [(change.name, change.action, change.version, change.architecture)
+             for change in preview.changes],
+            [
+                ("curl", "install", "8.5.0-1", "amd64"),
+                ("libcurl4", "install", "8.5.0-1", "amd64"),
+                ("old-package", "remove", None, None),
+            ],
+        )
+        command, kwargs = self.calls[0]
+        self.assertEqual(
+            command,
+            ["/usr/bin/apt-get", "-s", "-q", "--no-install-recommends",
+             "install", "curl"],
+        )
+        self.assertFalse(kwargs["shell"])
+        self.assertEqual(kwargs["timeout"], 45)
+        self.assertEqual(kwargs["env"]["LC_ALL"], "C")
+        self.assertIn("0 upgraded", preview.summary)
+
+    def test_remove_preview_is_supported(self):
+        service = AptPreviewService(runner=self.runner)
+        preview = service.preview("remove", ["curl"])
+        self.assertEqual(preview.operation, "remove")
+        self.assertEqual(self.calls[0][0][-2:], ["remove", "curl"])
+
+    def test_rejects_shell_metacharacters_and_options(self):
+        service = AptPreviewService(runner=self.runner)
+        for value in (";id", "--purge", "curl foo", "../curl", ""):
+            with self.subTest(value=value), self.assertRaises(PackageManagerError):
+                service.preview("install", [value])
+        self.assertEqual(self.calls, [])
+
+    def test_rejects_unsupported_operation_and_duplicate_names(self):
+        service = AptPreviewService(runner=self.runner)
+        with self.assertRaises(PackageManagerError):
+            service.preview("upgrade", ["curl"])
+        with self.assertRaises(PackageManagerError):
+            service.preview("install", ["curl", "curl"])
+        self.assertEqual(self.calls, [])
+
+    def test_rejects_too_many_packages(self):
+        service = AptPreviewService(runner=self.runner)
+        with self.assertRaises(PackageManagerError):
+            service.preview("install", [f"pkg{i}" for i in range(33)])
+
+    def test_reports_apt_failure_without_exposing_unbounded_output(self):
+        def failed_runner(command, **kwargs):
+            return subprocess.CompletedProcess(command, 100, "", "E: package unavailable")
+
+        service = AptPreviewService(runner=failed_runner)
+        with self.assertRaisesRegex(PackageManagerError, "package unavailable"):
+            service.preview("install", ["missing-package"])
+
+    def test_translates_timeout_and_spawn_errors(self):
+        def timeout_runner(command, **kwargs):
+            raise subprocess.TimeoutExpired(command, 45)
+
+        def spawn_error_runner(command, **kwargs):
+            raise FileNotFoundError("apt-get")
+
+        with self.assertRaisesRegex(PackageManagerError, "timed out"):
+            AptPreviewService(runner=timeout_runner).preview("install", ["curl"])
+        with self.assertRaisesRegex(PackageManagerError, "could not be started"):
+            AptPreviewService(runner=spawn_error_runner).preview("install", ["curl"])
+
+    def test_rejects_non_absolute_executable_and_invalid_timeout(self):
+        with self.assertRaises(ValueError):
+            AptPreviewService(apt_get="apt-get")
+        with self.assertRaises(ValueError):
+            AptPreviewService(timeout_seconds=0)
+
+
+if __name__ == "__main__":
+    unittest.main()

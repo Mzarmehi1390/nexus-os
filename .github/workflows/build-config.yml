@@ -131,7 +131,7 @@ jobs:
           python3 -c 'import ast, pathlib; ast.parse(pathlib.Path("scripts/desktop-benchmark.py").read_text())'
           python3 -m unittest discover -s tests -v
           python3 -c 'import ast, pathlib; ast.parse(pathlib.Path("scripts/test-unprivileged-apt-preview.py").read_text())'
-          useradd --create-home --uid 1002 nexuspreview
+          useradd --create-home nexuspreview
           su --command "cd '$GITHUB_WORKSPACE' && PYTHONPATH=. python3 scripts/test-unprivileged-apt-preview.py" nexuspreview
           test -s config/package-lists/nexus.list.chroot
           ! grep -Ev '^[[:space:]]*(#.*)?$' config/package-lists/nexus.list.chroot | sort | uniq -d | grep .
@@ -141,7 +141,7 @@ jobs:
           test -f config/chroot
           test -f config/source
 
-          useradd --create-home --uid 1001 nexusbuild
+          useradd --create-home nexusbuild
           echo "nexusbuild ALL=(ALL) NOPASSWD: ALL" > /etc/sudoers.d/nexusbuild
           chmod 0440 /etc/sudoers.d/nexusbuild
           chown -R nexusbuild:nexusbuild "$GITHUB_WORKSPACE"

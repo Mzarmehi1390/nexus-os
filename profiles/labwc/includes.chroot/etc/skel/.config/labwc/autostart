@@ -1,0 +1,6 @@
+#!/bin/sh
+# Minimal candidate session services; Nexus Shell will replace these clients.
+swaybg -c '#111827' &
+waybar &
+mako &
+nm-applet --indicator &

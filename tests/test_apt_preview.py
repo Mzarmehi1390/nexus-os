@@ -57,9 +57,9 @@ class AptPreviewTests(unittest.TestCase):
         self.assertEqual(preview.operation, "remove")
         self.assertEqual(self.calls[0][0][-2:], ["remove", "curl"])
 
-    def test_rejects_shell_metacharacters_and_options(self):
+    def test_rejects_shell_metacharacters_options_and_newlines(self):
         service = AptPreviewService(runner=self.runner)
-        for value in (";id", "--purge", "curl foo", "../curl", ""):
+        for value in (";id", "--purge", "curl foo", "../curl", "", "curl\n"):
             with self.subTest(value=value), self.assertRaises(PackageManagerError):
                 service.preview("install", [value])
         self.assertEqual(self.calls, [])

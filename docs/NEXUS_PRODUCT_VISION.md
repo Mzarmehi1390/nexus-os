@@ -250,3 +250,43 @@ At the current early foundation stage, prioritize:
 ---
 
 **North-star statement:** Nexus OS should combine the breadth and practical compatibility expected from a mainstream desktop OS, the polish and interaction depth of a world-class desktop environment, a carefully engineered Linux foundation, safe system-wide AI, professional developer workflows, and exceptional measured efficiency—without sacrificing stability, security, accessibility, or user control.
+
+## 16. Nexus Intelligence model strategy, identity, and provenance
+
+Nexus Intelligence should not default to training a foundation model from scratch. The preferred strategy is to evaluate and integrate a capable existing open-weight/open-source LLM whose license and usage terms are compatible with Nexus distribution and intended use. DeepSeek models are an example of a candidate family, not a predetermined or permanent selection. The exact model release, license, weights provenance, redistribution rights, acceptable-use terms, hardware requirements, and security posture must be reviewed before adoption.
+
+The model is only one component of Nexus Intelligence. Build the Nexus-specific intelligence product around it, including:
+
+- A distinct Nexus assistant identity, product voice, interaction style, and system-level behavior.
+- Carefully designed system instructions and behavioral policies, evaluated against adversarial and ordinary user prompts.
+- Optional fine-tuning, adapters, preference tuning, or other model adaptation only when justified by quality, compute, licensing, and maintenance analysis.
+- Retrieval/context systems with explicit data boundaries, user-controlled indexing, and privacy protections.
+- Tool and action schemas, policy enforcement, permission prompts, action broker integration, and auditability.
+- Local inference/runtime integration, hardware acceleration, quantization evaluation, model lifecycle management, and resource budgets.
+- Evaluation suites for factuality, instruction following, safety, tool correctness, Persian/English quality, latency, and resource use.
+- A model abstraction layer so the underlying model can be replaced or upgraded without redesigning the whole OS integration.
+
+**Nexus identity and truthful provenance:** In normal interaction, the assistant should identify itself as **Nexus Intelligence**, the assistant integrated into Nexus OS. It should speak from the Nexus product perspective and should not unnecessarily advertise the underlying model vendor in unrelated conversations. However, it must not falsely claim that Nexus trained the base model from scratch, deny a real model provider, or mislead users when directly asked about its model, origin, or creators. Provide accurate model/provider/license information in an accessible About, Model Details, or transparency view, and answer direct provenance questions truthfully. Product identity is distinct from foundation-model provenance.
+
+The assistant must not impersonate a human, claim personal experiences it does not have, or fabricate an origin story. Nexus-specific behavior should come from documented system policy, integration, and evaluated customization—not from deceptive claims about model ancestry.
+
+## 17. Reuse, integration, and unified product engineering
+
+Nexus OS does **not** need every subsystem to be written from absolute zero. Reusing mature, proven projects is an explicit engineering strategy, not a compromise. Linux is the kernel foundation; the same principle applies to the desktop stack, AI runtimes/models, graphics/audio/network services, developer tools, compatibility layers, package infrastructure, and system utilities.
+
+The goal is not to assemble unrelated components and call the result Nexus. Every adopted component must be deliberately integrated into one coherent product:
+
+- Evaluate existing projects before deciding to build a replacement. Prefer mature, maintained, secure, license-compatible components where they meet product requirements.
+- Record component selection and significant forks in Architecture Decision Records (ADRs), including alternatives, license obligations, upstream health, security history, performance, accessibility, localization, and maintenance cost.
+- Define stable Nexus APIs, service contracts, design tokens, settings schemas, permission models, lifecycle rules, and inter-process communication boundaries.
+- Integrate components with Nexus identity, installer, update/recovery system, software catalog, accessibility, localization, telemetry controls, and security policy.
+- Apply patches, configuration, wrappers, adapters, theming, or upstream contributions where needed. Keep modifications maintainable and document divergence from upstream.
+- Avoid duplicated daemons, competing settings stores, inconsistent permission prompts, redundant background indexers, conflicting keyboard shortcuts, and mismatched UI behavior.
+- Prefer upstream contributions over long-lived private forks when practical. Pin and track dependency versions, security advisories, and update compatibility.
+- Verify that integrated components behave consistently under resource pressure and when optional services, AI, or networking are unavailable.
+- Do not rewrite a mature component solely to claim it was made from scratch. Build new code where it creates meaningful Nexus-specific value or where existing options cannot meet requirements.
+
+**Coherence requirement:** A user should experience Nexus as one intentionally designed operating system—not as a visible collection of unrelated projects. Internally, components may come from different upstream projects, but they must share a coherent architecture, visual language, interaction model, security boundary, configuration experience, and performance standard.
+
+The same rule applies to Nexus Intelligence: integrate a suitable existing model/runtime, then build the Nexus-specific identity, system integration, safety, UX, and optimization around it. Do not equate “Nexus-built” with “every byte independently authored.”
+

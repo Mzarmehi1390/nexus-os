@@ -1,0 +1,96 @@
+"""Tests for the transport-neutral Nexus package service core."""
+from __future__ import annotations
+
+import json
+import unittest
+
+from nexus.system.apt_preview import (
+    PackageChange,
+    PackageManagerError,
+    TransactionPreview,
+)
+from nexus.system.package_service import PackageService
+from nexus.system.package_protocol import PackagePreviewRequest
+
+
+REQUEST_ID = "123e4567-e89b-12d3-a456-426614174000"
+
+
+class FakePreviewService:
+    def __init__(self, *, fail: bool = False):
+        self.fail = fail
+        self.calls = []
+
+    def preview(self, operation, packages):
+        self.calls.append((operation, tuple(packages)))
+        if self.fail:
+            raise PackageManagerError("simulated APT failure")
+        return TransactionPreview(
+            operation=operation,
+            requested=tuple(packages),
+            changes=(PackageChange("curl", "install", "8.10.1", "amd64"),),
+            summary="0 upgraded, 1 newly installed",
+        )
+
+
+class PackageServiceTests(unittest.TestCase):
+    def make_request(self):
+        return PackagePreviewRequest(REQUEST_ID, "install", ("curl",)).to_json()
+
+    def test_returns_structured_preview(self):
+        fake = FakePreviewService()
+        response = json.loads(PackageService(fake).handle(self.make_request()))
+        self.assertTrue(response["ok"])
+        self.assertEqual(response["request_id"], REQUEST_ID)
+        self.assertEqual(response["preview"]["changes"][0]["architecture"], "amd64")
+        self.assertEqual(fake.calls, [("install", ("curl",))])
+
+    def test_invalid_request_never_calls_apt(self):
+        fake = FakePreviewService()
+        response = json.loads(PackageService(fake).handle('{"schema_version":1}'))
+        self.assertFalse(response["ok"])
+        self.assertEqual(response["error"]["code"], "invalid_request")
+        self.assertEqual(fake.calls, [])
+
+    def test_preserves_request_id_on_validation_error(self):
+        message = (
+            '{"schema_version":1,"request_id":"' + REQUEST_ID
+            + '","action":"install","operation":"install","packages":["curl"]}'
+        )
+        response = json.loads(PackageService(FakePreviewService()).handle(message))
+        self.assertEqual(response["request_id"], REQUEST_ID)
+        self.assertFalse(response["ok"])
+
+    def test_preview_error_is_reported_without_claiming_success(self):
+        response = json.loads(
+            PackageService(FakePreviewService(fail=True)).handle(self.make_request())
+        )
+        self.assertFalse(response["ok"])
+        self.assertEqual(response["error"]["code"], "preview_failed")
+        self.assertIsNone(response["preview"])
+
+    def test_accepts_utf8_bytes(self):
+        response = json.loads(
+            PackageService(FakePreviewService()).handle(self.make_request().encode())
+        )
+        self.assertTrue(response["ok"])
+
+    def test_rejects_non_text_and_oversized_input(self):
+        service = PackageService(FakePreviewService())
+        for message in (object(), b"x" * (16 * 1024 + 1)):
+            with self.subTest(message=type(message).__name__):
+                response = json.loads(service.handle(message))
+                self.assertFalse(response["ok"])
+
+    def test_response_is_versioned_and_has_stable_fields(self):
+        response = json.loads(
+            PackageService(FakePreviewService()).handle(self.make_request())
+        )
+        self.assertEqual(
+            set(response), {"schema_version", "request_id", "ok", "preview", "error"}
+        )
+        self.assertEqual(response["schema_version"], 1)
+
+
+if __name__ == "__main__":
+    unittest.main()

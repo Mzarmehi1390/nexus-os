@@ -23,7 +23,7 @@ class PackageOperationLock:
 
     def __init__(
         self,
-        path: str | os.PathLike[str] = "/run/lock/nexus-package-manager.lock",
+        path: str | os.PathLike[str] = "/run/nexus/package-manager.lock",
         *,
         expected_uid: int | None = None,
     ) -> None:

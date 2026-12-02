@@ -290,3 +290,155 @@ The goal is not to assemble unrelated components and call the result Nexus. Ever
 
 The same rule applies to Nexus Intelligence: integrate a suitable existing model/runtime, then build the Nexus-specific identity, system integration, safety, UX, and optimization around it. Do not equate “Nexus-built” with “every byte independently authored.”
 
+## 18. System architecture, service lifecycle, and platform contracts
+
+A coherent OS needs explicit boundaries, not accidental coupling.
+
+- Define the boot sequence, service dependency graph, startup ordering, readiness checks, shutdown behavior, and failure handling.
+- Classify services as essential, session-scoped, on-demand, background, or optional. Every service must justify its existence, privileges, startup cost, wakeups, memory footprint, and failure impact.
+- Prefer socket/D-Bus or another documented IPC mechanism for cross-process communication; define versioned, typed APIs and stable error semantics.
+- Define ownership for settings, secrets, identity, notifications, permissions, device state, and application metadata. Avoid multiple competing sources of truth.
+- Establish compatibility/versioning rules for internal APIs, configuration schemas, plugin interfaces, and persistent data.
+- Use supervised, restartable services with bounded restart/backoff policies; avoid restart loops and cascading failures.
+- Ensure graceful degradation: a failed optional component must not take down the shell or core OS.
+- Use capability-based access and least privilege between services. Do not expose broad privileged interfaces when narrow operations suffice.
+- Define extension/plugin boundaries, signing/trust rules, resource quotas, and lifecycle management before allowing third-party extensions.
+- Document architecture diagrams, data flows, trust boundaries, service owners, and dependency relationships.
+
+## 19. Software supply chain, licensing, and build integrity
+
+Every shipped binary, model, driver, font, icon set, and bundled asset has provenance and obligations.
+
+- Maintain a machine-readable Software Bill of Materials (SBOM) for each release, including direct and transitive dependencies.
+- Track licenses, notices, attribution, source-offer obligations, model terms, firmware redistribution terms, and trademark/asset restrictions before inclusion.
+- Pin dependencies and build inputs reproducibly where feasible; verify cryptographic checksums and signed upstream releases.
+- Protect CI credentials and signing keys; use least-privilege tokens, isolated build jobs, protected release credentials, and auditable signing procedures.
+- Scan dependencies and build artifacts for known vulnerabilities, malicious packages, secrets, and unexpected binary changes.
+- Separate developer/test keys from production release keys. Define key rotation, revocation, backup, and compromise response.
+- Produce provenance attestations linking source revision, build environment, dependency set, and release artifact.
+- Prefer reproducible builds and independent rebuild verification for critical components.
+- Keep a clear process for security advisories, coordinated disclosure, vulnerability triage, and emergency releases.
+- Do not silently include telemetry SDKs, opaque binaries, model weights, or proprietary services.
+
+## 20. Installation, updates, rollback, and recovery
+
+A desktop OS is only trustworthy if installation and upgrades are predictable and recoverable.
+
+- Design a guided installer with hardware checks, disk/partition choices, encryption, bootloader handling, accessibility, localization, and clear destructive-operation confirmation.
+- Support a live/rescue environment that can diagnose, repair, back up, and restore an installed system.
+- Define atomic or transaction-like update behavior. An interrupted update must not leave the system unbootable or half-configured.
+- Evaluate snapshot/rollback or A/B deployment strategies against filesystem, storage, and maintenance constraints; document the selected approach in an ADR.
+- Verify update signatures and metadata before applying updates. Protect against downgrade and replay where appropriate.
+- Separate system updates from user data and application state; preserve user data across upgrades and rollback.
+- Provide update channels (for example stable, testing, and development), staged rollout, health checks, and pause/defer controls.
+- Test upgrades across supported release paths, low-disk conditions, power loss, network interruption, and rollback.
+- Maintain recovery keys and recovery instructions without silently uploading secrets.
+- Make firmware updates explicit, authenticated, hardware-aware, and recoverable where supported.
+
+## 21. Security engineering and threat modeling
+
+Security must be designed and tested continuously, not added as a final checklist.
+
+- Maintain a threat model covering boot, kernel, services, IPC, package installation, updates, desktop applications, network surfaces, removable media, AI tools, and third-party extensions.
+- Define security boundaries and attacker assumptions for local unprivileged users, compromised applications, malicious documents, network attackers, and supply-chain compromise.
+- Minimize attack surface: disable unnecessary network listeners, privileged services, protocols, and default credentials.
+- Use memory-safe languages for new security-sensitive components where practical; where C/C++ is necessary, require defensive coding, fuzzing, sanitizers, and review.
+- Fuzz parsers, file formats, IPC endpoints, protocol handlers, update metadata, and AI action schemas.
+- Apply kernel and userspace hardening with measured compatibility and performance impact.
+- Establish vulnerability reporting, severity classification, response targets, patch backports, and public security advisories.
+- Run static analysis, dependency scanning, secret scanning, dynamic testing, and independent penetration/security reviews before major releases.
+- Provide a privacy-respecting security log and clear explanations for permission denials and security events.
+- Treat AI prompts, retrieved documents, webpages, filenames, and tool outputs as untrusted input; defend against prompt injection and confused-deputy behavior.
+
+## 22. Data governance, privacy, and user control
+
+- Define what data is collected, where it is stored, how long it is retained, and which component can access it.
+- Keep personal files, credentials, AI conversation context, embeddings, telemetry, crash reports, and diagnostic bundles under separate access and retention policies.
+- Make telemetry opt-in or clearly disclosed and controllable; provide a visible way to inspect and disable it.
+- Do not transmit personal content, prompts, files, diagnostics, or identifiers to cloud services without clear user consent.
+- Provide controls to inspect, export, clear, and delete locally stored AI context, indexes, caches, and histories.
+- Ensure private/incognito sessions and guest accounts do not leak data into persistent search indexes or assistant memory.
+- Encrypt sensitive local data where appropriate and protect secrets using platform credential facilities.
+- Design multi-user isolation so one account cannot search, index, or retrieve another account's private data.
+- Document data flow diagrams and privacy impact for new integrations.
+
+## 23. Reliability, observability, and fault tolerance
+
+- Define reliability targets for boot, login, shell availability, updates, suspend/resume, storage, networking, and core applications.
+- Use structured, rate-limited logs with rotation, privacy filtering, and user-accessible diagnostic export.
+- Avoid logging secrets, access tokens, private file contents, or full AI prompts by default.
+- Provide crash reporting that is transparent, consent-based where data leaves the device, and useful for reproducing failures.
+- Use watchdogs and health checks carefully; prevent restart storms and avoid masking root causes.
+- Test low-memory, full-disk, failing-storage, unavailable-network, GPU-reset, device hot-plug, and interrupted-update scenarios.
+- Establish recovery behavior for shell crashes, compositor restarts, failed services, and application hangs.
+- Track regressions across releases and keep known-issues documentation.
+
+## 24. Quality engineering, test strategy, and release gates
+
+- Maintain unit, integration, API/contract, UI, accessibility, security, performance, upgrade, and recovery test suites.
+- Test both clean installations and upgrades from supported prior releases.
+- Maintain virtual-machine and physical-hardware test matrices, including different CPU vendors, GPU vendors, firmware/boot modes, memory sizes, displays, audio devices, Wi-Fi chipsets, and laptop power states.
+- Test suspend/resume, docking, multi-monitor hot-plug, fractional scaling, external audio, Bluetooth, printers, webcams, and input devices.
+- Include long-duration soak tests, repeated login/logout, repeated updates, and resource-leak checks.
+- Define release-blocking criteria for security vulnerabilities, data loss, boot failures, broken rollback, accessibility regressions, and performance-budget breaches.
+- Keep test results and artifact hashes tied to exact source commits and build inputs.
+- Do not equate passing CI with real hardware compatibility; publish VM and physical-device coverage separately.
+
+## 25. Hardware enablement and device experience
+
+- Establish a supported hardware matrix and clearly label supported, partially supported, untested, and unsupported devices.
+- Prioritize common laptop and desktop platforms while maintaining a documented path for workstations and specialized hardware.
+- Validate UEFI/Secure Boot, ACPI, suspend/resume, hybrid graphics, GPU acceleration, Wi-Fi, Bluetooth, audio, webcams, fingerprint readers, touchpads, and external displays.
+- Detect missing firmware and explain installation/licensing constraints without silently downloading untrusted blobs.
+- Provide safe fallback graphics/network/input paths for installation and recovery.
+- Avoid hardware-specific tuning that risks data loss, thermal damage, or unstable power behavior.
+- Ensure adaptive performance policies respect thermal and battery safety limits.
+
+## 26. Application ecosystem, packaging, and developer experience
+
+- Define supported application packaging formats and their trust, sandboxing, update, and removal behavior.
+- Make package sources visible; distinguish official Nexus repositories, trusted upstream repositories, community sources, and manually installed software.
+- Prevent dependency conflicts and provide transaction previews, rollback where feasible, and clear failure recovery.
+- Provide SDKs, documented APIs, developer headers, examples, and a stable integration guide for third-party developers.
+- Define app metadata, permissions, desktop integration, file associations, MIME handling, notifications, background execution, and uninstall cleanup.
+- Ensure developers can build, test, sign, package, and distribute Nexus applications using documented tooling.
+- Provide compatibility guidance for Flatpak, native packages, AppImage, containers, and other formats based on measured security and maintenance trade-offs rather than adopting every format indiscriminately.
+
+## 27. UX consistency, accessibility, localization, and migration
+
+- Maintain a central design system: typography, spacing, colors, icons, motion, component behavior, focus, and interaction patterns.
+- Define consistent keyboard shortcuts, context menus, drag-and-drop, selection, dialogs, notifications, and settings conventions.
+- Support full keyboard navigation and assistive technologies across the shell and first-party applications, not just isolated screens.
+- Test screen readers, high contrast, reduced motion, text scaling, color-vision accessibility, and focus visibility.
+- Treat Persian and other RTL languages as complete layout modes, including mixed-direction text, filenames, terminal output, dates, numbers, and input methods.
+- Provide localization workflows, translation validation, pluralization, locale-aware sorting, calendars, and formats.
+- Design migration/import tools for user files, browser data, settings, SSH/Git configuration, and supported workflows from other operating systems, with clear consent and preview.
+- Keep first-run onboarding concise, skippable, accessible, and useful offline.
+
+## 28. Project governance and long-term maintainability
+
+- Keep a prioritized product backlog tied to the north-star requirements and release milestones.
+- For major decisions, maintain ADRs that record context, alternatives, trade-offs, decision, consequences, and revisit triggers.
+- Assign an owner/maintainer and support policy to every long-lived subsystem and external fork.
+- Track upstream changes and security fixes; define when to rebase, replace, or retire dependencies.
+- Use semantic versioning or another documented version policy for public APIs, components, and releases.
+- Maintain a deprecation policy with migration paths; do not abruptly remove user-facing functionality or configuration.
+- Keep architecture, build, install, recovery, contribution, security, and troubleshooting documentation current.
+- Maintain a release calendar, support window, end-of-life policy, and migration guidance.
+- Review product scope periodically, but any change to this north-star specification must be explicit, justified, and recorded rather than silently drifting.
+
+## 29. Additional release acceptance gates
+
+A release candidate must not be considered ready until the applicable gates are met:
+
+1. Boot, install, upgrade, shutdown, suspend/resume, and recovery tests pass on the declared support matrix.
+2. No unresolved release-blocking security issue or known data-loss defect remains.
+3. Update integrity, rollback, and recovery have been tested under interruption and failure.
+4. Core desktop interactions, accessibility, localization, and multi-monitor workflows pass acceptance tests.
+5. SBOM, license notices, artifact provenance, checksums, and release signatures are generated and reviewed.
+6. Performance budgets are met on reference hardware, with regressions explained and approved.
+7. AI model identity/provenance, license, privacy behavior, permissions, and offline/disabled modes are validated.
+8. Known limitations, compatibility status, upgrade notes, and recovery instructions are published.
+9. Release artifacts are traceable to exact source commits and CI evidence.
+
+These gates are additive to the existing feature-level definition of done; they do not replace it.

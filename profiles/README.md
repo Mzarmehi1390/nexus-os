@@ -1,14 +1,16 @@
 # Desktop candidate profiles
 
 Candidate package manifests live here, outside live-build's active
-`config/package-lists/` directory. Do not put `.list.chroot` files in the
+config/package-lists/ directory. Do not put .list.chroot files in the
 active directory for experiments: live-build consumes package lists
 additively, which would contaminate the default XFCE image.
 
 A candidate manifest must be a **complete package list** for that image, not
-just a list of packages to add to XFCE. Populate a profile only after checking
-all package names against Debian 13/Trixie and documenting how the display
-manager discovers and starts the intended session.
+just a list of packages to add to XFCE. The labwc profile is the first
+standalone candidate. It combines the Debian Trixie labwc compositor with
+Waybar, Wofi, wallpaper/notification clients, portals and common utilities.
+These upstream components are scaffolding for evaluation, not the final
+Nexus shell or a production desktop decision.
 
 Prepare an isolated tree (the output must be outside this repository):
 
@@ -21,8 +23,11 @@ python3 scripts/prepare_desktop_profile.py \
 The tool copies the shared live-build configuration and chroot overlays,
 replaces the package-list directory with exactly the selected profile
 manifest, copies the guarded ISO build entrypoint, and writes
-`NEXUS_BUILD_PROFILE`. It never builds the ISO itself.
+NEXUS_BUILD_PROFILE. It never builds the ISO itself.
 
-Profile directories are intentionally not populated with candidate package
-manifests yet. The Debian Trixie package/session feasibility gate in ADR 0001
-must pass first. The existing root configuration remains the XFCE bootstrap.
+CI resolves the direct packages in each candidate manifest against the pinned
+Debian Trixie repositories. This is a package-availability check, not proof
+that the image boots. Build the staged ISO separately and complete the VM
+smoke test before calling the candidate usable. The existing root
+configuration remains the XFCE bootstrap and is not modified by profile
+staging.

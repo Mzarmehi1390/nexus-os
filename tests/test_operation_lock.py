@@ -1,0 +1,99 @@
+"""Tests for the cross-process Nexus package-operation lock."""
+from __future__ import annotations
+
+import os
+from pathlib import Path
+import tempfile
+import threading
+import time
+import unittest
+
+from nexus.system.operation_lock import OperationLockError, PackageOperationLock
+
+
+class PackageOperationLockTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.temp_dir = tempfile.TemporaryDirectory()
+        self.directory = Path(self.temp_dir.name)
+        self.lock_path = self.directory / "package.lock"
+
+    def tearDown(self) -> None:
+        self.temp_dir.cleanup()
+
+    def test_acquires_and_releases_lock(self):
+        lock = PackageOperationLock(self.lock_path)
+        with lock.acquire(timeout_seconds=0.1):
+            self.assertTrue(self.lock_path.exists())
+            with self.assertRaisesRegex(OperationLockError, "in progress"):
+                with lock.acquire(timeout_seconds=0):
+                    self.fail("contended lock must not be acquired")
+        with lock.acquire(timeout_seconds=0.1):
+            pass
+
+    def test_waits_for_other_thread_then_acquires(self):
+        lock = PackageOperationLock(self.lock_path)
+        entered = threading.Event()
+        release = threading.Event()
+
+        def holder():
+            with lock.acquire(timeout_seconds=1):
+                entered.set()
+                release.wait(1)
+
+        thread = threading.Thread(target=holder)
+        thread.start()
+        self.assertTrue(entered.wait(1))
+        acquired = []
+
+        def waiter():
+            with lock.acquire(timeout_seconds=1):
+                acquired.append(True)
+
+        waiting_thread = threading.Thread(target=waiter)
+        waiting_thread.start()
+        time.sleep(0.1)
+        self.assertEqual(acquired, [])
+        release.set()
+        thread.join(1)
+        waiting_thread.join(1)
+        self.assertEqual(acquired, [True])
+
+    def test_rejects_symlink_lock_file(self):
+        target = self.directory / "target"
+        target.write_text("not a lock")
+        self.lock_path.symlink_to(target)
+        with self.assertRaises(OperationLockError):
+            with PackageOperationLock(self.lock_path).acquire():
+                pass
+
+    def test_rejects_hard_linked_lock_file(self):
+        self.lock_path.write_text("")
+        alias = self.directory / "alias"
+        os.link(self.lock_path, alias)
+        with self.assertRaisesRegex(OperationLockError, "hard links"):
+            with PackageOperationLock(self.lock_path).acquire():
+                pass
+
+    def test_rejects_wrong_owner_expectation(self):
+        lock = PackageOperationLock(self.lock_path, expected_uid=os.geteuid() + 1)
+        with self.assertRaisesRegex(OperationLockError, "unexpected owner"):
+            with lock.acquire():
+                pass
+
+    def test_rejects_group_or_world_writable_lock_file(self):
+        self.lock_path.touch()
+        self.lock_path.chmod(0o666)
+        with self.assertRaisesRegex(OperationLockError, "writable by other users"):
+            with PackageOperationLock(self.lock_path).acquire():
+                pass
+
+    def test_rejects_invalid_timeout(self):
+        lock = PackageOperationLock(self.lock_path)
+        for value in (-1, 301, True, "1"):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                with lock.acquire(timeout_seconds=value):
+                    pass
+
+
+if __name__ == "__main__":
+    unittest.main()

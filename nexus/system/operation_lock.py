@@ -35,11 +35,11 @@ class PackageOperationLock:
     def _open_lock_file(self) -> int:
         parent = self._path.parent
         try:
-            parent_info = parent.stat()
+            parent_info = parent.lstat()
         except OSError as exc:
             raise OperationLockError("lock directory is unavailable") from exc
         if not stat.S_ISDIR(parent_info.st_mode):
-            raise OperationLockError("lock parent is not a directory")
+            raise OperationLockError("lock parent must be a real directory")
         if parent_info.st_uid != self._expected_uid:
             raise OperationLockError("lock directory has an unexpected owner")
         if parent_info.st_mode & (stat.S_IWGRP | stat.S_IWOTH):
@@ -96,6 +96,8 @@ class PackageOperationLock:
                     raise OperationLockError("package operation lock failed") from exc
             yield
         finally:
-            if acquired:
-                fcntl.flock(descriptor, fcntl.LOCK_UN)
-            os.close(descriptor)
+            try:
+                if acquired:
+                    fcntl.flock(descriptor, fcntl.LOCK_UN)
+            finally:
+                os.close(descriptor)

@@ -459,3 +459,29 @@ This section makes the packaging and repository direction explicit and supersede
 - AppImage may be supported as an optional portable format with clear limitations around updates, permissions, integration, and provenance. It is not a system-package substitute.
 - Do not introduce a Nexus-specific package file extension such as `.nex` unless a demonstrated technical requirement cannot be met by Debian packages or existing formats and a separate ADR proves the maintenance benefit outweighs the cost.
 - The goal is maximum access to Debian's existing application ecosystem with minimal friction for developers—not forcing developers to target a new Nexus-only store or package format.
+
+
+## 31. System update architecture and lifecycle
+
+Nexus OS must provide a safe, predictable, Debian-native update experience. The system update design uses Debian's official repositories and package trust infrastructure; it does not depend on a separate Nexus package repository.
+
+- Use APT and dpkg as the authoritative package and dependency-management layer. Do not build a competing package manager or bypass dpkg's package database.
+- Nexus Update Manager is the user-facing orchestrator and UI over supported Debian package operations. It must show available updates, origin, package changes, download size where available, disk-space requirements, important removals/conflicts, and whether a restart or service restart is expected before the user approves.
+- Separate security updates, important bug fixes, normal package updates, firmware updates, and major distribution upgrades in the UI. Explain urgency and risk without silently changing package sources or release suites.
+- Preserve the configured Debian release and repository suites. Never silently switch a machine between Debian stable/testing/unstable or across major Debian releases. Major release upgrades require an explicit guided workflow, compatibility checks, backup/recovery guidance, and user confirmation.
+- Verify repository metadata and package signatures through Debian's established APT trust chain. Reject unsigned or invalidly authenticated sources by default. Do not normalize insecure repository options or disable signature verification to make an update succeed.
+- Support user-controlled scheduling, metered-connection behavior, pause/defer controls, notification preferences, and manual update checks. Security updates may be clearly highlighted, but unattended installation must follow an explicit user/system policy.
+- Download and verify packages before applying changes where practical; check available disk space and power conditions. On laptops, defer disruptive operations when battery/power conditions are unsafe, while allowing user override with clear warning.
+- Use dpkg/apt transactions with careful interruption handling. Do not promise true atomicity from ordinary APT operations. Design recovery for interrupted configuration, dependency failures, full disk, network loss, and power interruption; keep a rescue path and clear diagnostic logs.
+- Evaluate filesystem snapshots or image-based/A-B deployment for stronger rollback guarantees in a separate ADR. Until a tested rollback mechanism exists, describe recovery honestly and do not claim every package update can be rolled back atomically.
+- Preserve user data and user configuration across updates. System package rollback and user-data restore are separate concerns; backups and snapshots must not be conflated.
+- Detect and report packages held back, phased/staged updates where applicable, broken dependencies, third-party source conflicts, obsolete packages, and packages requiring manual intervention. Never force-remove essential packages silently.
+- Coordinate kernel, initramfs, bootloader, firmware, graphics stack, and desktop-shell updates. Retain a known-good boot option where technically supported, and test boot recovery after kernel updates.
+- Define reboot coordination: distinguish updates that need no restart, service restart, session restart, or full reboot. Never reboot without user consent except under a separately configured, explicit policy.
+- Provide update history, timestamps, package changes, source origins, outcomes, errors, and recovery actions. Logs must not contain secrets or private user content.
+- Make update operations single-owner and serialized. Prevent concurrent Store, terminal, and background update transactions from corrupting package state; clearly report when APT/dpkg is busy.
+- Keep the system usable offline. Updates may be unavailable without network access, but core desktop functionality and already-installed applications must continue to work.
+- Test fresh installs, routine updates, security updates, kernel updates, interrupted updates, low-disk conditions, failed dependencies, repository outages, and supported Debian major-version upgrades in CI/VM and reference hardware.
+- Define update channels only where they map to real, maintained Debian suites or explicit release artifacts. Do not invent a Nexus update channel that has no corresponding signed and maintained source.
+- Nexus Store and Nexus Update Manager must share one package-operation service, one source-trust display, and one transaction lock. Neither UI may implement package installation independently.
+- Publish supported update policy, Debian release basis, support lifetime, end-of-life dates, upgrade paths, and recovery instructions for each Nexus release.

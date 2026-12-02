@@ -9,6 +9,7 @@ from scripts.prepare_desktop_profile import ProfileError, prepare_profile, read_
 
 class DesktopProfilePreparationTests(unittest.TestCase):
     def make_repo(self, root: Path, manifest: str = "base-package\ncompositor-package\n") -> Path:
+        root.mkdir(parents=True)
         (root / "auto").mkdir()
         (root / "auto" / "config").write_text("#!/bin/sh\n", encoding="utf-8")
         (root / "config" / "package-lists").mkdir(parents=True)

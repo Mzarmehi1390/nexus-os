@@ -3,9 +3,22 @@
   "position": "top",
   "height": 34,
   "spacing": 8,
-  "modules-left": ["wlr/workspaces", "wlr/taskbar"],
-  "modules-center": ["clock"],
-  "modules-right": ["network", "pulseaudio", "cpu", "memory", "tray"],
+  "modules-left": [
+    "custom/nexus",
+    "wlr/workspaces",
+    "wlr/taskbar"
+  ],
+  "modules-center": [
+    "clock"
+  ],
+  "modules-right": [
+    "network",
+    "pulseaudio",
+    "cpu",
+    "memory",
+    "battery",
+    "tray"
+  ],
   "clock": {
     "format": "{:%a %d %b  %H:%M}",
     "tooltip": true,
@@ -22,7 +35,27 @@
     "format-muted": " Muted ",
     "on-click": "foot -e alsamixer"
   },
-  "cpu": {"format": " CPU {usage}% "},
-  "memory": {"format": " RAM {}% "},
-  "tray": {"spacing": 8}
+  "cpu": {
+    "format": " CPU {usage}% "
+  },
+  "memory": {
+    "format": " RAM {}% "
+  },
+  "tray": {
+    "spacing": 8
+  },
+  "custom/nexus": {
+    "format": " Nexus ",
+    "tooltip": "Open Nexus application launcher",
+    "on-click": "wofi --show drun"
+  },
+  "battery": {
+    "format": " BAT {capacity}% ",
+    "format充": "",
+    "tooltip": true,
+    "states": {
+      "warning": 30,
+      "critical": 15
+    }
+  }
 }

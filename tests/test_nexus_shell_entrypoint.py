@@ -18,32 +18,32 @@ SPEC.loader.exec_module(nexus_shell)
 
 
 class NexusShellEntrypointTests(unittest.TestCase):
-    def test_launcher_uses_only_the_allowlisted_wofi_arguments(self):
+    def test_launcher_starts_the_first_party_python_application(self):
         completed = subprocess.CompletedProcess(args=[], returncode=0)
         with (
-            mock.patch.object(nexus_shell.shutil, "which", return_value="/usr/bin/wofi"),
+            mock.patch.object(nexus_shell.os.path, "isfile", return_value=True),
             mock.patch.object(nexus_shell.subprocess, "run", return_value=completed) as run,
         ):
             self.assertEqual(nexus_shell.run_launcher(), 0)
         run.assert_called_once_with(
-            ["/usr/bin/wofi", "--show", "drun"],
+            ["/usr/bin/python3", "/usr/lib/nexus-shell/nexus-launcher.py"],
             check=False,
             stdin=subprocess.DEVNULL,
         )
 
-    def test_launcher_reports_missing_backend(self):
+    def test_launcher_reports_missing_first_party_application(self):
         stderr = io.StringIO()
         with (
-            mock.patch.object(nexus_shell.shutil, "which", return_value=None),
+            mock.patch.object(nexus_shell.os.path, "isfile", return_value=False),
             contextlib.redirect_stderr(stderr),
         ):
             self.assertEqual(nexus_shell.run_launcher(), 127)
-        self.assertIn("launcher is unavailable", stderr.getvalue())
+        self.assertIn("Nexus graphical launcher is not installed", stderr.getvalue())
 
     def test_launcher_reports_start_failure(self):
         stderr = io.StringIO()
         with (
-            mock.patch.object(nexus_shell.shutil, "which", return_value="/usr/bin/wofi"),
+            mock.patch.object(nexus_shell.os.path, "isfile", return_value=True),
             mock.patch.object(nexus_shell.subprocess, "run", side_effect=OSError("blocked")),
             contextlib.redirect_stderr(stderr),
         ):

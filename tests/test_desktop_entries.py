@@ -40,6 +40,21 @@ class DesktopEntryMetadataTests(unittest.TestCase):
         self.assertEqual(metadata["org.example.Editor"].category, "Development")
         self.assertEqual(metadata["org.example.Editor"].icon, "accessories-text-editor")
 
+    def test_localized_name_prefers_full_locale_then_language_fallback(self):
+        self.write_entry(
+            "org.example.Editor",
+            "[Desktop Entry]\\nType=Application\\nName=Code Editor\\n"
+            "Name[fa]=ویرایشگر\\nName[fa_IR]=ویرایشگر کد\\n"
+        )
+        metadata = load_desktop_metadata(
+            self.apps, [self.directory], trusted_uid=os.getuid(), locale_name="fa_IR.UTF-8"
+        )
+        self.assertEqual(metadata["org.example.Editor"].name, "ویرایشگر کد")
+        metadata = load_desktop_metadata(
+            self.apps, [self.directory], trusted_uid=os.getuid(), locale_name="fa-CA"
+        )
+        self.assertEqual(metadata["org.example.Editor"].name, "Code Editor")
+
     def test_hidden_and_nodisplay_entries_are_skipped(self):
         self.write_entry(
             "org.example.Editor",

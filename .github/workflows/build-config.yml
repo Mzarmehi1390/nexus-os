@@ -86,8 +86,7 @@ jobs:
           python3 scripts/prepare_desktop_profile.py \
             --profile labwc \
             --output /tmp/nexus-labwc-build
-          chown -R "$(id -u):$(id -g)" /tmp/nexus-labwc-build
-          useradd --create-home --uid 1003 nexuslabwc
+          useradd --create-home nexuslabwc
           chown -R nexuslabwc:nexuslabwc /tmp/nexus-labwc-build
           echo "nexuslabwc ALL=(ALL) NOPASSWD: ALL" > /etc/sudoers.d/nexuslabwc
           chmod 0440 /etc/sudoers.d/nexuslabwc

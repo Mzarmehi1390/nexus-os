@@ -1,0 +1,82 @@
+import json
+import os
+import stat
+import tempfile
+import unittest
+from pathlib import Path
+
+from nexus.intelligence.action_broker import ActionError
+from nexus.intelligence.application_catalog import load_trusted_catalog
+
+
+class TrustedApplicationCatalogTests(unittest.TestCase):
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temporary.cleanup)
+        self.path = Path(self.temporary.name) / "applications.json"
+        self.owner = os.getuid()
+
+    def write_catalog(self, document, mode=0o644):
+        self.path.write_text(json.dumps(document), encoding="utf-8")
+        self.path.chmod(mode)
+
+    def valid_document(self):
+        return {
+            "version": 1,
+            "applications": {
+                "org.example.editor": ["/usr/bin/env", "python3", "--version"]
+            },
+        }
+
+    def test_loads_fixed_argument_arrays(self):
+        self.write_catalog(self.valid_document())
+        result = load_trusted_catalog(self.path, trusted_uid=self.owner)
+        self.assertEqual(
+            result["org.example.editor"],
+            ("/usr/bin/env", "python3", "--version"),
+        )
+
+    def test_rejects_group_or_world_writable_catalog(self):
+        self.write_catalog(self.valid_document(), 0o666)
+        with self.assertRaises(ActionError):
+            load_trusted_catalog(self.path, trusted_uid=self.owner)
+
+    def test_rejects_wrong_owner(self):
+        self.write_catalog(self.valid_document())
+        with self.assertRaises(ActionError):
+            load_trusted_catalog(self.path, trusted_uid=self.owner + 1)
+
+    def test_rejects_symlink(self):
+        target = Path(self.temporary.name) / "target.json"
+        target.write_text(json.dumps(self.valid_document()), encoding="utf-8")
+        self.path.symlink_to(target)
+        with self.assertRaises(ActionError):
+            load_trusted_catalog(self.path, trusted_uid=self.owner)
+
+    def test_rejects_duplicate_json_keys(self):
+        self.path.write_text(
+            '{"version":1,"applications":{},"applications":{}}',
+            encoding="utf-8",
+        )
+        with self.assertRaises(ActionError):
+            load_trusted_catalog(self.path, trusted_uid=self.owner)
+
+    def test_rejects_invalid_executable(self):
+        document = {
+            "version": 1,
+            "applications": {"org.example.bad": ["relative/program"]},
+        }
+        self.write_catalog(document)
+        with self.assertRaises(ActionError):
+            load_trusted_catalog(self.path, trusted_uid=self.owner)
+
+    def test_rejects_unknown_document_fields(self):
+        document = self.valid_document()
+        document["command"] = "not allowed"
+        self.write_catalog(document)
+        with self.assertRaises(ActionError):
+            load_trusted_catalog(self.path, trusted_uid=self.owner)
+
+
+if __name__ == "__main__":
+    unittest.main()

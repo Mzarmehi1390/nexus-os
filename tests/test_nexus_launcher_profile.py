@@ -25,7 +25,17 @@ class NexusLauncherProfileTests(unittest.TestCase):
         catalog = json.loads(path.read_text(encoding="utf-8"))
         self.assertEqual(catalog["version"], 1)
         self.assertEqual(set(catalog), {"version", "applications"})
-        self.assertTrue(catalog["applications"])
+        self.assertEqual(
+            catalog["applications"],
+            {
+                "firefox-esr": ["/usr/bin/firefox-esr"],
+                "thunar": ["/usr/bin/thunar"],
+                "foot": ["/usr/bin/foot"],
+                "htop": ["/usr/bin/htop"],
+                "nm-connection-editor": ["/usr/bin/nm-connection-editor"],
+                "alsamixer": ["/usr/bin/foot", "-e", "/usr/bin/alsamixer"],
+            },
+        )
         for desktop_id, argv in catalog["applications"].items():
             self.assertRegex(desktop_id, r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
             self.assertIsInstance(argv, list)
@@ -38,6 +48,8 @@ class NexusLauncherProfileTests(unittest.TestCase):
         self.assertIn("python3-gi", packages)
         self.assertIn("gir1.2-gtk-3.0", packages)
         self.assertNotRegex(packages, r"(?m)^wofi$")
+        for package in ("htop", "network-manager-gnome", "alsa-utils"):
+            self.assertIn(package, packages.splitlines())
 
         command = (PROFILE / "usr/lib/nexus-shell/nexus-shell.py").read_text()
         self.assertIn("nexus-launcher.py", command)

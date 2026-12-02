@@ -34,6 +34,17 @@ class NexusLauncherProfileTests(unittest.TestCase):
         self.assertIn("getattr(row, \"desktop_id\", None) if row is not None else None", source)
         self.assertIn("entry.desktop_id == desktop_id for entry in self.controller.entries", source)
 
+    def test_launcher_has_persian_ui_translations_and_english_fallback(self):
+        path = PROFILE / "usr/lib/nexus-shell/nexus-launcher.py"
+        source = path.read_text(encoding="utf-8")
+        ast.parse(source, filename=str(path))
+        self.assertIn('"_UI_TRANSLATIONS = {', source)
+        self.assertIn('"favorites": "علاقه‌مندی‌ها"', source)
+        self.assertIn('"empty": "برنامه‌ای پیدا نشد"', source)
+        self.assertIn("def _ui_text(key: str, locale_name: str | None = None", source)
+        self.assertIn("translations.get(key, english[key])", source)
+        self.assertIn('self.search.set_placeholder_text(_ui_text("search"))', source)
+        self.assertIn('Gtk.CheckButton(label=_ui_text("favorites"))', source)
     def test_launcher_sets_direction_from_rtl_locale(self):
         path = PROFILE / "usr/lib/nexus-shell/nexus-launcher.py"
         source = path.read_text(encoding="utf-8")

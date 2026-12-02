@@ -73,11 +73,17 @@ class PackageProtocolTests(unittest.TestCase):
             with self.subTest(payload=payload), self.assertRaises(PackageProtocolError):
                 PackagePreviewRequest.from_json(payload)
 
-    def test_rejects_oversized_and_invalid_utf8_messages(self):
+    def test_rejects_oversized_invalid_utf8_and_invalid_unicode_messages(self):
         with self.assertRaises(PackageProtocolError):
             PackagePreviewRequest.from_json(b" " * (MAX_REQUEST_BYTES + 1))
         with self.assertRaises(PackageProtocolError):
             PackagePreviewRequest.from_json(bytes([255]))
+        with self.assertRaises(PackageProtocolError):
+            PackagePreviewRequest.from_json("\\ud800")
+
+    def test_rejects_excessively_nested_json(self):
+        with self.assertRaises(PackageProtocolError):
+            PackagePreviewRequest.from_json("[" * 600 + "]" * 600)
 
     def test_direct_construction_is_validated(self):
         with self.assertRaises(PackageProtocolError):

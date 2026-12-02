@@ -15,7 +15,7 @@ from typing import Any
 PROTOCOL_VERSION = 1
 MAX_REQUEST_BYTES = 16 * 1024
 MAX_PACKAGES = 32
-_PACKAGE_NAME = re.compile(r"[a-z0-9][a-z0-9+.-]{0,127}\\Z")
+_PACKAGE_NAME = re.compile(r"[a-z0-9][a-z0-9+.-]{0,127}\Z")
 
 
 class PackageProtocolError(ValueError):

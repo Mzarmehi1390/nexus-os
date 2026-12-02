@@ -442,3 +442,20 @@ A release candidate must not be considered ready until the applicable gates are 
 9. Release artifacts are traceable to exact source commits and CI evidence.
 
 These gates are additive to the existing feature-level definition of done; they do not replace it.
+
+
+## 30. Debian-first software distribution policy
+
+This section makes the packaging and repository direction explicit and supersedes any earlier wording in this document that suggests creating or operating a separate official Nexus package repository.
+
+- Debian GNU/Linux is the software-distribution foundation for Nexus OS. Use the compatible official Debian repositories as the primary and default source of software.
+- Do not create or require a separate official Nexus repository as part of the initial product architecture. Operating an independent repository would add signing, mirroring, metadata, availability, security-response, release-engineering, and long-term maintenance obligations without providing enough early ecosystem value.
+- Use Debian's native package ecosystem: `.deb` packages managed by `dpkg` and `APT`. Preserve Debian dependency resolution, package lifecycle, security updates, and repository trust mechanisms.
+- Keep Nexus-specific components in the OS build and release artifacts initially, packaged as Debian-compatible packages where appropriate and installed through the image/build process. Their updates must follow a documented, verifiable release mechanism; do not imply that a Nexus APT repository exists.
+- Prefer contributing generally useful packages and fixes upstream to Debian where practical, following Debian's packaging and maintenance processes. This is a long-term contribution path, not a prerequisite for using Nexus.
+- Nexus Store is a graphical software-center experience over the configured Debian package sources and supported external package systems. It must not pretend to be a separate package repository or imply that all listed software is Nexus-maintained.
+- Make package origin and trust clear in the UI: Debian archive, installed from local package, Flatpak remote, AppImage, or another explicitly configured external source. Do not label third-party software as officially verified by Nexus.
+- Flatpak may be supported as an optional complementary channel for desktop applications when its sandboxing, portal integration, update ownership, and resource costs are acceptable. It must not replace Debian/APT as the system package foundation.
+- AppImage may be supported as an optional portable format with clear limitations around updates, permissions, integration, and provenance. It is not a system-package substitute.
+- Do not introduce a Nexus-specific package file extension such as `.nex` unless a demonstrated technical requirement cannot be met by Debian packages or existing formats and a separate ADR proves the maintenance benefit outweighs the cost.
+- The goal is maximum access to Debian's existing application ecosystem with minimal friction for developers—not forcing developers to target a new Nexus-only store or package format.

@@ -65,7 +65,7 @@ class PackageProtocolTests(unittest.TestCase):
         for payload in (
             self.make_payload(request_id="not-a-uuid"),
             self.make_payload(operation=["install"]),
-            self.make_payload(packages=["curl\\n"]),
+            self.make_payload(packages=["curl" + chr(10)]),
             self.make_payload(packages=["curl", "curl"]),
             self.make_payload(packages="curl"),
             self.make_payload(packages=[]),
@@ -77,13 +77,13 @@ class PackageProtocolTests(unittest.TestCase):
         with self.assertRaises(PackageProtocolError):
             PackagePreviewRequest.from_json(b" " * (MAX_REQUEST_BYTES + 1))
         with self.assertRaises(PackageProtocolError):
-            PackagePreviewRequest.from_json(b"\\xff")
+            PackagePreviewRequest.from_json(bytes([255]))
 
     def test_direct_construction_is_validated(self):
         with self.assertRaises(PackageProtocolError):
             PackagePreviewRequest(REQUEST_ID, "upgrade", ("curl",))
         with self.assertRaises(PackageProtocolError):
-            PackagePreviewRequest(REQUEST_ID, "install", ("curl\\n",))
+            PackagePreviewRequest(REQUEST_ID, "install", ("curl" + chr(10),))
 
 
 if __name__ == "__main__":

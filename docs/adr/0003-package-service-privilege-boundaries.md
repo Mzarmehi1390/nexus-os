@@ -56,8 +56,13 @@ privileged by default.
   only the existing preview method.
 - A root-owned system-bus service and Polkit policy are deferred until there
   is a real mutation API with an explicit authorization model.
-- The next engineering task is to verify that APT simulation works reliably
-  under an ordinary user on the target Debian live image, then add a narrow
-  session-bus adapter only if the GUI integration needs IPC.
+- CI now runs the read-only preview integration check as an ordinary, non-root
+  user inside a Debian Trixie container; the check passed on the current
+  engineering branch. This verifies the unprivileged APT simulation path in
+  the build environment, but it does not yet execute inside the produced live
+  ISO.
+- The remaining package-preview validation is to run the same check in the
+  actual live session, then add a narrow session-bus adapter only when a GUI
+  client needs IPC. No GUI package client currently requires that adapter.
 - CI success alone does not establish D-Bus identity handling, Polkit behavior,
   or privileged transaction safety; those require dedicated integration tests.

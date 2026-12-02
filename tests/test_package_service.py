@@ -75,9 +75,9 @@ class PackageServiceTests(unittest.TestCase):
         )
         self.assertTrue(response["ok"])
 
-    def test_rejects_non_text_and_oversized_input(self):
+    def test_rejects_non_text_oversized_and_invalid_unicode_input(self):
         service = PackageService(FakePreviewService())
-        for message in (object(), b"x" * (16 * 1024 + 1)):
+        for message in (object(), b"x" * (16 * 1024 + 1), chr(0xD800)):
             with self.subTest(message=type(message).__name__):
                 response = json.loads(service.handle(message))
                 self.assertFalse(response["ok"])

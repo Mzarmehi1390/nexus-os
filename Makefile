@@ -1,10 +1,10 @@
 SHELL := /bin/bash
 .DEFAULT_GOAL := help
 
-.PHONY: help check-deps config build vm-test clean
+.PHONY: help check-deps config build profile-stage vm-test clean
 
 help:
-	@printf '%s\n' 'Nexus OS development targets:' '  make check-deps  Check live-build toolchain' '  make config      Generate Debian live-build configuration' '  make build       Build the bootable amd64 ISO' '  make vm-test ISO=path/to/image.iso  Boot an ISO in QEMU' '  make clean       Remove generated build artifacts'
+	@printf '%s\n' 'Nexus OS development targets:' '  make check-deps  Check live-build toolchain' '  make config      Generate Debian live-build configuration' '  make build       Build the bootable amd64 ISO' '  make profile-stage PROFILE=name OUTPUT=/tmp/path  Stage an isolated desktop profile' '  make vm-test ISO=path/to/image.iso  Boot an ISO in QEMU' '  make clean       Remove generated build artifacts'
 
 check-deps:
 	@for tool in lb debootstrap xorriso mksquashfs grub-mkstandalone mcopy mkfs.vfat isohybrid; do \
@@ -17,6 +17,11 @@ config: check-deps
 
 build: check-deps
 	@bash scripts/build-iso.sh
+
+profile-stage:
+	@test -n "$(PROFILE)" || { echo "Usage: make profile-stage PROFILE=name OUTPUT=/tmp/path"; exit 2; }
+	@test -n "$(OUTPUT)" || { echo "Usage: make profile-stage PROFILE=name OUTPUT=/tmp/path"; exit 2; }
+	@python3 scripts/prepare_desktop_profile.py --profile "$(PROFILE)" --output "$(OUTPUT)"
 
 vm-test:
 	@test -n "$(ISO)" || { echo "Usage: make vm-test ISO=path/to/image.iso"; exit 2; }

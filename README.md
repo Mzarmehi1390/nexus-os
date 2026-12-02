@@ -54,7 +54,7 @@ The build invokes `sudo` for the privileged live-build stage. Generated files ar
 
 ## Desktop prototype and measurement
 
-The first candidates are LXQt + labwc (lean-first) and a KWin Wayland feature-completeness comparison. Wayfire remains an optional visual-effects candidate. Debian 13/Trixie does not currently package the upstream `lxqt-wayland-session` integration, so session startup must be proven for each candidate rather than inferred from upstream support. Candidate images will use isolated build trees; the default XFCE image must not accumulate multiple desktop stacks. No compositor or toolkit is locked in until comparable measurements and UX tests are available.
+The first candidates are LXQt + labwc (lean-first) and a KWin Wayland feature-completeness comparison. Wayfire remains an optional visual-effects candidate. Debian 13/Trixie does not currently package the upstream `lxqt-wayland-session` integration, so session startup must be proven for each candidate rather than inferred from upstream support. Candidate images will use isolated build trees; the default XFCE image must not accumulate multiple desktop stacks. No compositor or toolkit is locked in until comparable measurements and UX tests are available. Candidate staging is implemented by `scripts/prepare_desktop_profile.py`; see [`profiles/README.md`](profiles/README.md). It requires a complete, Trixie-validated manifest and writes to a new directory outside the repository. Candidate manifests remain intentionally unpopulated until the package/session feasibility gate passes.
 
 After a candidate desktop has settled at idle, run this read-only resource snapshot:
 

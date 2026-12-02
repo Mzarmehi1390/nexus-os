@@ -44,15 +44,15 @@ class PackagePreviewRequest:
             raise PackageProtocolError("request_id must be a UUID") from exc
         if str(parsed_id) != self.request_id:
             raise PackageProtocolError("request_id must use canonical UUID form")
-        if self.operation not in {"install", "remove"}:
+        if not isinstance(self.operation, str) or self.operation not in {"install", "remove"}:
             raise PackageProtocolError("operation must be install or remove")
         if not isinstance(self.packages, tuple) or not 1 <= len(self.packages) <= MAX_PACKAGES:
             raise PackageProtocolError(f"packages must contain 1..{MAX_PACKAGES} names")
+        if any(not isinstance(package, str) or not _PACKAGE_NAME.fullmatch(package)
+               for package in self.packages):
+            raise PackageProtocolError("invalid Debian package name")
         if len(set(self.packages)) != len(self.packages):
             raise PackageProtocolError("duplicate package names are not allowed")
-        for package in self.packages:
-            if not isinstance(package, str) or not _PACKAGE_NAME.fullmatch(package):
-                raise PackageProtocolError("invalid Debian package name")
 
     def to_json(self) -> str:
         payload = {

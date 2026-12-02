@@ -81,6 +81,10 @@ class PackageProtocolTests(unittest.TestCase):
         with self.assertRaises(PackageProtocolError):
             PackagePreviewRequest.from_json("\\ud800")
 
+    def test_rejects_raw_lone_surrogate_text(self):
+        with self.assertRaises(PackageProtocolError):
+            PackagePreviewRequest.from_json(chr(0xD800))
+
     def test_rejects_excessively_nested_json(self):
         with self.assertRaises(PackageProtocolError):
             PackagePreviewRequest.from_json("[" * 600 + "]" * 600)

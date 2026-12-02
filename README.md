@@ -64,6 +64,20 @@ python3 scripts/desktop-benchmark.py --seconds 10 > desktop-benchmark.json
 
 Compare candidates using the same VM hardware, display resolution, graphics mode, applications, and idle workload. The report includes available RAM, system-wide CPU activity during the sampling interval, and the largest resident processes. It does not measure login time or input latency; those require separate timed and interactive tests. RSS can double-count shared pages, so it must not be treated as exact total memory use.
 
+## Debian package preview boundary
+
+Nexus uses Debian APT/dpkg as its package-management foundation. The current
+package service supports **read-only install/remove previews only**; it does
+not apply package changes. Preview execution is intended to run as the logged-in
+user without privilege escalation. CI includes an integration check that runs
+an APT simulation as an ordinary, non-root account.
+
+Real package mutations are deferred to a separately reviewed privileged
+service and a narrow authorization model. The desktop UI must not run root
+commands or pass arbitrary commands to a privileged service. See
+[ADR 0002](docs/adr/0002-debian-package-transaction-architecture.md) and
+[ADR 0003](docs/adr/0003-package-service-privilege-boundaries.md).
+
 ## Launcher core
 
 The launcher is split into a toolkit-independent service and controller:

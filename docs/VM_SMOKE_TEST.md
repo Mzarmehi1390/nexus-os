@@ -79,7 +79,7 @@ It remains an evaluation profile, not yet the finished Nexus desktop.
 
 ## Scope and limitations
 
-This script launches QEMU interactively. It does not automatically assert that the desktop has booted. CI currently builds and integrity-checks the ISO, but does not claim a VM boot test. An automated test must capture boot evidence and assert a guest-ready signal rather than treating a running QEMU process as proof of successful boot.
+This script launches QEMU interactively. It does not automatically assert that the desktop has booted. Automatic CI runs regression and profile/package validation. To conserve runner minutes, ISO builds are manual: open Actions → Build configuration → Run workflow and enable `build_iso`. The workflow builds both the default and labwc candidate images; it still does not claim a VM boot test. An automated test must capture boot evidence and assert a guest-ready signal rather than treating a running QEMU process as proof of successful boot.
 
 ## Nexus Shell command entry point
 

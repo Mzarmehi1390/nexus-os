@@ -1,0 +1,257 @@
+#!/usr/bin/python3
+"""First-party GTK application launcher for the Nexus desktop."""
+from __future__ import annotations
+
+import json
+import sys
+
+import gi
+gi.require_version("Gtk", "3.0")
+from gi.repository import Gdk, Gio, Gtk
+
+from nexus.desktop.launcher_controller import LauncherController
+from nexus.desktop.launcher_runtime import create_system_launcher
+from nexus.intelligence.action_broker import ActionError, create_default_broker
+from nexus.intelligence.application_catalog import load_trusted_catalog
+
+
+class NexusLauncher(Gtk.Application):
+    def __init__(self) -> None:
+        super().__init__(application_id="org.nexus.Launcher",
+                         flags=Gio.ApplicationFlags.FLAGS_NONE)
+        self.service = None
+        self.controller = None
+        self.broker = None
+        self.rows = {}
+
+    def do_activate(self) -> None:
+        if self.service is None:
+            try:
+                catalog = load_trusted_catalog()
+                self.service = create_system_launcher()
+                self.controller = LauncherController(self.service)
+                self.broker = create_default_broker(applications=catalog)
+            except (OSError, ValueError, ActionError) as exc:
+                self._show_startup_error(str(exc))
+                return
+
+        self.window = Gtk.ApplicationWindow(application=self)
+        self.window.set_title("Nexus Launcher")
+        self.window.set_default_size(820, 570)
+        self.window.set_position(Gtk.WindowPosition.CENTER)
+        self.window.set_wmclass("nexus-launcher", "Nexus")
+        self.window.connect("key-press-event", self._on_key_press)
+
+        outer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14)
+        outer.set_border_width(22)
+        self.window.add(outer)
+
+        heading = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
+        mark = Gtk.Label()
+        mark.set_markup('<span size="xx-large" weight="bold">N</span>')
+        heading.pack_start(mark, False, False, 0)
+        title_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+        title = Gtk.Label()
+        title.set_markup('<span size="x-large" weight="bold">Nexus</span>')
+        title.set_halign(Gtk.Align.START)
+        subtitle = Gtk.Label(label="Find an application")
+        subtitle.get_style_context().add_class("dim-label")
+        subtitle.set_halign(Gtk.Align.START)
+        title_box.pack_start(title, False, False, 0)
+        title_box.pack_start(subtitle, False, False, 0)
+        heading.pack_start(title_box, True, True, 0)
+        outer.pack_start(heading, False, False, 0)
+
+        self.search = Gtk.SearchEntry()
+        self.search.set_placeholder_text("Search applications…")
+        self.search.connect("search-changed", self._refresh)
+        self.search.connect("activate", self._launch_selected)
+        outer.pack_start(self.search, False, False, 0)
+
+        filters = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
+        self.category = Gtk.ComboBoxText()
+        for value in self.controller.categories:
+            self.category.append_text(value)
+        self.category.set_active(0)
+        self.category.connect("changed", self._refresh)
+        filters.pack_start(self.category, True, True, 0)
+        self.favorites = Gtk.CheckButton(label="Favorites")
+        self.favorites.connect("toggled", self._refresh)
+        filters.pack_start(self.favorites, False, False, 0)
+        outer.pack_start(filters, False, False, 0)
+
+        scroller = Gtk.ScrolledWindow()
+        scroller.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+        scroller.set_min_content_height(300)
+        self.listbox = Gtk.ListBox()
+        self.listbox.set_selection_mode(Gtk.SelectionMode.SINGLE)
+        self.listbox.set_activate_on_single_click(False)
+        self.listbox.connect("row-activated", self._launch_row)
+        scroller.add(self.listbox)
+        outer.pack_start(scroller, True, True, 0)
+
+        footer = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
+        self.status = Gtk.Label(label="Select an application · Enter to open")
+        self.status.set_halign(Gtk.Align.START)
+        self.status.get_style_context().add_class("dim-label")
+        footer.pack_start(self.status, True, True, 0)
+        self.favorite_button = Gtk.Button(label="☆  Add favorite")
+        self.favorite_button.connect("clicked", self._toggle_favorite)
+        footer.pack_start(self.favorite_button, False, False, 0)
+        launch_button = Gtk.Button(label="Open")
+        launch_button.get_style_context().add_class("suggested-action")
+        launch_button.connect("clicked", self._launch_selected)
+        footer.pack_start(launch_button, False, False, 0)
+        outer.pack_start(footer, False, False, 0)
+
+        self._install_style()
+        self.window.show_all()
+        self._refresh()
+
+    def _install_style(self) -> None:
+        css = b"""
+        window { background: #111827; color: #f3f4f6; }
+        entry, combobox, scrolledwindow { background: #1f2937; color: #f9fafb; }
+        entry { padding: 12px; border-radius: 12px; }
+        list { background: transparent; }
+        row { border-radius: 10px; padding: 7px; }
+        row:selected { background: #334b70; }
+        button { padding: 8px 13px; border-radius: 9px; }
+        .dim-label { color: #9ca3af; }
+        """
+        provider = Gtk.CssProvider()
+        provider.load_from_data(css)
+        Gtk.StyleContext.add_provider_for_screen(
+            Gdk.Screen.get_default(), provider,
+            Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
+        )
+
+    def _refresh(self, *_args) -> None:
+        if self.controller is None or not hasattr(self, "listbox"):
+            return
+        self.controller.set_query(self.search.get_text())
+        category = self.category.get_active_text()
+        if category and category in self.controller.categories:
+            self.controller.set_category(category)
+        self.controller.set_favorites_only(self.favorites.get_active())
+
+        for child in self.listbox.get_children():
+            self.listbox.remove(child)
+        self.rows = {}
+        for entry in self.controller.entries:
+            row = Gtk.ListBoxRow()
+            row.desktop_id = entry.desktop_id
+            line = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=13)
+            line.set_border_width(7)
+            image = Gtk.Image.new_from_icon_name(
+                entry.icon or "application-x-executable", Gtk.IconSize.DIALOG
+            )
+            image.set_pixel_size(30)
+            line.pack_start(image, False, False, 3)
+            labels = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+            name = Gtk.Label(label=entry.name)
+            name.set_halign(Gtk.Align.START)
+            name.set_xalign(0)
+            name.get_style_context().add_class("heading")
+            detail = Gtk.Label(label=entry.category)
+            detail.set_halign(Gtk.Align.START)
+            detail.set_xalign(0)
+            detail.get_style_context().add_class("dim-label")
+            labels.pack_start(name, False, False, 0)
+            labels.pack_start(detail, False, False, 0)
+            line.pack_start(labels, True, True, 0)
+            if entry.favorite:
+                star = Gtk.Label(label="★")
+                star.get_style_context().add_class("dim-label")
+                line.pack_end(star, False, False, 8)
+            row.add(line)
+            self.listbox.add(row)
+            self.rows[entry.desktop_id] = row
+        self.listbox.show_all()
+        selected_id = self.controller.state.selected_desktop_id
+        if selected_id in self.rows:
+            self.listbox.select_row(self.rows[selected_id])
+        else:
+            first = self.listbox.get_row_at_index(0)
+            if first:
+                self.listbox.select_row(first)
+        self._update_favorite_button()
+        count = len(self.controller.entries)
+        self.status.set_text(f"{count} application{'s' if count != 1 else ''}")
+
+    def _selected_id(self):
+        row = self.listbox.get_selected_row()
+        return getattr(row, "desktop_id", None) if row else None
+
+    def _update_favorite_button(self) -> None:
+        selected_id = self._selected_id()
+        entry = next((item for item in self.controller.entries
+                      if item.desktop_id == selected_id), None)
+        if entry and entry.favorite:
+            self.favorite_button.set_label("★  Remove favorite")
+            self.favorite_button.set_sensitive(True)
+        else:
+            self.favorite_button.set_label("☆  Add favorite")
+            self.favorite_button.set_sensitive(entry is not None)
+
+    def _toggle_favorite(self, *_args) -> None:
+        selected_id = self._selected_id()
+        if not selected_id:
+            return
+        self.controller.toggle_selected_favorite()
+        self._refresh()
+
+    def _launch_selected(self, *_args) -> None:
+        selected_id = self._selected_id()
+        if selected_id:
+            self._launch_id(selected_id)
+
+    def _launch_row(self, _listbox, row) -> None:
+        self._launch_id(row.desktop_id)
+
+    def _launch_id(self, desktop_id: str) -> None:
+        try:
+            result = self.broker.dispatch(json.dumps({
+                "version": 1,
+                "action": "app.launch",
+                "arguments": {"desktop_id": desktop_id},
+            }))
+            self.status.set_text(f"Opening {desktop_id}")
+            if result.get("ok"):
+                self.quit()
+        except (ActionError, OSError) as exc:
+            self.status.set_text(f"Could not open application: {exc}")
+
+    def _on_key_press(self, _widget, event):
+        if event.keyval == Gdk.KEY_Escape:
+            self.quit()
+            return True
+        if event.keyval in (Gdk.KEY_Up, Gdk.KEY_Down):
+            rows = self.listbox.get_children()
+            if rows:
+                current = self.listbox.get_selected_row()
+                index = current.get_index() if current else 0
+                index += -1 if event.keyval == Gdk.KEY_Up else 1
+                index = max(0, min(index, len(rows) - 1))
+                self.listbox.select_row(rows[index])
+                self._update_favorite_button()
+            return True
+        if event.keyval in (Gdk.KEY_Return, Gdk.KEY_KP_Enter):
+            self._launch_selected()
+            return True
+        return False
+
+    def _show_startup_error(self, message: str) -> None:
+        dialog = Gtk.MessageDialog(
+            transient_for=None, flags=Gtk.DialogFlags.MODAL,
+            message_type=Gtk.MessageType.ERROR, buttons=Gtk.ButtonsType.CLOSE,
+            text="Nexus Launcher could not start"
+        )
+        dialog.format_secondary_text(message)
+        dialog.run()
+        dialog.destroy()
+        self.quit()
+
+
+if __name__ == "__main__":
+    raise SystemExit(NexusLauncher().run(sys.argv))

@@ -51,7 +51,11 @@ class PackageService:
                 decoded = message
             else:
                 raise PackageProtocolError("request must be text or UTF-8 bytes")
-            if len(decoded.encode("utf-8")) > MAX_REQUEST_BYTES:
+            try:
+                encoded_size = len(decoded.encode("utf-8"))
+            except UnicodeEncodeError as exc:
+                raise PackageProtocolError("request must contain valid Unicode text") from exc
+            if encoded_size > MAX_REQUEST_BYTES:
                 raise PackageProtocolError("request exceeds the size limit")
 
             # Extract only a syntactically valid correlation ID for error replies.
@@ -60,7 +64,7 @@ class PackageService:
                 candidate = raw.get("request_id") if isinstance(raw, dict) else None
                 if isinstance(candidate, str):
                     request_id = candidate
-            except (json.JSONDecodeError, UnicodeEncodeError):
+            except (json.JSONDecodeError, UnicodeEncodeError, RecursionError):
                 pass
 
             request = PackagePreviewRequest.from_json(decoded)

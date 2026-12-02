@@ -188,8 +188,13 @@ class NexusLauncher(Gtk.Application):
         self.status.set_text(f"{count} application{'s' if count != 1 else ''}")
 
     def _on_row_selected(self, _listbox, row) -> None:
-        if row is not None:
-            self.controller.select_entry(row.desktop_id)
+        desktop_id = getattr(row, "desktop_id", None) if row is not None else None
+        if desktop_id is not None:
+            try:
+                self.controller.select_entry(desktop_id)
+            except ValueError:
+                # A stale/placeholder row must never become an actionable item.
+                self.listbox.unselect_all()
         self._update_favorite_button()
 
     @staticmethod

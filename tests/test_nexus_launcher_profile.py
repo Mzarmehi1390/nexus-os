@@ -1,0 +1,61 @@
+from __future__ import annotations
+
+import json
+import ast
+import unittest
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[1]
+PROFILE = ROOT / "profiles" / "labwc" / "includes.chroot"
+
+
+class NexusLauncherProfileTests(unittest.TestCase):
+    def test_launcher_entrypoint_is_valid_python(self):
+        path = PROFILE / "usr/lib/nexus-shell/nexus-launcher.py"
+        ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+
+    def test_profile_catalog_is_small_fixed_argv_data(self):
+        path = PROFILE / "usr/share/nexus/applications.json"
+        catalog = json.loads(path.read_text(encoding="utf-8"))
+        self.assertEqual(catalog["version"], 1)
+        self.assertEqual(set(catalog), {"version", "applications"})
+        self.assertTrue(catalog["applications"])
+        for desktop_id, argv in catalog["applications"].items():
+            self.assertRegex(desktop_id, r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
+            self.assertIsInstance(argv, list)
+            self.assertTrue(argv)
+            self.assertTrue(argv[0].startswith("/"))
+            self.assertTrue(all(isinstance(part, str) and part for part in argv))
+
+    def test_candidate_uses_owned_gtk_launcher_not_wofi(self):
+        packages = (ROOT / "profiles/labwc/packages.list.chroot").read_text()
+        self.assertIn("python3-gi", packages)
+        self.assertIn("gir1.2-gtk-3.0", packages)
+        self.assertNotRegex(packages, r"(?m)^wofi$")
+
+        command = (PROFILE / "usr/lib/nexus-shell/nexus-shell.py").read_text()
+        self.assertIn("nexus-launcher.py", command)
+        self.assertNotIn('"--show", "drun"', command)
+
+    def test_installed_launcher_runtime_matches_tested_sources(self):
+        pairs = (
+            "nexus/__init__.py",
+            "nexus/desktop/__init__.py",
+            "nexus/desktop/preferences.py",
+            "nexus/desktop/desktop_entries.py",
+            "nexus/desktop/launcher.py",
+            "nexus/desktop/launcher_controller.py",
+            "nexus/desktop/launcher_runtime.py",
+            "nexus/intelligence/__init__.py",
+            "nexus/intelligence/action_broker.py",
+            "nexus/intelligence/application_catalog.py",
+        )
+        for relative in pairs:
+            source = (ROOT / relative).read_bytes()
+            installed = (PROFILE / "usr/lib/python3/dist-packages" / relative).read_bytes()
+            self.assertEqual(installed, source, relative)
+
+
+if __name__ == "__main__":
+    unittest.main()

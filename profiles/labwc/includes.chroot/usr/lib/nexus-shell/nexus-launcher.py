@@ -241,9 +241,17 @@ class NexusLauncher(Gtk.Application):
             self._launch_id(selected_id)
 
     def _launch_row(self, _listbox, row) -> None:
-        self._launch_id(row.desktop_id)
+        desktop_id = getattr(row, "desktop_id", None) if row is not None else None
+        if isinstance(desktop_id, str):
+            self._launch_id(desktop_id)
 
     def _launch_id(self, desktop_id: str) -> None:
+        # Only launch an item that is still present in the current filtered view.
+        # This rejects placeholder rows and stale GTK callbacks after a refresh.
+        if not isinstance(desktop_id, str) or not any(
+            entry.desktop_id == desktop_id for entry in self.controller.entries
+        ):
+            return
         try:
             result = self.broker.dispatch(json.dumps({
                 "version": 1,

@@ -17,6 +17,51 @@ from nexus.intelligence.application_catalog import load_trusted_catalog
 
 
 _RTL_LANGUAGES = frozenset({"ar", "fa", "he", "ur", "ps", "sd", "ug", "yi"})
+_UI_TRANSLATIONS = {
+    "fa": {
+        "subtitle": "یافتن برنامه",
+        "search": "جست‌وجوی برنامه‌ها…",
+        "favorites": "علاقه‌مندی‌ها",
+        "status_hint": "یک برنامه انتخاب کنید · برای اجرا Enter را بزنید",
+        "favorite_add": "☆  افزودن به علاقه‌مندی‌ها",
+        "favorite_remove": "★  حذف از علاقه‌مندی‌ها",
+        "favorite_tooltip": "افزودن یا حذف برنامه انتخاب‌شده از علاقه‌مندی‌ها",
+        "open": "باز کردن",
+        "empty": "برنامه‌ای پیدا نشد",
+        "count_one": "۱ برنامه",
+        "count_many": "{count} برنامه",
+        "opening": "در حال باز کردن {name}",
+        "open_error": "باز کردن برنامه ممکن نشد: {error}",
+        "startup_error": "لانچر Nexus اجرا نشد",
+    },
+}
+
+
+def _ui_text(key: str, locale_name: str | None = None, **values) -> str:
+    """Return a translated launcher label, falling back to English."""
+    if not locale_name:
+        locale_name = (os.environ.get("LC_ALL") or os.environ.get("LC_MESSAGES")
+                       or os.environ.get("LANG") or "")
+    language = locale_name.split(".", 1)[0].split("@", 1)[0]
+    language = language.replace("-", "_").split("_", 1)[0].lower()
+    translations = _UI_TRANSLATIONS.get(language, {})
+    english = {
+        "subtitle": "Find an application",
+        "search": "Search applications…",
+        "favorites": "Favorites",
+        "status_hint": "Select an application · Enter to open",
+        "favorite_add": "☆  Add favorite",
+        "favorite_remove": "★  Remove favorite",
+        "favorite_tooltip": "Add or remove the selected application from favorites",
+        "open": "Open",
+        "empty": "No applications found",
+        "count_one": "1 application",
+        "count_many": "{count} applications",
+        "opening": "Opening {name}",
+        "open_error": "Could not open application: {error}",
+        "startup_error": "Nexus Launcher could not start",
+    }
+    return translations.get(key, english[key]).format(**values)
 
 
 def _desktop_text_direction(locale_name: str | None = None):
@@ -68,7 +113,7 @@ class NexusLauncher(Gtk.Application):
         title = Gtk.Label()
         title.set_markup('<span size="x-large" weight="bold">Nexus</span>')
         title.set_halign(Gtk.Align.START)
-        subtitle = Gtk.Label(label="Find an application")
+        subtitle = Gtk.Label(label=_ui_text("subtitle"))
         subtitle.get_style_context().add_class("dim-label")
         subtitle.set_halign(Gtk.Align.START)
         title_box.pack_start(title, False, False, 0)
@@ -77,7 +122,7 @@ class NexusLauncher(Gtk.Application):
         outer.pack_start(heading, False, False, 0)
 
         self.search = Gtk.SearchEntry()
-        self.search.set_placeholder_text("Search applications…")
+        self.search.set_placeholder_text(_ui_text("search"))
         self.search.connect("search-changed", self._refresh)
         self.search.connect("activate", self._launch_selected)
         outer.pack_start(self.search, False, False, 0)
@@ -89,7 +134,7 @@ class NexusLauncher(Gtk.Application):
         self.category.set_active(0)
         self.category.connect("changed", self._refresh)
         filters.pack_start(self.category, True, True, 0)
-        self.favorites = Gtk.CheckButton(label="Favorites")
+        self.favorites = Gtk.CheckButton(label=_ui_text("favorites"))
         self.favorites.connect("toggled", self._refresh)
         filters.pack_start(self.favorites, False, False, 0)
         outer.pack_start(filters, False, False, 0)
@@ -107,15 +152,15 @@ class NexusLauncher(Gtk.Application):
         outer.pack_start(scroller, True, True, 0)
 
         footer = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
-        self.status = Gtk.Label(label="Select an application · Enter to open")
+        self.status = Gtk.Label(label=_ui_text("status_hint"))
         self.status.set_halign(Gtk.Align.START)
         self.status.get_style_context().add_class("dim-label")
         footer.pack_start(self.status, True, True, 0)
         self.favorite_button = Gtk.Button(label="☆  Add favorite")
-        self.favorite_button.set_tooltip_text("Add or remove the selected application from favorites")
+        self.favorite_button.set_tooltip_text(_ui_text("favorite_tooltip"))
         self.favorite_button.connect("clicked", self._toggle_favorite)
         footer.pack_start(self.favorite_button, False, False, 0)
-        launch_button = Gtk.Button(label="Open")
+        launch_button = Gtk.Button(label=_ui_text("open"))
         launch_button.get_style_context().add_class("suggested-action")
         launch_button.connect("clicked", self._launch_selected)
         footer.pack_start(launch_button, False, False, 0)
@@ -187,7 +232,7 @@ class NexusLauncher(Gtk.Application):
             empty = Gtk.ListBoxRow()
             empty.set_selectable(False)
             empty.set_activatable(False)
-            empty_label = Gtk.Label(label="No applications found")
+            empty_label = Gtk.Label(label=_ui_text("empty"))
             empty_label.set_margin_top(32)
             empty_label.set_margin_bottom(32)
             empty_label.get_style_context().add_class("dim-label")
@@ -203,7 +248,7 @@ class NexusLauncher(Gtk.Application):
                 self.listbox.select_row(first)
         self._update_favorite_button()
         count = len(self.controller.entries)
-        self.status.set_text(f"{count} application{'s' if count != 1 else ''}")
+        self.status.set_text(_ui_text("count_one") if count == 1 else _ui_text("count_many", count=count))
 
     def _on_row_selected(self, _listbox, row) -> None:
         desktop_id = getattr(row, "desktop_id", None) if row is not None else None
@@ -240,10 +285,10 @@ class NexusLauncher(Gtk.Application):
         entry = next((item for item in self.controller.entries
                       if item.desktop_id == selected_id), None)
         if entry and entry.favorite:
-            self.favorite_button.set_label("★  Remove favorite")
+            self.favorite_button.set_label(_ui_text("favorite_remove"))
             self.favorite_button.set_sensitive(True)
         else:
-            self.favorite_button.set_label("☆  Add favorite")
+            self.favorite_button.set_label(_ui_text("favorite_add"))
             self.favorite_button.set_sensitive(entry is not None)
 
     def _toggle_favorite(self, *_args) -> None:
@@ -276,11 +321,11 @@ class NexusLauncher(Gtk.Application):
                 "action": "app.launch",
                 "arguments": {"desktop_id": desktop_id},
             }))
-            self.status.set_text(f"Opening {desktop_id}")
+            self.status.set_text(_ui_text("opening", name=desktop_id))
             if result.get("ok"):
                 self.quit()
         except (ActionError, OSError) as exc:
-            self.status.set_text(f"Could not open application: {exc}")
+            self.status.set_text(_ui_text("open_error", error=exc))
 
     def _on_list_key_press(self, _listbox, event):
         if event.keyval not in (Gdk.KEY_Page_Up, Gdk.KEY_Page_Down):
@@ -346,7 +391,7 @@ class NexusLauncher(Gtk.Application):
         dialog = Gtk.MessageDialog(
             transient_for=None, flags=Gtk.DialogFlags.MODAL,
             message_type=Gtk.MessageType.ERROR, buttons=Gtk.ButtonsType.CLOSE,
-            text="Nexus Launcher could not start"
+            text=_ui_text("startup_error")
         )
         dialog.format_secondary_text(message)
         dialog.run()

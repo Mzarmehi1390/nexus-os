@@ -34,6 +34,16 @@ class NexusLauncherProfileTests(unittest.TestCase):
         self.assertIn("getattr(row, \"desktop_id\", None) if row is not None else None", source)
         self.assertIn("entry.desktop_id == desktop_id for entry in self.controller.entries", source)
 
+    def test_launcher_sets_direction_from_rtl_locale(self):
+        path = PROFILE / "usr/lib/nexus-shell/nexus-launcher.py"
+        source = path.read_text(encoding="utf-8")
+        self.assertIn("_RTL_LANGUAGES = frozenset", source)
+        self.assertIn('"fa", "he", "ur"', source)
+        self.assertIn("def _desktop_text_direction", source)
+        self.assertIn("self.window.set_direction(_desktop_text_direction())", source)
+        self.assertIn("Gtk.TextDirection.RTL", source)
+        self.assertIn("Gtk.TextDirection.LTR", source)
+
     def test_profile_catalog_is_small_fixed_argv_data(self):
         path = PROFILE / "usr/share/nexus/applications.json"
         catalog = json.loads(path.read_text(encoding="utf-8"))

@@ -67,7 +67,10 @@ not be mistaken for an install/remove implementation.
 - Implemented: bounded cross-process package-operation lock primitive.
 - CI: unit tests and ISO build workflow; CI success does not prove real package
   installation or privileged IPC behavior.
-- Not implemented: privileged executor, polkit integration, IPC transport,
+- Implemented: strict versioned JSON preview-request protocol with duplicate-key
+  rejection, a 16 KiB limit, UUID correlation IDs, exact-field validation, and
+  package allowlisting. The protocol is transport-neutral and preview-only.
+- Not implemented: privileged executor, polkit integration, D-Bus transport,
   graphical Store, graphical Update Manager, rollback, or real upgrade flow.
 
 ## Consequences

@@ -40,7 +40,12 @@ class LauncherService:
         for desktop_id, argv in self._applications.items():
             if not isinstance(desktop_id, str) or not _SAFE_ID.fullmatch(desktop_id):
                 raise ValueError("Invalid application ID")
-            if not isinstance(argv, (tuple, list)) or not argv:
+            if (
+                not isinstance(argv, (tuple, list))
+                or not argv
+                or any(not isinstance(argument, str) or not argument for argument in argv)
+                or not os.path.isabs(argv[0])
+            ):
                 raise ValueError("Invalid trusted application command")
         self._categories = dict(categories or {})
         self._metadata = dict(metadata or {})
@@ -96,9 +101,12 @@ class LauncherService:
                     or opened_info.st_size > _MAX_FAVORITES_BYTES
                 ):
                     raise PreferenceError("Launcher favorites file is not trusted")
-                with os.fdopen(descriptor, "r", encoding="utf-8") as stream:
+                with os.fdopen(descriptor, "rb") as stream:
                     descriptor = -1
-                    values = json.load(stream)
+                    payload = stream.read(_MAX_FAVORITES_BYTES + 1)
+                if len(payload) > _MAX_FAVORITES_BYTES:
+                    raise PreferenceError("Launcher favorites file is too large")
+                values = json.loads(payload.decode("utf-8"))
             finally:
                 if descriptor >= 0:
                     os.close(descriptor)
@@ -173,7 +181,7 @@ class LauncherService:
         return entries
 
     def set_favorite(self, desktop_id: str, favorite: bool) -> None:
-        if desktop_id not in self._applications:
+        if not isinstance(desktop_id, str) or desktop_id not in self._applications:
             raise ValueError("Application is not in the trusted catalog")
         if not isinstance(favorite, bool):
             raise ValueError("Favorite state must be boolean")

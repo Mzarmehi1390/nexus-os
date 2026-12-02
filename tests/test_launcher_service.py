@@ -74,6 +74,22 @@ class LauncherServiceTests(unittest.TestCase):
         with self.assertRaises(PreferenceError):
             self.launcher.list_applications()
 
+    def test_invalid_catalog_command_is_rejected(self):
+        with self.assertRaises(ValueError):
+            LauncherService({"org.nexus.Bad": ("relative-command",)}, self.temporary.name)
+        with self.assertRaises(ValueError):
+            LauncherService({"org.nexus.Bad": ("/usr/bin/true", 3)}, self.temporary.name)
+
+    def test_unhashable_favorite_id_is_rejected_cleanly(self):
+        with self.assertRaises(ValueError):
+            self.launcher.set_favorite([], True)
+
+    def test_favorites_growth_after_stat_is_still_bounded(self):
+        self.launcher.directory.mkdir()
+        self.launcher.favorites_path.write_text("[]" + (" " * (32 * 1024)), encoding="utf-8")
+        with self.assertRaises(PreferenceError):
+            self.launcher.list_applications()
+
 
 if __name__ == "__main__":
     unittest.main()

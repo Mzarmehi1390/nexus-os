@@ -1,11 +1,19 @@
 """Tests for the read-only desktop benchmark collector."""
 from __future__ import annotations
 
+import importlib.util
 import tempfile
 import unittest
 from pathlib import Path
 
-from scripts.desktop_benchmark import read_cpu_ticks, read_memory, read_processes
+SCRIPT_PATH = Path(__file__).resolve().parents[1] / "scripts" / "desktop-benchmark.py"
+SPEC = importlib.util.spec_from_file_location("nexus_desktop_benchmark", SCRIPT_PATH)
+assert SPEC is not None and SPEC.loader is not None
+BENCHMARK = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(BENCHMARK)
+read_cpu_ticks = BENCHMARK.read_cpu_ticks
+read_memory = BENCHMARK.read_memory
+read_processes = BENCHMARK.read_processes
 
 
 class DesktopBenchmarkTests(unittest.TestCase):

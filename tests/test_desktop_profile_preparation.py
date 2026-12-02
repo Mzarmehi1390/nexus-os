@@ -20,7 +20,10 @@ class DesktopProfilePreparationTests(unittest.TestCase):
         (root / "config" / "includes.chroot" / "marker").write_text("shared\n", encoding="utf-8")
         (root / "scripts").mkdir()
         (root / "scripts" / "build-iso.sh").write_text("#!/bin/sh\n", encoding="utf-8")
-        (root / "profiles" / "labwc").mkdir(parents=True)
+        (root / "profiles" / "labwc" / "includes.chroot").mkdir(parents=True)
+        (root / "profiles" / "labwc" / "includes.chroot" / "profile-marker").write_text(
+            "labwc\n", encoding="utf-8"
+        )
         (root / "profiles" / "labwc" / "packages.list.chroot").write_text(manifest, encoding="utf-8")
         return root
 
@@ -32,12 +35,14 @@ class DesktopProfilePreparationTests(unittest.TestCase):
             prepare_profile(root, "labwc", output)
             lists = sorted(p.name for p in (output / "config/package-lists").iterdir())
             self.assertEqual(lists, ["nexus-labwc.list.chroot"])
-            self.assertEqual(
-                (root / "config/package-lists/nexus.list.chroot").read_bytes(), original
-            )
+            self.assertEqual((root / "config/package-lists/nexus.list.chroot").read_bytes(), original)
             self.assertEqual((output / "NEXUS_BUILD_PROFILE").read_text(), "labwc\n")
             self.assertTrue((output / "config/includes.chroot/marker").is_file())
+            self.assertEqual(
+                (output / "config/includes.chroot/profile-marker").read_text(), "labwc\n"
+            )
             self.assertTrue((output / "scripts/build-iso.sh").is_file())
+            self.assertTrue((root / "config/includes.chroot/profile-marker").exists() is False)
 
     def test_rejects_output_inside_repository(self) -> None:
         with tempfile.TemporaryDirectory() as temp:

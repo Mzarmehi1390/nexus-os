@@ -38,7 +38,7 @@ class NexusLauncherProfileTests(unittest.TestCase):
         path = PROFILE / "usr/lib/nexus-shell/nexus-launcher.py"
         source = path.read_text(encoding="utf-8")
         ast.parse(source, filename=str(path))
-        self.assertIn('"_UI_TRANSLATIONS = {', source)
+        self.assertIn('_UI_TRANSLATIONS = {', source)
         self.assertIn('"favorites": "علاقه‌مندی‌ها"', source)
         self.assertIn('"empty": "برنامه‌ای پیدا نشد"', source)
         self.assertIn("def _ui_text(key: str, locale_name: str | None = None", source)

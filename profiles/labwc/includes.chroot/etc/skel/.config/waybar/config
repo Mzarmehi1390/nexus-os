@@ -47,7 +47,7 @@
   "custom/nexus": {
     "format": " Nexus ",
     "tooltip": "Open Nexus application launcher",
-    "on-click": "wofi --show drun"
+    "on-click": "python3 /usr/lib/nexus-shell/nexus-shell.py launcher"
   },
   "battery": {
     "format": " BAT {capacity}% ",

@@ -83,5 +83,7 @@ The architecture prevents two cooperating Nexus components from starting
 conflicting package-changing operations at once, while retaining Debian's own
 package-manager safeguards. It deliberately does not claim to serialize
 external APT commands or to provide atomic package transactions. The next
-implementation stage is a narrow privileged service and testable request/
-response protocol, not direct root execution from the desktop UI.
+implementation stage is a D-Bus adapter that authenticates peer credentials
+and applies polkit policy before exposing this preview-only core. It must not
+elevate arbitrary client-supplied commands; the desktop UI must never execute
+root commands directly.

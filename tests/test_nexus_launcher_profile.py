@@ -37,6 +37,9 @@ class NexusLauncherProfileTests(unittest.TestCase):
         command = (PROFILE / "usr/lib/nexus-shell/nexus-shell.py").read_text()
         self.assertIn("nexus-launcher.py", command)
         self.assertNotIn('"--show", "drun"', command)
+        menu = (PROFILE / "etc/skel/.config/labwc/menu.xml").read_text()
+        self.assertIn("nexus-shell.py launcher", menu)
+        self.assertNotIn("wofi", menu)
 
     def test_installed_launcher_runtime_matches_tested_sources(self):
         pairs = (

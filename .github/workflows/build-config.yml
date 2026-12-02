@@ -27,7 +27,7 @@ jobs:
         shell: bash
         run: |
           apt-get update
-          apt-get install --no-install-recommends -y python3
+          apt-get install --no-install-recommends -y python3 shellcheck
           if [ -f /etc/apt/sources.list.d/debian.sources ]; then
             sed -i 's/Components: main$/Components: main contrib non-free non-free-firmware/' /etc/apt/sources.list.d/debian.sources
           fi
@@ -36,6 +36,8 @@ jobs:
           python3 scripts/prepare_desktop_profile.py \
             --profile labwc \
             --output /tmp/nexus-labwc-profile
+          shellcheck /tmp/nexus-labwc-profile/config/includes.chroot/etc/skel/.config/labwc/autostart
+          sh -n /tmp/nexus-labwc-profile/config/includes.chroot/etc/skel/.config/labwc/autostart
           test -s /tmp/nexus-labwc-profile/config/package-lists/nexus-labwc.list.chroot
           test "$(find /tmp/nexus-labwc-profile/config/package-lists -maxdepth 1 -name '*.list.chroot' | wc -l)" -eq 1
 

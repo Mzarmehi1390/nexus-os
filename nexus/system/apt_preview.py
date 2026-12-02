@@ -20,6 +20,9 @@ _PACKAGE_NAME = re.compile(r"[a-z0-9][a-z0-9+.-]{0,127}\Z")
 _ARCHITECTURE = re.compile(r"[a-z0-9][a-z0-9-]*\Z")
 _MAX_PACKAGES = 32
 _MAX_OUTPUT = 2 * 1024 * 1024
+_MAX_CHANGES = 256
+_MAX_SUMMARY_BYTES = 8 * 1024
+_MAX_VERSION_LENGTH = 256
 
 
 @dataclass(frozen=True)
@@ -119,6 +122,10 @@ class AptPreviewService:
                 raise PackageManagerError("APT returned a malformed simulation")
             package_field = fields[1]
             name, separator, architecture = package_field.partition(":")
+            if not _PACKAGE_NAME.fullmatch(name):
+                raise PackageManagerError("APT returned an invalid package name")
+            if separator and not _ARCHITECTURE.fullmatch(architecture):
+                raise PackageManagerError("APT returned an invalid package architecture")
             version = None
             if fields[0] == "Inst":
                 version_token = next(
@@ -127,11 +134,16 @@ class AptPreviewService:
                 )
                 if version_token:
                     version = version_token.lstrip("(").rstrip(")")
+                    if (not version or len(version) > _MAX_VERSION_LENGTH
+                            or any(ord(char) < 32 for char in version)):
+                        raise PackageManagerError("APT returned an invalid package version")
                 if not separator and fields[-1].startswith("["):
                     candidate = fields[-1].strip("[]()")
                     if _ARCHITECTURE.fullmatch(candidate):
                         architecture = candidate
                         separator = ":"
+            if len(changes) >= _MAX_CHANGES:
+                raise PackageManagerError("APT preview contains too many package changes")
             changes.append(PackageChange(
                 name=name,
                 action="install" if fields[0] == "Inst" else "remove",
@@ -145,9 +157,12 @@ class AptPreviewService:
                 "The following", "0 upgraded", "Need to get", "After this"
             ))
         ]
+        summary = "\n".join(summary_lines)
+        if len(summary.encode("utf-8")) > _MAX_SUMMARY_BYTES:
+            raise PackageManagerError("APT preview summary exceeded the safety limit")
         return TransactionPreview(
             operation=operation,
             requested=requested,
             changes=tuple(changes),
-            summary="\n".join(summary_lines),
+            summary=summary,
         )

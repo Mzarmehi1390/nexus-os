@@ -80,6 +80,12 @@ def prepare_profile(repo_root: Path, profile: str, output: Path) -> Path:
                 destination / "config" / "includes.chroot",
                 dirs_exist_ok=True,
             )
+            autostart = (
+                destination / "config" / "includes.chroot"
+                / "etc" / "skel" / ".config" / profile / "autostart"
+            )
+            if autostart.is_file():
+                autostart.chmod(autostart.stat().st_mode | 0o111)
         package_dir = destination / "config" / "package-lists"
         package_dir.mkdir(parents=True, exist_ok=True)
         (package_dir / f"nexus-{profile}.list.chroot").write_text(

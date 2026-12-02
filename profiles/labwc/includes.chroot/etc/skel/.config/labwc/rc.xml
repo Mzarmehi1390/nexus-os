@@ -5,7 +5,7 @@
       <action name="Execute" command="foot"/>
     </keybind>
     <keybind key="W-d">
-      <action name="Execute" command="wofi --show drun"/>
+      <action name="Execute" command="python3 /usr/lib/nexus-shell/nexus-shell.py launcher"/>
     </keybind>
     <keybind key="W-e">
       <action name="Execute" command="thunar"/>

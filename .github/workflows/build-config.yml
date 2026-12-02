@@ -28,9 +28,9 @@ jobs:
       - name: Validate configuration and build Nexus OS ISO
         run: |
           apt-get update
-          apt-get install --no-install-recommends -y \
-            live-build debootstrap xorriso squashfs-tools \
-            grub-pc-bin grub-efi-amd64-bin mtools dosfstools \
+          apt-get install --no-install-recommends -y \\
+            live-build debootstrap xorriso squashfs-tools \\
+            grub-pc-bin grub-efi-amd64-bin mtools dosfstools \\
             syslinux-utils sudo shellcheck python3
 
           sh -n auto/config
@@ -59,8 +59,9 @@ jobs:
           xorriso -indev "$iso" -pvd_info >/dev/null
           sha256sum --check "$iso.sha256"
 
-      - name: Upload ISO and checksum
+      - name: Upload ISO and checksum (best effort)
         uses: actions/upload-artifact@v4
+        continue-on-error: true
         with:
           name: nexus-os-amd64-live-image
           path: |

@@ -98,6 +98,7 @@ class NexusLauncher(Gtk.Application):
         self.status.get_style_context().add_class("dim-label")
         footer.pack_start(self.status, True, True, 0)
         self.favorite_button = Gtk.Button(label="☆  Add favorite")
+        self.favorite_button.set_tooltip_text("Add or remove the selected application from favorites")
         self.favorite_button.connect("clicked", self._toggle_favorite)
         footer.pack_start(self.favorite_button, False, False, 0)
         launch_button = Gtk.Button(label="Open")
@@ -143,6 +144,8 @@ class NexusLauncher(Gtk.Application):
         for entry in self.controller.entries:
             row = Gtk.ListBoxRow()
             row.desktop_id = entry.desktop_id
+            row.get_accessible().set_name(f"{entry.name}, {entry.category}")
+            row.set_tooltip_text(f"Open {entry.name}")
             line = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=13)
             line.set_border_width(7)
             image = self._make_icon(entry.icon)

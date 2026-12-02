@@ -74,7 +74,7 @@ class ThemePreferences:
             fd, temporary_path = tempfile.mkstemp(prefix=".theme-", dir=self.directory)
             os.fchmod(fd, 0o600)
             with os.fdopen(fd, "w", encoding="ascii") as stream:
-                stream.write(theme + "\\n")
+                stream.write(theme + "\n")
                 stream.flush()
                 os.fsync(stream.fileno())
             os.replace(temporary_path, self.path)

@@ -16,7 +16,7 @@ class PackageManagerError(RuntimeError):
     """Invalid request or failed APT preview."""
 
 
-_PACKAGE_NAME = re.compile(r"[a-z0-9][a-z0-9+.-]{0,127}\\Z")
+_PACKAGE_NAME = re.compile(r"[a-z0-9][a-z0-9+.-]{0,127}$")
 _MAX_PACKAGES = 32
 _MAX_OUTPUT = 2 * 1024 * 1024
 
@@ -80,12 +80,8 @@ class AptPreviewService:
             raise PackageManagerError("only install and remove previews are supported")
         requested = self._validate_packages(packages)
         command = [
-            self._apt_get,
-            "-s",
-            "-q",
-            "--no-install-recommends",
-            operation,
-            *requested,
+            self._apt_get, "-s", "-q", "--no-install-recommends",
+            operation, *requested,
         ]
         environment: Mapping[str, str] = {
             "PATH": "/usr/sbin:/usr/bin:/sbin:/bin",
@@ -95,15 +91,9 @@ class AptPreviewService:
         }
         try:
             completed = self._runner(
-                command,
-                check=False,
-                capture_output=True,
-                text=True,
-                encoding="utf-8",
-                errors="replace",
-                timeout=self._timeout,
-                env=dict(environment),
-                shell=False,
+                command, check=False, capture_output=True, text=True,
+                encoding="utf-8", errors="replace", timeout=self._timeout,
+                env=dict(environment), shell=False,
             )
         except subprocess.TimeoutExpired as exc:
             raise PackageManagerError("APT preview timed out") from exc
@@ -126,27 +116,32 @@ class AptPreviewService:
                 continue
             if len(fields) < 2:
                 raise PackageManagerError("APT returned a malformed simulation")
-            name = fields[1].split(":", 1)[0]
+            package_field = fields[1]
+            name, separator, architecture = package_field.partition(":")
             version = None
-            architecture = None
-            if fields[0] == "Inst" and len(fields) >= 3:
-                version = fields[2].strip("()")
-            if ":" in fields[1]:
-                architecture = fields[1].split(":", 1)[1]
+            if fields[0] == "Inst":
+                version_token = next(
+                    (field for field in fields[2:] if field.startswith("(")),
+                    None,
+                )
+                if version_token:
+                    version = version_token.lstrip("(").rstrip(")")
             changes.append(PackageChange(
                 name=name,
                 action="install" if fields[0] == "Inst" else "remove",
                 version=version,
-                architecture=architecture,
+                architecture=architecture if separator else None,
             ))
 
         summary_lines = [
             line.strip() for line in stdout.splitlines()
-            if line.strip().startswith(("The following", "0 upgraded", "Need to get", "After this"))
+            if line.strip().startswith((
+                "The following", "0 upgraded", "Need to get", "After this"
+            ))
         ]
         return TransactionPreview(
             operation=operation,
             requested=requested,
             changes=tuple(changes),
-            summary="\\n".join(summary_lines),
+            summary="\n".join(summary_lines),
         )

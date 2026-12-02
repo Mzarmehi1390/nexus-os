@@ -13,6 +13,34 @@ permissions:
   contents: read
 
 jobs:
+  validate-desktop-profiles:
+    runs-on: ubuntu-latest
+    container:
+      image: debian:trixie
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+
+      - name: Resolve candidate packages against Debian Trixie
+        run: |
+          apt-get update
+          apt-get install --no-install-recommends -y python3
+          if [ -f /etc/apt/sources.list.d/debian.sources ]; then
+            sed -i 's/Components: main$/Components: main contrib non-free non-free-firmware/' /etc/apt/sources.list.d/debian.sources
+          fi
+          apt-get update
+
+          python3 scripts/prepare_desktop_profile.py \
+            --profile labwc \
+            --output /tmp/nexus-labwc-profile
+          test -s /tmp/nexus-labwc-profile/config/package-lists/nexus-labwc.list.chroot
+          test "$(find /tmp/nexus-labwc-profile/config/package-lists -maxdepth 1 -name '*.list.chroot' | wc -l)" -eq 1
+
+          mapfile -t packages < <(grep -Ev '^[[:space:]]*(#.*)?$' /tmp/nexus-labwc-profile/config/package-lists/nexus-labwc.list.chroot)
+          apt-get --simulate install --no-install-recommends "${packages[@]}"
+
   validate-and-build:
     runs-on: ubuntu-latest
     container:

@@ -485,3 +485,57 @@ Nexus OS must provide a safe, predictable, Debian-native update experience. The 
 - Define update channels only where they map to real, maintained Debian suites or explicit release artifacts. Do not invent a Nexus update channel that has no corresponding signed and maintained source.
 - Nexus Store and Nexus Update Manager must share one package-operation service, one source-trust display, and one transaction lock. Neither UI may implement package installation independently.
 - Publish supported update policy, Debian release basis, support lifetime, end-of-life dates, upgrade paths, and recovery instructions for each Nexus release.
+
+
+## 32. Nexus OS release publishing and in-place version upgrades
+
+This section defines how an installed Nexus OS device discovers and installs a newer Nexus OS product release. It is distinct from routine Debian package updates in Section 31.
+
+### Release publishing source
+
+- Use GitHub Releases attached to the Nexus OS source repository as the initial publishing and distribution mechanism for versioned Nexus OS release metadata and artifacts, provided the release assets are publicly and reliably accessible to installed systems.
+- A GitHub Release is a distribution endpoint for Nexus OS release artifacts; it is **not** an APT repository and must not be used as a substitute for Debian package indexes or dependency resolution.
+- Each published release should have a stable semantic version/tag, release notes, supported architecture(s), support status, and a machine-readable `release-manifest.json`.
+- Release assets should include, as applicable: fresh-install ISO images; cryptographic checksums; detached signatures for checksums and/or manifest; Nexus-specific upgrade payloads; migration scripts/data; and human-readable release notes. Do not upload Debian archive packages wholesale as a replacement for Debian repositories.
+- The manifest should describe the Nexus version, source tag/commit, build provenance, target architectures, supported source-version upgrade paths, Debian base release/suite compatibility, minimum disk-space requirements, required reboot behavior, asset names/URLs, cryptographic hashes, signatures/key identifiers, and known blockers. It must not contain secrets.
+- Sign release metadata and artifacts using a dedicated release-signing key whose private material is never embedded in the OS image, repository, CI logs, or client. Define offline protection, rotation, revocation, and compromise response. HTTPS transport alone is not sufficient authenticity verification.
+- Release tags and assets must be treated as immutable after publication. If an artifact must be replaced, publish a corrected, clearly identified release or revision with new hashes and signatures; retain an auditable record.
+- CI must build release candidates from a known source commit, generate checksums and provenance, run release gates, and publish only through a protected, approval-controlled release workflow. A successful image build alone does not authorize a production release.
+
+### Important repository visibility constraint
+
+- The current project repository is private. Ordinary end-user installations cannot anonymously retrieve private GitHub Release assets.
+- Never embed a personal access token, repository secret, or other maintainer credential in Nexus OS to work around private-repository access.
+- Before enabling end-user automatic update discovery, choose and document a publicly accessible release endpoint. Options include making the repository public when explicitly approved, or keeping source private while publishing signed release artifacts and metadata through a separate public distribution location.
+- Until that decision is made and tested, GitHub Releases are the intended publishing design, not an available public update service. Repository visibility must not be changed without explicit owner approval.
+
+### Installed-system update discovery
+
+- Nexus Update Manager should periodically check a configured, authenticated-by-signature release metadata endpoint and compare the installed Nexus product version with supported newer releases. The check interval, metered-network behavior, and notification behavior must be user-configurable.
+- Prefer a small signed manifest/index for discovery; do not download a full ISO merely to determine whether an update exists.
+- Validate manifest signature, signing-key status, schema/version, architecture, product identity, hashes, and compatibility before presenting an update as installable. Reject malformed, unsigned, revoked, replayed, or incompatible metadata.
+- Show release notes, version transition, download size, required free space, Debian base/suite implications, unsupported packages or drivers, known issues, backup requirements, expected downtime, and reboot requirements before approval.
+- Never silently switch Debian suites, replace third-party sources, remove user-installed packages, or perform a major Debian base upgrade as a side effect of a Nexus product update.
+
+### In-place Nexus OS version upgrade
+
+- Provide a dedicated Nexus OS Upgrade Manager workflow, separate from routine APT package updates, while sharing the package-operation service and transaction lock defined in Section 31.
+- Prefer an in-place upgrade that preserves user accounts, home directories, personal files, supported settings, application data, and developer projects. Define explicit migration rules for each changed configuration/schema; do not overwrite user-owned data blindly.
+- Use signed, versioned Nexus-specific upgrade payloads for Nexus-owned components. Obtain Debian packages and their dependencies from the configured, authenticated Debian repositories through APT/dpkg; GitHub Release assets must not become an unofficial shadow Debian archive.
+- Declare and test supported upgrade paths (for example, direct and intermediate-version paths). If a source version is unsupported, require a documented intermediate upgrade or a fresh installation rather than attempting an unsafe jump.
+- Separate Nexus product-version upgrades from Debian major-release upgrades. A transition to a new Debian base release requires its own explicit compatibility assessment, migration plan, supported upgrade path, and recovery testing based on Debian's upgrade procedures.
+- Before applying an upgrade, verify power and storage conditions, resolve package-manager conflicts, check compatibility and blockers, download and verify all required assets, and create/verify the selected backup or snapshot protection.
+- Apply upgrades in controlled phases with recorded progress and durable logs. Handle interrupted downloads, failed migrations, package conflicts, low disk space, power loss, and failed boots. Never claim transactional atomicity unless the chosen deployment/snapshot mechanism actually provides it and tests prove it.
+- Evaluate snapshot-based or A/B system deployment for reliable rollback. If the current layout cannot safely roll back, disclose the limitation and provide a tested rescue/recovery route before allowing a high-risk upgrade.
+- After reboot, run health checks for boot, system services, storage, networking, graphics/session startup, and package consistency. Finalize the upgrade only after health checks pass; otherwise preserve diagnostics and offer the tested recovery path.
+- Keep upgrade history with source/target versions, release manifest identity, artifact hashes, timestamps, migration results, health-check outcomes, and recovery actions, without recording secrets or private user content.
+- Provide a supported recovery method if the new version fails to boot, including a known-good boot entry or rescue environment where supported. Protect user data independently of system rollback.
+
+### Release engineering and acceptance criteria
+
+- Publish a fresh-install ISO and an in-place upgrade path as separate deliverables; one does not substitute for the other.
+- Test every declared supported source-to-target upgrade path from clean and realistically modified installations, including user accounts, home-directory data, installed Debian packages, third-party sources, developer toolchains, encryption, and supported filesystems.
+- Test signature failure, tampered manifest/assets, revoked keys, unavailable endpoint, interrupted download, low disk, package conflict, migration failure, power interruption, failed reboot, rollback, and recovery.
+- Test both same-Debian-base Nexus upgrades and any declared Debian major-base transition separately.
+- Tie every release artifact, manifest, checksum, signature, SBOM, provenance record, test result, and release note to the exact source commit and build inputs.
+- Until these tests pass on the declared VM and hardware matrix, mark in-place upgrades as planned or experimental and clearly retain the fresh-install/recovery option.

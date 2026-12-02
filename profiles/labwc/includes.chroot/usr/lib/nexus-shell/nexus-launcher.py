@@ -39,7 +39,6 @@ class NexusLauncher(Gtk.Application):
         self.window.set_title("Nexus Launcher")
         self.window.set_default_size(820, 570)
         self.window.set_position(Gtk.WindowPosition.CENTER)
-        self.window.set_wmclass("nexus-launcher", "Nexus")
         self.window.connect("key-press-event", self._on_key_press)
 
         outer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14)

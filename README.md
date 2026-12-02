@@ -62,7 +62,7 @@ After a candidate desktop has settled at idle, run this read-only resource snaps
 python3 scripts/desktop-benchmark.py --seconds 10 > desktop-benchmark.json
 ```
 
-Compare candidates using the same VM hardware, display resolution, graphics mode, applications, and idle workload. The report includes available RAM, system-wide CPU activity during the sampling interval, and the largest processes by proportional set size (PSS), alongside RSS. PSS apportions shared pages across processes; RSS counts those pages in each process. PSS is read from `/proc/<pid>/smaps_rollup` where permitted, with RSS-only fallback. It does not measure login time or input latency; those require separate timed and interactive tests.
+Compare candidates using the same VM hardware, display resolution, graphics mode, applications, and idle workload. The repeatable protocol, sampling rules, and non-resource validation gates are defined in [ADR 0004](docs/adr/0004-desktop-benchmark-methodology.md). The report includes available RAM, system-wide CPU activity during the sampling interval, and the largest processes by proportional set size (PSS), alongside RSS. PSS apportions shared pages across processes; RSS counts those pages in each process. PSS is read from `/proc/<pid>/smaps_rollup` where permitted, with RSS-only fallback. It does not measure login time or input latency; those require separate timed and interactive tests.
 
 ## Debian package preview boundary
 

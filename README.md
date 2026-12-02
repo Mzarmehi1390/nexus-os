@@ -64,6 +64,15 @@ python3 scripts/desktop-benchmark.py --seconds 10 > desktop-benchmark.json
 
 Compare candidates using the same VM hardware, display resolution, graphics mode, applications, and idle workload. The report includes available RAM, system-wide CPU activity during the sampling interval, and the largest resident processes. It does not measure login time or input latency; those require separate timed and interactive tests. RSS can double-count shared pages, so it must not be treated as exact total memory use.
 
+## Launcher core
+
+The launcher is split into a toolkit-independent service and controller:
+- Search and category filters can be combined.
+- Favorites are persisted per user with restrictive file permissions.
+- Keyboard navigation supports Up/Down, Home, End, and Enter.
+- Enter returns a trusted desktop ID only; the UI must pass it to the action broker. The controller never executes a process.
+- The GUI toolkit remains undecided pending memory, startup, accessibility, and interaction measurements.
+
 ## VM boot smoke test
 
 Install QEMU and its graphical frontend (`qemu-system-x86 qemu-system-gui xorriso`), then boot an ISO interactively:

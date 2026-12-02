@@ -1,0 +1,91 @@
+import tempfile
+import unittest
+
+from nexus.desktop.launcher import LauncherService
+from nexus.desktop.launcher_controller import LauncherController
+
+
+class LauncherControllerTests(unittest.TestCase):
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temporary.cleanup)
+        self.apps = {
+            "org.nexus.CodeEditor": ("/usr/bin/true",),
+            "org.nexus.Terminal": ("/usr/bin/true",),
+            "org.nexus.FileManager": ("/usr/bin/true",),
+        }
+        self.service = LauncherService(
+            self.apps,
+            self.temporary.name,
+            categories={
+                "org.nexus.CodeEditor": "Development",
+                "org.nexus.Terminal": "System",
+                "org.nexus.FileManager": "System",
+            },
+        )
+        self.controller = LauncherController(self.service)
+
+    def test_initial_state_and_category_list(self):
+        self.assertEqual(self.controller.state.visible_count, 3)
+        self.assertEqual(self.controller.categories, ("All", "Development", "System"))
+        self.assertEqual(self.controller.selected_entry.desktop_id, "org.nexus.CodeEditor")
+
+    def test_keyboard_navigation_is_bounded(self):
+        self.controller.handle_key("ArrowUp")
+        self.assertEqual(self.controller.selected_entry.desktop_id, "org.nexus.CodeEditor")
+        self.controller.handle_key("End")
+        self.assertEqual(self.controller.selected_entry.desktop_id, "org.nexus.Terminal")
+        self.controller.handle_key("ArrowDown")
+        self.assertEqual(self.controller.selected_entry.desktop_id, "org.nexus.Terminal")
+        self.controller.handle_key("Home")
+        self.assertEqual(self.controller.selected_entry.desktop_id, "org.nexus.CodeEditor")
+
+    def test_enter_returns_id_without_executing(self):
+        self.assertEqual(self.controller.handle_key("Enter"), "org.nexus.CodeEditor")
+
+    def test_search_and_category_filters_compose(self):
+        self.controller.set_category("System")
+        self.assertEqual(
+            [entry.desktop_id for entry in self.controller.entries],
+            ["org.nexus.FileManager", "org.nexus.Terminal"],
+        )
+        self.controller.set_query("terminal")
+        self.assertEqual(
+            [entry.desktop_id for entry in self.controller.entries],
+            ["org.nexus.Terminal"],
+        )
+
+    def test_selection_is_preserved_when_possible(self):
+        self.controller.move_selection(1)
+        selected_id = self.controller.selected_entry.desktop_id
+        self.controller.set_query("org.nexus")
+        self.assertEqual(self.controller.selected_entry.desktop_id, selected_id)
+
+    def test_favorite_toggle_and_filter(self):
+        self.controller.handle_key("End")
+        self.controller.toggle_selected_favorite()
+        self.assertTrue(self.service.list_applications(favorites_only=True)[0].favorite)
+        self.controller.set_favorites_only(True)
+        self.assertEqual(len(self.controller.entries), 1)
+        self.assertTrue(self.controller.entries[0].favorite)
+
+    def test_empty_results_are_safe(self):
+        self.controller.set_query("no-such-application")
+        self.assertIsNone(self.controller.selected_entry)
+        self.assertIsNone(self.controller.handle_key("Enter"))
+        self.assertIsNone(self.controller.handle_key("ArrowDown"))
+        self.assertIsNone(self.controller.select_last())
+
+    def test_invalid_inputs_are_rejected(self):
+        with self.assertRaises(ValueError):
+            self.controller.set_query(None)
+        with self.assertRaises(ValueError):
+            self.controller.set_category("Unknown")
+        with self.assertRaises(ValueError):
+            self.controller.set_favorites_only(1)
+        with self.assertRaises(ValueError):
+            self.controller.move_selection(True)
+
+
+if __name__ == "__main__":
+    unittest.main()

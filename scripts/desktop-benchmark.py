@@ -8,9 +8,12 @@ import time
 from pathlib import Path
 
 
-def read_memory() -> dict[str, int]:
+PROC_ROOT = Path("/proc")
+
+
+def read_memory(proc_root: Path = PROC_ROOT) -> dict[str, int]:
     values: dict[str, int] = {}
-    for line in Path("/proc/meminfo").read_text(encoding="ascii").splitlines():
+    for line in (proc_root / "meminfo").read_text(encoding="ascii").splitlines():
         key, _, remainder = line.partition(":")
         fields = remainder.split()
         if fields and fields[0].isdigit():
@@ -18,32 +21,52 @@ def read_memory() -> dict[str, int]:
     return values
 
 
-def read_cpu_ticks() -> tuple[int, int]:
-    fields = Path("/proc/stat").read_text(encoding="ascii").splitlines()[0].split()
+def read_cpu_ticks(proc_root: Path = PROC_ROOT) -> tuple[int, int]:
+    fields = (proc_root / "stat").read_text(encoding="ascii").splitlines()[0].split()
     ticks = [int(value) for value in fields[1:]]
     idle = ticks[3] + (ticks[4] if len(ticks) > 4 else 0)
     return sum(ticks), idle
 
 
-def read_processes() -> list[dict[str, int | str]]:
+def _read_kib_metric(path: Path, metric: str) -> int | None:
+    try:
+        for line in path.read_text(encoding="ascii").splitlines():
+            key, _, remainder = line.partition(":")
+            fields = remainder.split()
+            if key == metric and fields and fields[0].isdigit():
+                return int(fields[0])
+    except (FileNotFoundError, ProcessLookupError, PermissionError, ValueError):
+        return None
+    return None
+
+
+def read_processes(proc_root: Path = PROC_ROOT) -> list[dict[str, int | str]]:
     processes: list[dict[str, int | str]] = []
-    for proc in Path("/proc").iterdir():
+    for proc in proc_root.iterdir():
         if not proc.name.isdigit():
             continue
         try:
             stat = (proc / "stat").read_text(encoding="utf-8")
-            # comm is parenthesized and may itself contain spaces.
+            # comm is parenthesized and may itself contain spaces or parentheses.
             comm = stat[stat.find("(") + 1 : stat.rfind(")")]
-            rss_kib = 0
-            for line in (proc / "status").read_text(encoding="ascii").splitlines():
-                if line.startswith("VmRSS:"):
-                    rss_kib = int(line.split()[1])
-                    break
-            if rss_kib:
-                processes.append({"pid": int(proc.name), "name": comm, "rss_kib": rss_kib})
+            rss_kib = _read_kib_metric(proc / "status", "VmRSS") or 0
+            pss_kib = _read_kib_metric(proc / "smaps_rollup", "Pss")
+            if rss_kib or pss_kib:
+                item: dict[str, int | str] = {
+                    "pid": int(proc.name),
+                    "name": comm,
+                    "rss_kib": rss_kib,
+                }
+                if pss_kib is not None:
+                    item["pss_kib"] = pss_kib
+                processes.append(item)
         except (FileNotFoundError, ProcessLookupError, PermissionError, ValueError, IndexError):
             continue
-    return sorted(processes, key=lambda item: int(item["rss_kib"]), reverse=True)
+    return sorted(
+        processes,
+        key=lambda item: int(item.get("pss_kib", item["rss_kib"])),
+        reverse=True,
+    )
 
 
 def main() -> int:
@@ -75,11 +98,12 @@ def main() -> int:
             "available": memory_after.get("MemAvailable"),
             "available_before": memory_before.get("MemAvailable"),
         },
-        "top_processes_by_rss": read_processes()[:20],
+        "top_processes_by_pss": read_processes()[:20],
         "notes": [
             "Read-only snapshot; run after the desktop has settled at idle.",
             "System-wide CPU includes kernel and background activity.",
-            "RSS values are per-process and shared pages can be counted more than once.",
+            "PSS apportions shared pages; RSS counts shared pages in every process.",
+            "PSS is omitted for processes whose smaps_rollup cannot be read.",
             "Compare candidates only under identical VM, display, and workload conditions.",
         ],
     }

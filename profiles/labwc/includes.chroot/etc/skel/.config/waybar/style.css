@@ -1,0 +1,21 @@
+* {
+  font-family: "DejaVu Sans", sans-serif;
+  font-size: 12px;
+  min-height: 0;
+}
+window#waybar {
+  background: rgba(17, 24, 39, 0.96);
+  color: #e5e7eb;
+}
+#workspaces button {
+  padding: 0 9px;
+  color: #cbd5e1;
+  border-radius: 6px;
+}
+#workspaces button.focused {
+  background: #334155;
+  color: #ffffff;
+}
+#clock, #network, #pulseaudio, #cpu, #memory, #tray {
+  padding: 0 9px;
+}

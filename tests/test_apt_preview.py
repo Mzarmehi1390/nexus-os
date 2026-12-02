@@ -69,6 +69,8 @@ class AptPreviewTests(unittest.TestCase):
         with self.assertRaises(PackageManagerError):
             service.preview("upgrade", ["curl"])
         with self.assertRaises(PackageManagerError):
+            service.preview(["install"], ["curl"])
+        with self.assertRaises(PackageManagerError):
             service.preview("install", ["curl", "curl"])
         self.assertEqual(self.calls, [])
 

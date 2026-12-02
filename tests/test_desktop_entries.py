@@ -43,15 +43,19 @@ class DesktopEntryMetadataTests(unittest.TestCase):
     def test_localized_name_prefers_full_locale_then_language_fallback(self):
         self.write_entry(
             "org.example.Editor",
-            "[Desktop Entry]\\nType=Application\\nName=Code Editor\\n"
-            "Name[fa]=ویرایشگر\\nName[fa_IR]=ویرایشگر کد\\n"
+            "[Desktop Entry]\nType=Application\nName=Code Editor\n"
+            "Name[fa]=ویرایشگر\nName[fa_IR]=ویرایشگر کد\n"
         )
         metadata = load_desktop_metadata(
             self.apps, [self.directory], trusted_uid=os.getuid(), locale_name="fa_IR.UTF-8"
         )
         self.assertEqual(metadata["org.example.Editor"].name, "ویرایشگر کد")
         metadata = load_desktop_metadata(
-            self.apps, [self.directory], trusted_uid=os.getuid(), locale_name="fa-CA"
+            self.apps, [self.directory], trusted_uid=os.getuid(), locale_name="fa-IR"
+        )
+        self.assertEqual(metadata["org.example.Editor"].name, "ویرایشگر کد")
+        metadata = load_desktop_metadata(
+            self.apps, [self.directory], trusted_uid=os.getuid(), locale_name="en_US.UTF-8"
         )
         self.assertEqual(metadata["org.example.Editor"].name, "Code Editor")
 

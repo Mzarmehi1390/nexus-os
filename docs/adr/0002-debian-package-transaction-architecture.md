@@ -70,8 +70,12 @@ not be mistaken for an install/remove implementation.
 - Implemented: strict versioned JSON preview-request protocol with duplicate-key
   rejection, a 16 KiB limit, UUID correlation IDs, exact-field validation, and
   package allowlisting. The protocol is transport-neutral and preview-only.
-- Not implemented: privileged executor, polkit integration, D-Bus transport,
-  graphical Store, graphical Update Manager, rollback, or real upgrade flow.
+- Implemented: transport-neutral `PackageService` core that validates requests,
+  calls only the read-only preview service, and returns bounded structured JSON
+  responses. It has no package-mutation API and performs no peer authentication.
+- Not implemented: D-Bus adapter, peer-credential checks, polkit integration,
+  privileged executor, graphical Store, graphical Update Manager, rollback,
+  or real upgrade flow.
 
 ## Consequences
 

@@ -77,7 +77,7 @@ class AptPreviewService:
         return tuple(normalized)
 
     def preview(self, operation: str, packages: Sequence[str]) -> TransactionPreview:
-        if operation not in {"install", "remove"}:
+        if not isinstance(operation, str) or operation not in {"install", "remove"}:
             raise PackageManagerError("only install and remove previews are supported")
         requested = self._validate_packages(packages)
         command = [

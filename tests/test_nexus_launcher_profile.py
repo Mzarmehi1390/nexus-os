@@ -21,6 +21,9 @@ class NexusLauncherProfileTests(unittest.TestCase):
         self.assertIn("def _make_icon", source)
         self.assertIn('getattr(row, "desktop_id", None)', source)
         self.assertIn("self.listbox.unselect_all()", source)
+        self.assertIn("def _launch_row(self, _listbox, row)", source)
+        self.assertIn("getattr(row, \"desktop_id\", None) if row is not None else None", source)
+        self.assertIn("entry.desktop_id == desktop_id for entry in self.controller.entries", source)
 
     def test_profile_catalog_is_small_fixed_argv_data(self):
         path = PROFILE / "usr/share/nexus/applications.json"

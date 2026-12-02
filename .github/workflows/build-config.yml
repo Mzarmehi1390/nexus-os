@@ -83,8 +83,8 @@ jobs:
         run: |
           apt-get update
           apt-get install --no-install-recommends -y live-build debootstrap xorriso squashfs-tools grub-pc-bin grub-efi-amd64-bin mtools dosfstools syslinux-utils sudo python3
-          python3 scripts/prepare_desktop_profile.py \\
-            --profile labwc \\
+          python3 scripts/prepare_desktop_profile.py \
+            --profile labwc \
             --output /tmp/nexus-labwc-build
           chown -R "$(id -u):$(id -g)" /tmp/nexus-labwc-build
           useradd --create-home --uid 1003 nexuslabwc

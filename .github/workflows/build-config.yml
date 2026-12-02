@@ -77,6 +77,9 @@ jobs:
           command = (root / "usr/lib/nexus-shell/nexus-shell.py").read_text()
           assert "nexus-launcher.py" in command
           assert "wofi" not in command
+          menu = (root / "etc/skel/.config/labwc/menu.xml").read_text()
+          assert "nexus-shell.py launcher" in menu
+          assert "wofi" not in menu
           modules = root / "usr/lib/python3/dist-packages/nexus"
           for module in modules.rglob("*.py"):
               ast.parse(module.read_text(), filename=str(module))

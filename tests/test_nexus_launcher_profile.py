@@ -18,6 +18,8 @@ class NexusLauncherProfileTests(unittest.TestCase):
         self.assertIn("No applications found", source)
         self.assertIn("Gdk.KEY_f", source)
         self.assertIn("Gdk.KEY_d", source)
+        self.assertIn("Gdk.KEY_Home", source)
+        self.assertIn("Gdk.KEY_End", source)
         self.assertIn("def _make_icon", source)
         self.assertIn('getattr(row, "desktop_id", None)', source)
         self.assertIn("self.listbox.unselect_all()", source)

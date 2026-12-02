@@ -16,6 +16,19 @@ from nexus.intelligence.action_broker import ActionError, create_default_broker
 from nexus.intelligence.application_catalog import load_trusted_catalog
 
 
+ _RTL_LANGUAGES = frozenset({"ar", "fa", "he", "ur", "ps", "sd", "ug", "yi"})
+
+
+def _desktop_text_direction(locale_name: str | None = None):
+    """Choose GTK text direction from the active desktop locale."""
+    if not locale_name:
+        locale_name = (os.environ.get("LC_ALL") or os.environ.get("LC_MESSAGES")
+                       or os.environ.get("LANG") or "")
+    language = locale_name.split(".", 1)[0].split("@", 1)[0]
+    language = language.replace("-", "_").split("_", 1)[0].lower()
+    return Gtk.TextDirection.RTL if language in _RTL_LANGUAGES else Gtk.TextDirection.LTR
+
+
 class NexusLauncher(Gtk.Application):
     def __init__(self) -> None:
         super().__init__(application_id="org.nexus.Launcher",
@@ -40,6 +53,7 @@ class NexusLauncher(Gtk.Application):
         self.window.set_title("Nexus Launcher")
         self.window.set_default_size(820, 570)
         self.window.set_position(Gtk.WindowPosition.CENTER)
+        self.window.set_direction(_desktop_text_direction())
         self.window.connect("key-press-event", self._on_key_press)
 
         outer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14)

@@ -51,11 +51,12 @@
   },
   "battery": {
     "format": " BAT {capacity}% ",
-    "format充": "",
     "tooltip": true,
     "states": {
       "warning": 30,
       "critical": 15
-    }
+    },
+    "format-charging": " CHG {capacity}% ",
+    "format-plugged": " AC "
   }
 }

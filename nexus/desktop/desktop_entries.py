@@ -82,14 +82,15 @@ def _read_desktop_file(path: Path, trusted_uid: int) -> bytes:
 def _locale_candidates(locale_name: str | None) -> tuple[str, ...]:
     """Return desktop-file locale keys from most to least specific.
 
-    Charset suffixes are not part of desktop-file keys. POSIX modifiers are
-    retained and progressively fall back to less-specific locale forms.
+    POSIX modifiers follow the optional charset suffix, so parse the modifier
+    before removing the encoding (for example sr_RS.UTF-8@latin).
     """
     if not locale_name:
         locale_name = (os.environ.get("LC_ALL") or os.environ.get("LC_MESSAGES")
                        or os.environ.get("LANG") or "")
-    value = locale_name.split(".", 1)[0].replace("-", "_")
+    value = locale_name.replace("-", "_")
     base, separator, modifier = value.partition("@")
+    base = base.split(".", 1)[0]
     parts = [part for part in base.split("_") if part]
     candidates = []
     for index in range(len(parts), 0, -1):
@@ -98,6 +99,7 @@ def _locale_candidates(locale_name: str | None) -> tuple[str, ...]:
             candidates.append(f"{prefix}@{modifier}")
         candidates.append(prefix)
     return tuple(dict.fromkeys(candidates))
+
 def _localized_value(section, key: str, locales: Sequence[str]) -> str:
     for locale_name in locales:
         value = section.get(f"{key}[{locale_name}]", "").strip()

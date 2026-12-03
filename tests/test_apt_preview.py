@@ -93,13 +93,13 @@ class AptPreviewTests(unittest.TestCase):
     def test_validates_debian_version_tokens_before_exposing_them(self):
         def version_runner(version):
             def run(command, **kwargs):
-                return subprocess.CompletedProcess(command, 0, f"Inst curl ({version})\\n", "")
+                return subprocess.CompletedProcess(command, 0, f"Inst curl ({version})\n", "")
             return run
 
         preview = AptPreviewService(runner=version_runner("2:8.5.0-1")).preview("install", ["curl"])
         self.assertEqual(preview.changes[0].version, "2:8.5.0-1")
 
-        for version in ("1.0\\u202e", "1.0\\x7f", "1.0/evil", "not-a-version"):
+        for version in ("1.0\u202e", "1.0\x7f", "1.0/evil", "not-a-version"):
             with self.subTest(version=version), self.assertRaisesRegex(
                 PackageManagerError, "invalid package version"
             ):

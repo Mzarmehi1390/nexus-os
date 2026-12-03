@@ -106,7 +106,7 @@ class AptPreviewTests(unittest.TestCase):
                 AptPreviewService(runner=version_runner(version)).preview("install", ["curl"])
 
         def missing_version_runner(command, **kwargs):
-            return subprocess.CompletedProcess(command, 0, "Inst curl\\n", "")
+            return subprocess.CompletedProcess(command, 0, "Inst curl\n", "")
         with self.assertRaisesRegex(PackageManagerError, "missing package version"):
             AptPreviewService(runner=missing_version_runner).preview("install", ["curl"])
 

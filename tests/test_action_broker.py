@@ -285,6 +285,32 @@ class ActionBrokerTests(unittest.TestCase):
             self.assertRegex(str(caught.exception.__cause__), "could not be started")
             popen.assert_not_called()
 
+    def test_launcher_fails_closed_when_executable_is_replaced_by_non_executable_file(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as temporary:
+            executable = os.path.join(temporary, "trusted-app")
+            marker = os.path.join(temporary, "unexpected-run")
+            with open(executable, "w", encoding="utf-8") as stream:
+                stream.write("#!/bin/sh\nprintf unexpected > %r\n" % marker)
+            os.chmod(executable, 0o755)
+            broker = create_default_broker(
+                applications={"org.nexus.test": [executable]}
+            )
+            os.unlink(executable)
+            with open(executable, "w", encoding="utf-8") as stream:
+                stream.write("this replacement must not execute")
+            os.chmod(executable, 0o644)
+
+            with self.assertRaisesRegex(ActionError, "handler failed") as caught:
+                broker.dispatch(
+                    self.payload("app.launch", {"desktop_id": "org.nexus.test"})
+                )
+
+            self.assertIsInstance(caught.exception.__cause__, ActionError)
+            self.assertRegex(str(caught.exception.__cause__), "could not be started")
+            self.assertFalse(os.path.exists(marker))
+
     def test_launcher_rejects_unknown_application(self):
         broker = create_default_broker(applications={"org.nexus.test": ["/bin/echo"]})
         with self.assertRaises(ActionError):

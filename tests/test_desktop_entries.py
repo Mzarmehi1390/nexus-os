@@ -109,8 +109,8 @@ class DesktopEntryMetadataTests(unittest.TestCase):
     def test_modifier_locale_fallback_precedes_unmodified_region(self):
         self.write_entry(
             "org.example.Editor",
-            "[Desktop Entry]\\nType=Application\\nName=Default Editor\\n"
-            "Name[sr_RS]=Serbian regional editor\\nName[sr@latin]=Urednik\\n",
+            "[Desktop Entry]\nType=Application\nName=Default Editor\n"
+            "Name[sr_RS]=Serbian regional editor\nName[sr@latin]=Urednik\n",
         )
         metadata = load_desktop_metadata(
             self.apps, [self.directory], trusted_uid=os.getuid(),

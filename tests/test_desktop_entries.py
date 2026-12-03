@@ -331,5 +331,23 @@ class DesktopEntryMetadataTests(unittest.TestCase):
         self.assertEqual(metadata["org.example.Editor"].name, "Local Editor")
         self.assertEqual(metadata["org.example.Editor"].icon, "local-editor")
 
+    def test_launcher_search_uses_localized_desktop_name(self):
+        self.write_entry(
+            "org.example.Editor",
+            "[Desktop Entry]\\nType=Application\\nName=Code Editor\\n"
+            "Name[fa]=ویرایشگر کد\\nCategories=Development;\\n",
+        )
+        metadata = load_desktop_metadata(
+            self.apps, [self.directory], trusted_uid=os.getuid(), locale_name="fa_IR"
+        )
+        launcher = LauncherService(
+            self.apps, Path(self.temporary.name) / "config", metadata=metadata
+        )
+        localized_results = launcher.list_applications("ویرایشگر")
+        self.assertEqual(
+            [entry.desktop_id for entry in localized_results], ["org.example.Editor"]
+        )
+        self.assertEqual(localized_results[0].name, "ویرایشگر کد")
+        self.assertEqual(launcher.list_applications("Code Editor"), [])
 if __name__ == "__main__":
     unittest.main()

@@ -127,6 +127,13 @@ class LauncherServiceTests(unittest.TestCase):
             self.launcher.list_applications()
         with self.assertRaises(PreferenceError):
             self.launcher.set_favorite("org.nexus.Terminal", True)
+    def test_duplicate_favorites_rejected(self):
+        self.launcher.directory.mkdir()
+        self.launcher.favorites_path.write_text(
+            '["org.nexus.Terminal", "org.nexus.Terminal"]', encoding="utf-8"
+        )
+        with self.assertRaises(PreferenceError):
+            self.launcher.list_applications()
     def test_world_readable_favorites_rejected(self):
         self.launcher.directory.mkdir()
         self.launcher.favorites_path.write_text("[]", encoding="utf-8")

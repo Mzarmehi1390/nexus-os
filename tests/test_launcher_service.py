@@ -29,6 +29,12 @@ class LauncherServiceTests(unittest.TestCase):
         self.assertEqual(editor.category, "Development")
         self.assertFalse(editor.favorite)
 
+    def test_favorites_filter_requires_boolean(self):
+        for value in (1, 0, None, "true"):
+            with self.subTest(value=value):
+                with self.assertRaises(ValueError):
+                    self.launcher.list_applications(favorites_only=value)
+
     def test_search_matches_display_name_and_id(self):
         self.assertEqual(
             [item.desktop_id for item in self.launcher.list_applications("terminal")],

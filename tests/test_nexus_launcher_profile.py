@@ -17,6 +17,7 @@ class NexusLauncherProfileTests(unittest.TestCase):
         ast.parse(source, filename=str(path))
         self.assertIn("No applications found", source)
         self.assertIn("Gdk.KEY_f", source)
+        self.assertIn("Gdk.KEY_l", source)
         self.assertIn("Gdk.KEY_d", source)
         self.assertIn("Gdk.KEY_Home", source)
         self.assertIn("Gdk.KEY_End", source)

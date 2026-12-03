@@ -89,6 +89,15 @@ class PackageProtocolTests(unittest.TestCase):
         with self.assertRaises(PackageProtocolError):
             PackagePreviewRequest.from_json("[" * 600 + "]" * 600)
 
+    def test_rejects_integer_tokens_exceeding_runtime_limits(self):
+        raw = (
+            '{"schema_version":' + "9" * 5000
+            + ',"request_id":"' + REQUEST_ID
+            + '","action":"preview","operation":"install","packages":["curl"]}'
+        )
+        with self.assertRaises(PackageProtocolError):
+            PackagePreviewRequest.from_json(raw)
+
     def test_direct_construction_is_validated(self):
         with self.assertRaises(PackageProtocolError):
             PackagePreviewRequest(REQUEST_ID, "upgrade", ("curl",))

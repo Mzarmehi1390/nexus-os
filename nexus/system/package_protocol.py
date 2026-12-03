@@ -88,7 +88,7 @@ class PackagePreviewRequest:
             payload = json.loads(message, object_pairs_hook=_unique_object)
         except PackageProtocolError:
             raise
-        except (json.JSONDecodeError, UnicodeEncodeError, RecursionError) as exc:
+        except (ValueError, RecursionError) as exc:
             raise PackageProtocolError("request is not valid bounded JSON") from exc
         if not isinstance(payload, dict):
             raise PackageProtocolError("request must be a JSON object")

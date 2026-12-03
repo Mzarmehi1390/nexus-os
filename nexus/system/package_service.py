@@ -64,7 +64,7 @@ class PackageService:
                 candidate = raw.get("request_id") if isinstance(raw, dict) else None
                 if isinstance(candidate, str):
                     request_id = candidate
-            except (json.JSONDecodeError, UnicodeEncodeError, RecursionError):
+            except (ValueError, RecursionError):
                 pass
 
             request = PackagePreviewRequest.from_json(decoded)

@@ -120,6 +120,13 @@ class LauncherServiceTests(unittest.TestCase):
         with self.assertRaises(PreferenceError):
             self.launcher.list_applications()
 
+    def test_group_accessible_config_directory_rejected(self):
+        self.launcher.directory.mkdir()
+        self.launcher.directory.chmod(0o755)
+        with self.assertRaises(PreferenceError):
+            self.launcher.list_applications()
+        with self.assertRaises(PreferenceError):
+            self.launcher.set_favorite("org.nexus.Terminal", True)
     def test_world_readable_favorites_rejected(self):
         self.launcher.directory.mkdir()
         self.launcher.favorites_path.write_text("[]", encoding="utf-8")

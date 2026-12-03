@@ -269,7 +269,7 @@ class ActionBrokerTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             executable = os.path.join(temporary, "trusted-app")
             with open(executable, "w", encoding="utf-8") as stream:
-                stream.write("#!/bin/sh\\nexit 0\\n")
+                stream.write("#!/bin/sh\nexit 0\n")
             os.chmod(executable, 0o755)
             broker = create_default_broker(
                 applications={"org.nexus.test": [executable]}

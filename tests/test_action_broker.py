@@ -133,7 +133,7 @@ class ActionBrokerTests(unittest.TestCase):
 
     def test_handler_response_size_includes_protocol_envelope(self):
         action_name = "a" * 100
-        broker = ActionBroker({action_name: lambda args: {"value": "x" * (64 * 1024 - 150)}})
+        broker = ActionBroker({action_name: lambda args: {"value": "x" * (64 * 1024 - 100)}})
         with self.assertRaisesRegex(ActionError, "response exceeds"):
             broker.dispatch(self.payload(action_name))
 

@@ -135,10 +135,10 @@ class AptPreviewService:
                 raise PackageManagerError("APT returned an invalid package architecture")
             version = None
             if fields[0] == "Inst":
-                version_token = next(
-                    (field for field in fields[2:] if field.startswith("(")),
-                    None,
-                )
+                version_index = 2
+                if len(fields) > 2 and fields[2].startswith("["):
+                    version_index = 3
+                version_token = fields[version_index] if len(fields) > version_index else None
                 if not version_token or not version_token.startswith("("):
                     raise PackageManagerError("APT returned a missing package version")
                 version = version_token[1:].removesuffix(")")

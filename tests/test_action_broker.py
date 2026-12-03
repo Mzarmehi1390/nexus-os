@@ -221,6 +221,12 @@ class ActionBrokerTests(unittest.TestCase):
         with self.assertRaises(ActionError):
             create_default_broker(applications={"org.nexus.test": ["echo"]})
 
+    def test_launcher_rejects_invalid_unicode_in_trusted_arguments(self):
+        with self.assertRaisesRegex(ActionError, "invalid Unicode"):
+            create_default_broker(
+                applications={"org.nexus.test": ["/bin/echo", chr(0xD800)]}
+            )
+
     def test_theme_adapter_receives_validated_theme(self):
         seen = []
         broker = create_default_broker(theme_setter=lambda theme: seen.append(theme) or {"theme": theme})

@@ -82,6 +82,15 @@ class TrustedApplicationCatalogTests(unittest.TestCase):
         with self.assertRaises(ActionError):
             load_trusted_catalog(self.path, trusted_uid=self.owner)
 
+    def test_rejects_invalid_unicode_in_trusted_arguments(self):
+        self.path.write_text(
+            r'{"version":1,"applications":{"org.example.bad":["/usr/bin/env","\ud800"]}}',
+            encoding="utf-8",
+        )
+        self.path.chmod(0o644)
+        with self.assertRaisesRegex(ActionError, "invalid Unicode"):
+            load_trusted_catalog(self.path, trusted_uid=self.owner)
+
     def test_rejects_unknown_document_fields(self):
         document = self.valid_document()
         document["command"] = "not allowed"

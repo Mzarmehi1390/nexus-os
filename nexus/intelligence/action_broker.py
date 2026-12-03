@@ -182,7 +182,11 @@ def make_application_launcher(catalog: Mapping[str, Sequence[str]]) -> Handler:
             for part in argv
         ):
             raise ActionError("Application command contains an invalid argument")
-        if sum(len(part.encode("utf-8")) for part in argv) > _MAX_ARGV_BYTES:
+        try:
+            argv_size = sum(len(part.encode("utf-8")) for part in argv)
+        except UnicodeEncodeError as exc:
+            raise ActionError("Application command contains invalid Unicode") from exc
+        if argv_size > _MAX_ARGV_BYTES:
             raise ActionError("Application command exceeds the supported argument size")
         if not os.path.isabs(argv[0]) or not os.access(argv[0], os.X_OK):
             raise ActionError("Application executable must be an executable absolute path")

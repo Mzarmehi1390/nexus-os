@@ -145,6 +145,25 @@ class LauncherControllerTests(unittest.TestCase):
             ["org.nexus.Terminal"],
         )
 
+    def test_refresh_updates_categories_when_catalog_changes(self):
+        self.service._applications["org.nexus.Settings"] = ("/usr/bin/true",)
+        self.service._categories["org.nexus.Settings"] = "System"
+
+        self.controller.refresh()
+
+        self.assertIn("System", self.controller.categories)
+        self.assertEqual(self.controller.set_category("System")[0].desktop_id, "org.nexus.FileManager")
+
+    def test_refresh_resets_removed_category_to_all(self):
+        self.controller.set_category("Development")
+        self.service._applications.pop("org.nexus.CodeEditor")
+        self.service._categories.pop("org.nexus.CodeEditor")
+
+        entries = self.controller.refresh()
+
+        self.assertEqual(self.controller.state.category, "All")
+        self.assertEqual(len(entries), 3)
+
     def test_selection_is_preserved_when_possible(self):
         self.controller.move_selection(1)
         selected_id = self.controller.selected_entry.desktop_id

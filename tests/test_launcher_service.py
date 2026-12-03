@@ -120,13 +120,15 @@ class LauncherServiceTests(unittest.TestCase):
         with self.assertRaises(PreferenceError):
             self.launcher.list_applications()
 
-    def test_group_accessible_config_directory_rejected(self):
+    def test_group_or_world_accessible_config_directory_rejected(self):
         self.launcher.directory.mkdir()
-        self.launcher.directory.chmod(0o755)
-        with self.assertRaises(PreferenceError):
-            self.launcher.list_applications()
-        with self.assertRaises(PreferenceError):
-            self.launcher.set_favorite("org.nexus.Terminal", True)
+        for mode in (0o750, 0o705):
+            with self.subTest(mode=oct(mode)):
+                self.launcher.directory.chmod(mode)
+                with self.assertRaises(PreferenceError):
+                    self.launcher.list_applications()
+                with self.assertRaises(PreferenceError):
+                    self.launcher.set_favorite("org.nexus.Terminal", True)
     def test_duplicate_favorites_rejected(self):
         self.launcher.directory.mkdir()
         self.launcher.favorites_path.write_text(

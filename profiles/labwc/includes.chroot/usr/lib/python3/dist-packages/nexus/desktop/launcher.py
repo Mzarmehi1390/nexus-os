@@ -207,6 +207,8 @@ class LauncherService:
         if not isinstance(favorite, bool):
             raise ValueError("Favorite state must be boolean")
         favorites = self._read_favorites()
+        if (desktop_id in favorites) == favorite:
+            return
         if favorite:
             favorites.add(desktop_id)
         else:

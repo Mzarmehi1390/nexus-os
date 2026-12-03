@@ -171,6 +171,17 @@ class LauncherServiceTests(unittest.TestCase):
         with self.assertRaises(PreferenceError):
             self.launcher.set_favorite("org.nexus.Terminal", True)
 
+    def test_symlinked_config_home_ancestor_is_rejected(self):
+        root = Path(self.temporary.name)
+        real_parent = root / "real-parent"
+        real_parent.mkdir()
+        linked_parent = root / "linked-parent"
+        linked_parent.symlink_to(real_parent, target_is_directory=True)
+        launcher = LauncherService(self.apps, linked_parent / "config")
+        with self.assertRaises(PreferenceError):
+            launcher.set_favorite("org.nexus.Terminal", True)
+        self.assertFalse((real_parent / "config").exists())
+
     def test_config_directory_swap_to_symlink_is_rejected(self):
         self.launcher.directory.mkdir(mode=0o700)
         moved = Path(self.temporary.name) / "moved-nexus"

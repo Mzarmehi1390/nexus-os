@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Mapping, Sequence
 
-from nexus.desktop.preferences import PreferenceError
+from nexus.desktop.preferences import PreferenceError, ThemePreferences
 from nexus.desktop.search import normalize_search_text
 
 _SAFE_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,127}")
@@ -56,6 +56,7 @@ class LauncherService:
         )
         if not home.is_absolute():
             raise PreferenceError("XDG config directory must be absolute")
+        self.config_home = home
         self.directory = home / "nexus"
         self.favorites_path = self.directory / "launcher-favorites.json"
 
@@ -67,38 +68,30 @@ class LauncherService:
         return spaced.strip().title() or desktop_id
 
     def _open_favorites_directory(self, *, create: bool) -> int | None:
-        """Open the preferences directory without following its final symlink."""
-        if create:
-            self.directory.mkdir(mode=0o700, parents=True, exist_ok=True)
+        """Open the preferences directory through verified XDG dirfds."""
+        preferences = ThemePreferences(self.config_home)
+        config_fd = preferences._open_config_home(create=create)
         try:
-            before = self.directory.lstat()
-        except FileNotFoundError:
-            return None
-        except OSError as exc:
-            raise PreferenceError("Launcher config directory could not be inspected") from exc
-        if (not stat.S_ISDIR(before.st_mode) or before.st_uid != os.getuid()
-                or before.st_mode & (stat.S_IRWXG | stat.S_IRWXO)):
-            raise PreferenceError("Launcher config directory is not trusted")
-        flags = os.O_RDONLY | getattr(os, "O_CLOEXEC", 0) | getattr(os, "O_DIRECTORY", 0) | getattr(os, "O_NOFOLLOW", 0)
-        descriptor = -1
-        try:
-            descriptor = os.open(self.directory, flags)
-            opened = os.fstat(descriptor)
-            if (not stat.S_ISDIR(opened.st_mode)
-                    or (opened.st_dev, opened.st_ino) != (before.st_dev, before.st_ino)
-                    or opened.st_uid != os.getuid()
-                    or opened.st_mode & (stat.S_IRWXG | stat.S_IRWXO)):
-                raise PreferenceError("Launcher config directory changed or is not trusted")
-            result = descriptor
-            descriptor = -1
-            return result
-        except PreferenceError:
-            raise
-        except OSError as exc:
-            raise PreferenceError("Launcher config directory could not be opened safely") from exc
+            if create:
+                try:
+                    os.mkdir("nexus", mode=0o700, dir_fd=config_fd)
+                except FileExistsError:
+                    pass
+                except OSError as exc:
+                    raise PreferenceError("Launcher config directory could not be created") from exc
+            try:
+                return preferences._open_checked_directory(
+                    config_fd, "nexus", private=True
+                )
+            except PreferenceError:
+                if not create:
+                    try:
+                        os.stat("nexus", dir_fd=config_fd, follow_symlinks=False)
+                    except FileNotFoundError:
+                        return None
+                raise
         finally:
-            if descriptor >= 0:
-                os.close(descriptor)
+            os.close(config_fd)
 
     def _read_favorites(self) -> set[str]:
         directory_fd = self._open_favorites_directory(create=False)

@@ -402,7 +402,12 @@ class NexusLauncher(Gtk.Application):
         return True
     def _on_key_press(self, _widget, event):
         if event.keyval == Gdk.KEY_Escape:
-            self.quit()
+            # First Escape clears an active search; a second closes the launcher.
+            if self.search.get_text():
+                self.search.set_text("")
+                self.search.grab_focus()
+            else:
+                self.quit()
             return True
         if event.state & Gdk.ModifierType.CONTROL_MASK:
             if event.keyval in (Gdk.KEY_f, Gdk.KEY_F):

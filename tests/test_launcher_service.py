@@ -62,6 +62,22 @@ class LauncherServiceTests(unittest.TestCase):
             ["org.nexus.CodeEditor"],
         )
 
+    def test_search_ignores_latin_diacritics_and_unicode_composition(self):
+        metadata = {
+            "org.nexus.CodeEditor": type("Metadata", (), {
+                "name": "Café Editor", "category": "Development", "visible": True
+            })(),
+        }
+        launcher = LauncherService(self.apps, self.temporary.name, metadata=metadata)
+        self.assertEqual(
+            [entry.desktop_id for entry in launcher.list_applications("cafe")],
+            ["org.nexus.CodeEditor"],
+        )
+        self.assertEqual(
+            [entry.desktop_id for entry in launcher.list_applications("cafe\u0301")],
+            ["org.nexus.CodeEditor"],
+        )
+
     def test_favorites_round_trip_and_filter(self):
         self.launcher.set_favorite("org.nexus.Terminal", True)
         self.assertTrue(self.launcher.list_applications("terminal")[0].favorite)

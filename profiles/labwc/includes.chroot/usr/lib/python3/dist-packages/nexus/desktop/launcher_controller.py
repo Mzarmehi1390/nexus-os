@@ -83,7 +83,12 @@ class LauncherController:
         # Build the complete next snapshot locally. A storage/catalog failure
         # must not leave categories, filters, or selection half-updated.
         categories = self._build_categories(self._service.list_categories())
-        category = self._category if self._category in categories else self.ALL_CATEGORIES
+        canonical_categories = {
+            _normalize_search_text(value): value for value in categories
+        }
+        category = canonical_categories.get(
+            _normalize_search_text(self._category), self.ALL_CATEGORIES
+        )
         entries = self._service.list_applications(
             self._query, favorites_only=self._favorites_only
         )

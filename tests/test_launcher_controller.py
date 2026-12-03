@@ -648,5 +648,28 @@ class LauncherControllerTests(unittest.TestCase):
 if __name__ == "__main__":
     unittest.main()
 
+    def test_refresh_preserves_category_across_unicode_label_variant_changes(self):
+        service = LauncherService(
+            self.apps,
+            self.temporary.name,
+            categories={
+                "org.nexus.CodeEditor": "یادداشت‌ها",
+                "org.nexus.Terminal": "System",
+                "org.nexus.FileManager": "System",
+            },
+        )
+        controller = LauncherController(service)
+        controller.set_category("یادداشت‌ها")
+
+        service._categories["org.nexus.CodeEditor"] = "يادداشت‌ها"
+        entries = controller.refresh()
+
+        self.assertEqual(controller.state.category, "يادداشت‌ها")
+        self.assertEqual(
+            [entry.desktop_id for entry in entries],
+            ["org.nexus.CodeEditor"],
+        )
+
+
 if __name__ == "__main__":
     unittest.main()

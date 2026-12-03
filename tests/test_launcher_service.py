@@ -120,6 +120,13 @@ class LauncherServiceTests(unittest.TestCase):
         with self.assertRaises(PreferenceError):
             self.launcher.list_applications()
 
+    def test_world_readable_favorites_rejected(self):
+        self.launcher.directory.mkdir()
+        self.launcher.favorites_path.write_text("[]", encoding="utf-8")
+        self.launcher.favorites_path.chmod(0o644)
+        with self.assertRaises(PreferenceError):
+            self.launcher.list_applications()
+
     def test_oversized_favorites_rejected(self):
         self.launcher.directory.mkdir()
         self.launcher.favorites_path.write_text(" " * (32 * 1024 + 1), encoding="utf-8")

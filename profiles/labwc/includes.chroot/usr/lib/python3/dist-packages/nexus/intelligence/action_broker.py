@@ -25,6 +25,20 @@ ThemeSetter = Callable[[str], Mapping[str, Any]]
 _DESKTOP_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,127}")
 
 
+def _unique_json_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    """Reject duplicate keys instead of accepting parser-dependent overrides."""
+    result: dict[str, Any] = {}
+    for key, value in pairs:
+        if key in result:
+            raise ActionError("JSON objects must not contain duplicate keys")
+        result[key] = value
+    return result
+
+
+def _reject_json_constant(value: str) -> None:
+    raise ActionError(f"Non-standard JSON constant is not allowed: {value}")
+
+
 class ActionBroker:
     """Dispatch only explicitly registered handlers; never execute model shell text."""
 
@@ -39,7 +53,7 @@ class ActionBroker:
     @staticmethod
     def parse(payload: str) -> Action:
         try:
-            data = json.loads(payload)
+            data = json.loads(payload, object_pairs_hook=_unique_json_object, parse_constant=_reject_json_constant)
         except (TypeError, json.JSONDecodeError) as exc:
             raise ActionError("Payload must be valid JSON") from exc
         if not isinstance(data, dict):

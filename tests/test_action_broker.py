@@ -25,6 +25,22 @@ class ActionBrokerTests(unittest.TestCase):
         with self.assertRaises(ActionError):
             create_default_broker().dispatch(self.payload(untrusted=True))
 
+    def test_duplicate_json_keys_are_rejected_at_every_object_level(self):
+        payloads = (
+            '{"version":1,"version":1,"action":"system.resources.read","arguments":{}}',
+            '{"version":1,"action":"system.resources.read","action":"app.launch","arguments":{}}',
+            '{"version":1,"action":"system.resources.read","arguments":{"x":1,"x":2}}',
+        )
+        for payload in payloads:
+            with self.subTest(payload=payload), self.assertRaises(ActionError):
+                create_default_broker().dispatch(payload)
+
+    def test_non_standard_json_numbers_are_rejected(self):
+        payload = '{"version":1,"action":"test.echo","arguments":{"value":NaN}}'
+        broker = ActionBroker({"test.echo": lambda args: {"value": args["value"]}})
+        with self.assertRaises(ActionError):
+            broker.dispatch(payload)
+
     def test_wrong_protocol_version_is_rejected(self):
         with self.assertRaises(ActionError):
             create_default_broker().dispatch(self.payload(version=2))

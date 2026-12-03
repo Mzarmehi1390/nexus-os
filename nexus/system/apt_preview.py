@@ -145,11 +145,12 @@ class AptPreviewService:
                 if (not version or len(version) > _MAX_VERSION_LENGTH
                         or not _DEBIAN_VERSION.fullmatch(version)):
                     raise PackageManagerError("APT returned an invalid package version")
-                if not separator and fields[-1].startswith("["):
+                if not separator and re.fullmatch(r"\\[[^\\]]+\\]\\)?", fields[-1]):
                     candidate = fields[-1].strip("[]()")
-                    if _ARCHITECTURE.fullmatch(candidate):
-                        architecture = candidate
-                        separator = ":"
+                    if not _ARCHITECTURE.fullmatch(candidate):
+                        raise PackageManagerError("APT returned an invalid package architecture")
+                    architecture = candidate
+                    separator = ":"
             if len(changes) >= _MAX_CHANGES:
                 raise PackageManagerError("APT preview contains too many package changes")
             changes.append(PackageChange(

@@ -90,6 +90,11 @@ class AptPreviewTests(unittest.TestCase):
         with self.assertRaisesRegex(PackageManagerError, "invalid package architecture"):
             AptPreviewService(runner=malformed_arch_runner).preview("install", ["curl"])
 
+        def malformed_arch_annotation_runner(command, **kwargs):
+            return subprocess.CompletedProcess(command, 0, "Inst curl (1.0 Debian:13/stable [bad_arch])\\n", "")
+        with self.assertRaisesRegex(PackageManagerError, "invalid package architecture"):
+            AptPreviewService(runner=malformed_arch_annotation_runner).preview("install", ["curl"])
+
     def test_validates_debian_version_tokens_before_exposing_them(self):
         def version_runner(version):
             def run(command, **kwargs):

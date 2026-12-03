@@ -14,5 +14,5 @@ def normalize_search_text(value: str) -> str:
     }))
     return "".join(
         character for character in normalized
-        if character != "ـ" and unicodedata.category(character) != "Mn"
+        if character != "ـ" and unicodedata.category(character) not in {"Mn", "Cf"}
     )

@@ -24,8 +24,17 @@ _UI_TRANSLATIONS = {
         "favorites": "علاقه‌مندی‌ها",
         "category_all": "همهٔ برنامه‌ها",
         "category_development": "توسعه",
+        "category_audio_video": "صوتی و تصویری",
+        "category_education": "آموزشی",
+        "category_games": "بازی‌ها",
+        "category_graphics": "گرافیک",
+        "category_internet": "اینترنت",
+        "category_office": "اداری",
+        "category_science": "علوم",
+        "category_settings": "تنظیمات",
         "category_system": "سیستم",
         "category_utility": "ابزارها",
+        "category_other": "سایر",
         "status_hint": "یک برنامه انتخاب کنید · برای اجرا Enter را بزنید",
         "favorite_add": "☆  افزودن به علاقه‌مندی‌ها",
         "favorite_remove": "★  حذف از علاقه‌مندی‌ها",
@@ -55,8 +64,17 @@ def _ui_text(key: str, locale_name: str | None = None, **values) -> str:
         "favorites": "Favorites",
         "category_all": "All",
         "category_development": "Development",
+        "category_audio_video": "Audio & Video",
+        "category_education": "Education",
+        "category_games": "Games",
+        "category_graphics": "Graphics",
+        "category_internet": "Internet",
+        "category_office": "Office",
+        "category_science": "Science",
+        "category_settings": "Settings",
         "category_system": "System",
         "category_utility": "Utilities",
+        "category_other": "Other",
         "status_hint": "Select an application · Enter to open",
         "favorite_add": "☆  Add favorite",
         "favorite_remove": "★  Remove favorite",
@@ -138,11 +156,24 @@ class NexusLauncher(Gtk.Application):
         filters = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
         self.category = Gtk.ComboBoxText()
         self._category_values = {}
+        category_translation_keys = {
+            "All": "category_all",
+            "Development": "category_development",
+            "Audio & Video": "category_audio_video",
+            "Education": "category_education",
+            "Games": "category_games",
+            "Graphics": "category_graphics",
+            "Internet": "category_internet",
+            "Office": "category_office",
+            "Science": "category_science",
+            "Settings": "category_settings",
+            "System": "category_system",
+            "Utilities": "category_utility",
+            "Other": "category_other",
+        }
         category_labels = {
-            "All": _ui_text("category_all"),
-            "Development": _ui_text("category_development"),
-            "System": _ui_text("category_system"),
-            "Utilities": _ui_text("category_utility"),
+            value: _ui_text(key) if key else value
+            for value, key in category_translation_keys.items()
         }
         for value in self.controller.categories:
             label = category_labels.get(value, value)

@@ -1,3 +1,4 @@
+import os
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -169,6 +170,50 @@ class LauncherServiceTests(unittest.TestCase):
             self.launcher.list_applications()
         with self.assertRaises(PreferenceError):
             self.launcher.set_favorite("org.nexus.Terminal", True)
+
+    def test_config_directory_swap_to_symlink_is_rejected(self):
+        self.launcher.directory.mkdir(mode=0o700)
+        moved = Path(self.temporary.name) / "moved-nexus"
+        target = Path(self.temporary.name) / "target-nexus"
+        target.mkdir(mode=0o700)
+        real_open = os.open
+        swapped = False
+
+        def swap_before_open(path, flags, *args, **kwargs):
+            nonlocal swapped
+            if Path(path) == self.launcher.directory and not swapped:
+                self.launcher.directory.rename(moved)
+                self.launcher.directory.symlink_to(target, target_is_directory=True)
+                swapped = True
+            return real_open(path, flags, *args, **kwargs)
+
+        with patch("nexus.desktop.launcher.os.open", side_effect=swap_before_open):
+            with self.assertRaises(PreferenceError):
+                self.launcher.list_applications()
+        self.assertTrue(swapped)
+        self.assertTrue(moved.is_dir())
+
+    def test_favorites_file_swap_to_symlink_is_rejected(self):
+        self.launcher.directory.mkdir(mode=0o700)
+        self.launcher.favorites_path.write_text("[]", encoding="utf-8")
+        target = Path(self.temporary.name) / "outside.json"
+        target.write_text("[]", encoding="utf-8")
+        real_open = os.open
+        swapped = False
+
+        def swap_before_open(path, flags, *args, **kwargs):
+            nonlocal swapped
+            if path == "launcher-favorites.json" and kwargs.get("dir_fd") is not None and not swapped:
+                self.launcher.favorites_path.unlink()
+                self.launcher.favorites_path.symlink_to(target)
+                swapped = True
+            return real_open(path, flags, *args, **kwargs)
+
+        with patch("nexus.desktop.launcher.os.open", side_effect=swap_before_open):
+            with self.assertRaises(PreferenceError):
+                self.launcher.list_applications()
+        self.assertTrue(swapped)
+        self.assertEqual(target.read_text(encoding="utf-8"), "[]")
 
     def test_group_or_world_accessible_config_directory_rejected(self):
         self.launcher.directory.mkdir()

@@ -28,6 +28,22 @@ class LauncherController:
         self._entries: list[LauncherEntry] = []
         self._selected_index = 0
         self.refresh()
+        self._categories = self._build_categories(self._entries)
+
+    @classmethod
+    def _build_categories(cls, entries: list[LauncherEntry]) -> tuple[str, ...]:
+        values = sorted(
+            {entry.category for entry in entries},
+            key=lambda value: (value.casefold(), value),
+        )
+        unique: list[str] = []
+        seen: set[str] = set()
+        for value in values:
+            folded = value.casefold()
+            if folded not in seen:
+                unique.append(value)
+                seen.add(folded)
+        return (cls.ALL_CATEGORIES, *unique)
 
     @property
     def entries(self) -> tuple[LauncherEntry, ...]:
@@ -41,18 +57,8 @@ class LauncherController:
 
     @property
     def categories(self) -> tuple[str, ...]:
-        values = sorted(
-            {entry.category for entry in self._service.list_applications()},
-            key=lambda value: (value.casefold(), value),
-        )
-        unique: list[str] = []
-        seen: set[str] = set()
-        for value in values:
-            folded = value.casefold()
-            if folded not in seen:
-                unique.append(value)
-                seen.add(folded)
-        return (self.ALL_CATEGORIES, *unique)
+        """Return the category snapshot captured with the initial catalog."""
+        return self._categories
 
     @property
     def state(self) -> LauncherState:

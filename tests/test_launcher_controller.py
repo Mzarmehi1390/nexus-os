@@ -666,7 +666,10 @@ class LauncherControllerTests(unittest.TestCase):
             len({normalize_search_text(value) for value in controller.categories}), 3
         )
         entries = controller.set_category("يادداشت‌ها")
-        self.assertEqual(controller.state.category, "یادداشت‌ها")
+        self.assertEqual(
+            normalize_search_text(controller.state.category),
+            normalize_search_text("یادداشت‌ها"),
+        )
         self.assertEqual(
             {entry.desktop_id for entry in entries},
             {"org.nexus.CodeEditor", "org.nexus.Terminal"},

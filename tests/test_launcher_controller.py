@@ -31,6 +31,11 @@ class LauncherControllerTests(unittest.TestCase):
         self.assertEqual(self.controller.categories, ("All", "Development", "System"))
         self.assertEqual(self.controller.selected_entry.desktop_id, "org.nexus.CodeEditor")
 
+    def test_refresh_reads_preferences_once_while_updating_categories(self):
+        with patch.object(self.service, "list_applications", wraps=self.service.list_applications) as listing:
+            self.controller.refresh()
+        self.assertEqual(listing.call_count, 1)
+
     def test_set_filters_applies_all_values_in_one_refresh(self):
         with patch.object(self.service, "list_applications", wraps=self.service.list_applications) as listing:
             entries = self.controller.set_filters(
@@ -41,7 +46,7 @@ class LauncherControllerTests(unittest.TestCase):
         self.assertEqual(self.controller.state.category, "System")
         self.assertFalse(self.controller.state.favorites_only)
         # Refresh also reads the complete catalog to keep category choices current.
-        self.assertEqual(listing.call_count, 2)
+        self.assertEqual(listing.call_count, 1)
 
     def test_individual_filter_setters_skip_unchanged_catalog_reads(self):
         cases = (

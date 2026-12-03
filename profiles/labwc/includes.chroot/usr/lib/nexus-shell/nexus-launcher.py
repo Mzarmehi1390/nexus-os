@@ -22,6 +22,7 @@ _UI_TRANSLATIONS = {
         "subtitle": "Anwendung finden",
         "search": "Anwendungen suchen…",
         "favorites": "Favoriten",
+        "clear_filters": "Filter zurücksetzen",
         "category_all": "Alle",
         "category_development": "Entwicklung",
         "category_audio_video": "Audio & Video",
@@ -51,6 +52,7 @@ _UI_TRANSLATIONS = {
         "subtitle": "یافتن برنامه",
         "search": "جست‌وجوی برنامه‌ها…",
         "favorites": "علاقه‌مندی‌ها",
+        "clear_filters": "پاک‌کردن فیلترها",
         "category_all": "همهٔ برنامه‌ها",
         "category_development": "توسعه",
         "category_audio_video": "صوتی و تصویری",
@@ -80,6 +82,7 @@ _UI_TRANSLATIONS = {
         "subtitle": "العثور على تطبيق",
         "search": "البحث عن التطبيقات…",
         "favorites": "المفضلة",
+        "clear_filters": "مسح عوامل التصفية",
         "category_all": "الكل",
         "category_development": "التطوير",
         "category_audio_video": "الصوت والفيديو",
@@ -116,6 +119,7 @@ def _ui_text(key: str, locale_name: str | None = None, **values) -> str:
         "subtitle": "Find an application",
         "search": "Search applications…",
         "favorites": "Favorites",
+        "clear_filters": "Clear filters",
         "category_all": "All",
         "category_development": "Development",
         "category_audio_video": "Audio & Video",
@@ -240,6 +244,9 @@ class NexusLauncher(Gtk.Application):
         self.favorites = Gtk.CheckButton(label=_ui_text("favorites"))
         self.favorites.connect("toggled", self._refresh)
         filters.pack_start(self.favorites, False, False, 0)
+        clear_filters_button = Gtk.Button(label=_ui_text("clear_filters"))
+        clear_filters_button.connect("clicked", self._clear_filters)
+        filters.pack_start(clear_filters_button, False, False, 0)
         outer.pack_start(filters, False, False, 0)
 
         scroller = Gtk.ScrolledWindow()
@@ -291,6 +298,22 @@ class NexusLauncher(Gtk.Application):
             Gdk.Screen.get_default(), provider,
             Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
         )
+
+    def _clear_filters(self, *_args) -> None:
+        """Reset every visible filter and refresh the application list once."""
+        self.search.handler_block_by_func(self._refresh)
+        self.category.handler_block_by_func(self._refresh)
+        self.favorites.handler_block_by_func(self._refresh)
+        try:
+            self.search.set_text("")
+            self.category.set_active(0)
+            self.favorites.set_active(False)
+        finally:
+            self.search.handler_unblock_by_func(self._refresh)
+            self.category.handler_unblock_by_func(self._refresh)
+            self.favorites.handler_unblock_by_func(self._refresh)
+        self.controller.clear_filters()
+        self._refresh()
 
     def _refresh(self, *_args) -> None:
         if self.controller is None or not hasattr(self, "listbox"):

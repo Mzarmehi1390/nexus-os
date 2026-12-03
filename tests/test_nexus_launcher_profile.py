@@ -76,6 +76,10 @@ class NexusLauncherProfileTests(unittest.TestCase):
         self.assertIn("Gtk.TextDirection.RTL else 0.0", source)
         self.assertIn("name.set_xalign(_desktop_text_alignment())", source)
         self.assertIn("detail.set_xalign(_desktop_text_alignment())", source)
+        self.assertIn("title.set_xalign(_desktop_text_alignment())", source)
+        self.assertIn("subtitle.set_xalign(_desktop_text_alignment())", source)
+        self.assertIn("self.status.set_xalign(_desktop_text_alignment())", source)
+        self.assertIn("empty_label.set_xalign(_desktop_text_alignment())", source)
 
     def test_profile_catalog_is_small_fixed_argv_data(self):
         path = PROFILE / "usr/share/nexus/applications.json"

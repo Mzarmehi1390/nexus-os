@@ -40,6 +40,37 @@ class ThemePreferencesTests(unittest.TestCase):
             with self.assertRaises(PreferenceError):
                 ThemePreferences(root).set_theme("light")
 
+    def test_symlinked_config_home_is_rejected(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            outside = root / "outside"
+            outside.mkdir()
+            linked = root / "linked"
+            linked.symlink_to(outside, target_is_directory=True)
+            with self.assertRaises(PreferenceError):
+                ThemePreferences(linked).set_theme("dark")
+
+    def test_theme_file_swap_to_symlink_is_rejected(self):
+        with tempfile.TemporaryDirectory() as directory:
+            preferences = ThemePreferences(directory)
+            preferences.set_theme("light")
+            target = Path(directory) / "outside"
+            target.write_text("dark", encoding="ascii")
+            original_open = os.open
+            swapped = False
+
+            def swapping_open(path, flags, *args, **kwargs):
+                nonlocal swapped
+                if path == "theme" and kwargs.get("dir_fd") is not None and not swapped:
+                    os.unlink("theme", dir_fd=kwargs["dir_fd"])
+                    os.symlink(target, "theme", dir_fd=kwargs["dir_fd"])
+                    swapped = True
+                return original_open(path, flags, *args, **kwargs)
+
+            with mock.patch("nexus.desktop.preferences.os.open", side_effect=swapping_open):
+                with self.assertRaises(PreferenceError):
+                    preferences.get_theme()
+
     def test_symlinked_theme_file_is_rejected_on_read(self):
         with tempfile.TemporaryDirectory() as directory:
             preferences = ThemePreferences(directory)

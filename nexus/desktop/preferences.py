@@ -1,4 +1,4 @@
-"""Small, user-scoped desktop preferences with atomic persistence.
+"""Small, user-scoped desktop preferences with race-resistant persistence.
 
 This module stores Nexus preferences only. It deliberately does not attempt to
 change GTK, Qt, or compositor settings; those integrations belong to platform
@@ -8,10 +8,19 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
-import tempfile
+import secrets
+import stat
 from typing import Mapping
 
 _ALLOWED_THEMES = frozenset({"light", "dark", "system"})
+_DIRECTORY_FLAGS = (
+    os.O_RDONLY | getattr(os, "O_CLOEXEC", 0)
+    | getattr(os, "O_DIRECTORY", 0) | getattr(os, "O_NOFOLLOW", 0)
+)
+_FILE_FLAGS = (
+    os.O_RDONLY | getattr(os, "O_CLOEXEC", 0)
+    | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
+)
 
 
 class PreferenceError(ValueError):
@@ -32,66 +41,156 @@ class ThemePreferences:
         self.path = self.directory / "theme"
 
     @staticmethod
-    def _reject_symlink_or_non_directory(path: Path) -> None:
+    def _open_checked_directory(parent_fd: int, name: str, *, private: bool) -> int:
         try:
-            info = path.lstat()
-        except FileNotFoundError:
-            return
-        if path.is_symlink() or not path.is_dir():
-            raise PreferenceError(f"Unsafe configuration path: {path.name}")
-
-    def _prepare_directory(self) -> None:
-        try:
-            self.config_home.mkdir(mode=0o700, parents=True, exist_ok=True)
-            self._reject_symlink_or_non_directory(self.config_home)
-            self.directory.mkdir(mode=0o700, exist_ok=True)
-            self._reject_symlink_or_non_directory(self.directory)
+            before = os.stat(name, dir_fd=parent_fd, follow_symlinks=False)
         except OSError as exc:
-            raise PreferenceError("Cannot prepare Nexus configuration directory") from exc
-
-    def get_theme(self) -> str:
-        self._prepare_directory()
+            raise PreferenceError("Configuration directory could not be inspected") from exc
+        if not stat.S_ISDIR(before.st_mode) or before.st_uid != os.getuid():
+            raise PreferenceError("Configuration directory is not trusted")
+        if private and before.st_mode & (stat.S_IRWXG | stat.S_IRWXO):
+            raise PreferenceError("Nexus configuration directory must be private")
+        descriptor = -1
         try:
-            info = self.path.lstat()
+            descriptor = os.open(name, _DIRECTORY_FLAGS, dir_fd=parent_fd)
+            opened = os.fstat(descriptor)
+            if (
+                not stat.S_ISDIR(opened.st_mode)
+                or (opened.st_dev, opened.st_ino) != (before.st_dev, before.st_ino)
+                or opened.st_uid != os.getuid()
+                or (private and opened.st_mode & (stat.S_IRWXG | stat.S_IRWXO))
+            ):
+                raise PreferenceError("Configuration directory changed or is not trusted")
+            result = descriptor
+            descriptor = -1
+            return result
+        except OSError as exc:
+            raise PreferenceError("Configuration directory could not be opened safely") from exc
+        finally:
+            if descriptor >= 0:
+                os.close(descriptor)
+
+    def _open_directory(self, *, create: bool) -> tuple[int, int]:
+        """Return checked config and Nexus directory descriptors."""
+        try:
+            if create:
+                self.config_home.mkdir(mode=0o700, parents=True, exist_ok=True)
+            config_fd = os.open(self.config_home, _DIRECTORY_FLAGS)
+        except OSError as exc:
+            raise PreferenceError("Cannot open XDG configuration directory safely") from exc
+        try:
+            config_info = os.fstat(config_fd)
+            if not stat.S_ISDIR(config_info.st_mode) or config_info.st_uid != os.getuid():
+                raise PreferenceError("XDG configuration directory is not trusted")
+            if create:
+                try:
+                    os.mkdir("nexus", mode=0o700, dir_fd=config_fd)
+                except FileExistsError:
+                    pass
+                except OSError as exc:
+                    raise PreferenceError("Cannot create Nexus configuration directory") from exc
+            try:
+                nexus_fd = self._open_checked_directory(config_fd, "nexus", private=True)
+            except PreferenceError:
+                if not create:
+                    try:
+                        os.stat("nexus", dir_fd=config_fd, follow_symlinks=False)
+                    except FileNotFoundError:
+                        return config_fd, -1
+                raise
+            return config_fd, nexus_fd
+        except BaseException:
+            os.close(config_fd)
+            raise
+
+    def _read_theme(self, directory_fd: int) -> str:
+        try:
+            before = os.stat("theme", dir_fd=directory_fd, follow_symlinks=False)
         except FileNotFoundError:
             return "system"
-        if self.path.is_symlink() or not self.path.is_file():
-            raise PreferenceError("Theme preference is not a regular file")
-        try:
-            value = self.path.read_text(encoding="ascii").strip()
         except OSError as exc:
-            raise PreferenceError("Cannot read theme preference") from exc
+            raise PreferenceError("Theme preference could not be inspected") from exc
+        if not stat.S_ISREG(before.st_mode) or before.st_uid != os.getuid():
+            raise PreferenceError("Theme preference is not a trusted regular file")
+        if before.st_mode & (stat.S_IRWXG | stat.S_IRWXO) or before.st_size > 64:
+            raise PreferenceError("Theme preference has unsafe permissions or size")
+        descriptor = -1
+        try:
+            descriptor = os.open("theme", _FILE_FLAGS, dir_fd=directory_fd)
+            opened = os.fstat(descriptor)
+            if (
+                not stat.S_ISREG(opened.st_mode)
+                or (opened.st_dev, opened.st_ino) != (before.st_dev, before.st_ino)
+                or opened.st_uid != os.getuid()
+                or opened.st_mode & (stat.S_IRWXG | stat.S_IRWXO)
+                or opened.st_size > 64
+            ):
+                raise PreferenceError("Theme preference changed or is not trusted")
+            with os.fdopen(descriptor, "rb") as stream:
+                descriptor = -1
+                payload = stream.read(65)
+            if len(payload) > 64:
+                raise PreferenceError("Theme preference is too large")
+            try:
+                value = payload.decode("ascii").strip()
+            except UnicodeError as exc:
+                raise PreferenceError("Stored theme preference is invalid") from exc
+        except OSError as exc:
+            raise PreferenceError("Cannot read theme preference safely") from exc
+        finally:
+            if descriptor >= 0:
+                os.close(descriptor)
         if value not in _ALLOWED_THEMES:
             raise PreferenceError("Stored theme preference is invalid")
         return value
 
+    def get_theme(self) -> str:
+        config_fd, directory_fd = self._open_directory(create=True)
+        try:
+            if directory_fd < 0:
+                return "system"
+            return self._read_theme(directory_fd)
+        finally:
+            if directory_fd >= 0:
+                os.close(directory_fd)
+            os.close(config_fd)
+
     def set_theme(self, theme: str) -> Mapping[str, str]:
         if not isinstance(theme, str) or theme not in _ALLOWED_THEMES:
             raise PreferenceError("Theme must be light, dark, or system")
-        self._prepare_directory()
-        temporary_path: str | None = None
+        config_fd, directory_fd = self._open_directory(create=True)
+        temporary_name = ".theme-" + secrets.token_hex(12)
+        descriptor = -1
         try:
-            fd, temporary_path = tempfile.mkstemp(prefix=".theme-", dir=self.directory)
-            os.fchmod(fd, 0o600)
-            with os.fdopen(fd, "w", encoding="ascii") as stream:
+            flags = (
+                os.O_WRONLY | os.O_CREAT | os.O_EXCL
+                | getattr(os, "O_CLOEXEC", 0) | getattr(os, "O_NOFOLLOW", 0)
+            )
+            descriptor = os.open(temporary_name, flags, 0o600, dir_fd=directory_fd)
+            with os.fdopen(descriptor, "w", encoding="ascii") as stream:
+                descriptor = -1
                 stream.write(theme + "\n")
                 stream.flush()
                 os.fsync(stream.fileno())
-            os.replace(temporary_path, self.path)
-            temporary_path = None
-            directory_fd = os.open(self.directory, os.O_RDONLY | getattr(os, "O_DIRECTORY", 0))
-            try:
-                os.fsync(directory_fd)
-            finally:
-                os.close(directory_fd)
+            os.replace(
+                temporary_name, "theme",
+                src_dir_fd=directory_fd, dst_dir_fd=directory_fd,
+            )
+            os.fsync(directory_fd)
         except OSError as exc:
-            raise PreferenceError("Cannot persist theme preference") from exc
+            raise PreferenceError("Cannot persist theme preference safely") from exc
         finally:
-            if temporary_path is not None:
+            if descriptor >= 0:
+                os.close(descriptor)
+            if directory_fd >= 0:
                 try:
-                    os.unlink(temporary_path)
-                except FileNotFoundError:
-                    pass
+                    try:
+                        os.unlink(temporary_name, dir_fd=directory_fd)
+                    except FileNotFoundError:
+                        pass
+                finally:
+                    os.close(directory_fd)
+            os.close(config_fd)
         return {"theme": theme, "stored": "true", "applied": "false"}
 
     def as_action_adapter(self):

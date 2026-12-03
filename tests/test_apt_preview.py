@@ -123,7 +123,7 @@ class AptPreviewTests(unittest.TestCase):
         def noisy_runner(command, **kwargs):
             return subprocess.CompletedProcess(
                 command, 0,
-                "0 upgraded, 1 newly installed\\nThe following packages will be installed:\\x1b]0;hidden-terminal-title",
+                "0 upgraded, 1 newly installed\nThe following packages will be installed:\x1b]0;hidden-terminal-title",
                 "",
             )
 

@@ -1,5 +1,7 @@
 import json
 import os
+import subprocess
+import sys
 import unittest
 from unittest.mock import patch
 
@@ -190,6 +192,57 @@ class ActionBrokerTests(unittest.TestCase):
         fd = popen.call_args.kwargs["pass_fds"][0]
         self.assertEqual(popen.call_args.kwargs["executable"], f"/proc/self/fd/{fd}")
         self.assertFalse(os.path.exists(f"/proc/self/fd/{fd}"))
+
+    def test_launcher_executes_pinned_binary_on_linux(self):
+        import tempfile
+
+        if not os.path.exists("/proc/self/fd"):
+            self.skipTest("Linux procfs file descriptors are unavailable")
+        with tempfile.TemporaryDirectory() as temporary:
+            marker = os.path.join(temporary, "binary-ran")
+            command = [sys.executable, "-c", "from pathlib import Path; Path(%r).write_text('ok')" % marker]
+            broker = create_default_broker(applications={"org.nexus.binary": command})
+            real_popen = subprocess.Popen
+            processes = []
+
+            def launch_and_wait(*args, **kwargs):
+                process = real_popen(*args, **kwargs)
+                processes.append(process)
+                process.wait(timeout=5)
+                return process
+
+            with patch("nexus.intelligence.action_broker.subprocess.Popen", side_effect=launch_and_wait):
+                broker.dispatch(self.payload("app.launch", {"desktop_id": "org.nexus.binary"}))
+            self.assertEqual(processes[0].returncode, 0)
+            with open(marker, encoding="utf-8") as stream:
+                self.assertEqual(stream.read(), "ok")
+
+    def test_launcher_executes_pinned_shebang_script_on_linux(self):
+        import tempfile
+
+        if not os.path.exists("/proc/self/fd"):
+            self.skipTest("Linux procfs file descriptors are unavailable")
+        with tempfile.TemporaryDirectory() as temporary:
+            executable = os.path.join(temporary, "trusted-script")
+            marker = os.path.join(temporary, "script-ran")
+            with open(executable, "w", encoding="utf-8") as stream:
+                stream.write("#!/bin/sh\nprintf nexus-script-ok > %r\n" % marker)
+            os.chmod(executable, 0o755)
+            broker = create_default_broker(applications={"org.nexus.script": [executable]})
+            real_popen = subprocess.Popen
+            processes = []
+
+            def launch_and_wait(*args, **kwargs):
+                process = real_popen(*args, **kwargs)
+                processes.append(process)
+                process.wait(timeout=5)
+                return process
+
+            with patch("nexus.intelligence.action_broker.subprocess.Popen", side_effect=launch_and_wait):
+                broker.dispatch(self.payload("app.launch", {"desktop_id": "org.nexus.script"}))
+            self.assertEqual(processes[0].returncode, 0)
+            with open(marker, encoding="utf-8") as stream:
+                self.assertEqual(stream.read(), "nexus-script-ok")
 
     def test_launcher_rejects_excessive_catalog_entries(self):
         catalog = {f"org.example.app{i}": ["/bin/echo"] for i in range(4097)}

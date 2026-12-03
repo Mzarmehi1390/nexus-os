@@ -62,9 +62,9 @@ class DesktopEntryMetadataTests(unittest.TestCase):
     def test_localized_name_supports_script_specific_locale_fallback(self):
         self.write_entry(
             "org.example.Editor",
-            "[Desktop Entry]\\nType=Application\\nName=Default Editor\\n"
-            "Name[az]=Redaktor\\nName[az_Arab]=عربى محرر\\n"
-            "Name[az_Arab_IR]=ویرایشگر عربی\\n"
+            "[Desktop Entry]\nType=Application\nName=Default Editor\n"
+            "Name[az]=Redaktor\nName[az_Arab]=عربى محرر\n"
+            "Name[az_Arab_IR]=ویرایشگر عربی\n"
         )
         metadata = load_desktop_metadata(
             self.apps, [self.directory], trusted_uid=os.getuid(),
@@ -80,8 +80,8 @@ class DesktopEntryMetadataTests(unittest.TestCase):
     def test_localized_name_falls_back_from_script_to_language(self):
         self.write_entry(
             "org.example.Editor",
-            "[Desktop Entry]\\nType=Application\\nName=Default Editor\\n"
-            "Name[ku]=Editor bi kurdî\\n",
+            "[Desktop Entry]\nType=Application\nName=Default Editor\n"
+            "Name[ku]=Editor bi kurdî\n",
         )
         metadata = load_desktop_metadata(
             self.apps, [self.directory], trusted_uid=os.getuid(),

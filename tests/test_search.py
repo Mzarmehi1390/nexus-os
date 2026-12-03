@@ -14,3 +14,7 @@ class SearchNormalizationTests(unittest.TestCase):
 
     def test_arabic_tatweel_and_diacritics_are_ignored(self):
         self.assertEqual(normalize_search_text("مُـدير"), normalize_search_text("مدير"))
+    def test_unicode_format_controls_do_not_change_search_keys(self):
+        plain = "Nexus desktop"
+        controlled = "\u2068Nexus\u200f desktop\u2069"
+        self.assertEqual(normalize_search_text(controlled), normalize_search_text(plain))

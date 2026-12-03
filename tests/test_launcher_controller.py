@@ -41,6 +41,29 @@ class LauncherControllerTests(unittest.TestCase):
         self.controller.handle_key("Home")
         self.assertEqual(self.controller.selected_entry.desktop_id, "org.nexus.CodeEditor")
 
+    def test_page_navigation_moves_eight_items_and_stays_bounded(self):
+        apps = {f"org.example.App{index:02d}": ("/usr/bin/true",) for index in range(12)}
+        service = LauncherService(apps, self.temporary.name)
+        controller = LauncherController(service)
+
+        controller.handle_key("PageDown")
+        self.assertEqual(controller.selected_entry.desktop_id, "org.example.App08")
+        controller.handle_key("PageDown")
+        self.assertEqual(controller.selected_entry.desktop_id, "org.example.App11")
+        controller.handle_key("PageUp")
+        self.assertEqual(controller.selected_entry.desktop_id, "org.example.App03")
+        controller.handle_key("Home")
+        controller.handle_key("PageUp")
+        self.assertEqual(controller.selected_entry.desktop_id, "org.example.App00")
+
+    def test_page_navigation_rejects_invalid_parameters(self):
+        with self.assertRaises(ValueError):
+            self.controller.move_selection_page(0)
+        with self.assertRaises(ValueError):
+            self.controller.move_selection_page(1, 0)
+        with self.assertRaises(ValueError):
+            self.controller.move_selection_page(True)
+
     def test_explicit_selection_tracks_the_visible_application(self):
         selected = self.controller.select_entry("org.nexus.Terminal")
         self.assertEqual(selected.desktop_id, "org.nexus.Terminal")

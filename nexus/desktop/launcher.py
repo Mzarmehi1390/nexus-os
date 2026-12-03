@@ -201,6 +201,20 @@ class LauncherService:
         entries.sort(key=lambda entry: (not entry.favorite, entry.desktop_id.casefold()))
         return entries
 
+
+    def list_categories(self) -> tuple[str, ...]:
+        """Return visible catalog categories without reading user preferences."""
+        values: set[str] = set()
+        for desktop_id in self._applications:
+            metadata = self._metadata.get(desktop_id)
+            if metadata is not None and getattr(metadata, "visible", True) is False:
+                continue
+            category = self._categories.get(
+                desktop_id, getattr(metadata, "category", None) or "Other"
+            )
+            values.add(category)
+        return tuple(sorted(values, key=lambda value: (value.casefold(), value)))
+
     def set_favorite(self, desktop_id: str, favorite: bool) -> None:
         if not isinstance(desktop_id, str) or desktop_id not in self._applications:
             raise ValueError("Application is not in the trusted catalog")

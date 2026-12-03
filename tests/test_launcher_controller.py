@@ -175,5 +175,25 @@ class LauncherControllerTests(unittest.TestCase):
         self.controller.set_category("All")
         self.assertEqual(self.controller.state.visible_count, 3)
 
+    def test_category_filter_is_case_insensitive_and_deduplicated(self):
+        service = LauncherService(
+            self.apps,
+            self.temporary.name,
+            categories={
+                "org.nexus.CodeEditor": "Development",
+                "org.nexus.Terminal": "System",
+                "org.nexus.FileManager": "system",
+            },
+        )
+        controller = LauncherController(service)
+
+        self.assertEqual(controller.categories, ("All", "Development", "System"))
+        controller.set_category("sYsTeM")
+        self.assertEqual(controller.state.category, "System")
+        self.assertEqual(
+            [entry.desktop_id for entry in controller.entries],
+            ["org.nexus.FileManager", "org.nexus.Terminal"],
+        )
+
 if __name__ == "__main__":
     unittest.main()

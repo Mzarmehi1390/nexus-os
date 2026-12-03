@@ -47,6 +47,9 @@ class NexusLauncherProfileTests(unittest.TestCase):
         self.assertIn("def _launch_row(self, _listbox, row)", source)
         self.assertIn("getattr(row, \"desktop_id\", None) if row is not None else None", source)
         self.assertIn("entry.desktop_id == desktop_id for entry in self.controller.entries", source)
+        self.assertIn("item for item in self.controller.entries", source)
+        self.assertIn('_ui_text("opening", name=entry.name)', source)
+        self.assertIn("if entry is None:", source)
 
     def test_launcher_has_persian_ui_translations_and_english_fallback(self):
         path = PROFILE / "usr/lib/nexus-shell/nexus-launcher.py"

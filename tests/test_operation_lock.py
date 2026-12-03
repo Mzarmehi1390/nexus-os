@@ -7,6 +7,7 @@ import tempfile
 import threading
 import time
 import unittest
+from unittest import mock
 
 from nexus.system.operation_lock import OperationLockError, PackageOperationLock
 
@@ -74,6 +75,29 @@ class PackageOperationLockTests(unittest.TestCase):
         with self.assertRaisesRegex(OperationLockError, "real directory"):
             with PackageOperationLock(alias_directory / "package.lock").acquire():
                 pass
+
+    def test_rejects_parent_replacement_between_lstat_and_open(self):
+        original_directory = self.directory / "original"
+        replacement_directory = self.directory / "replacement"
+        original_directory.mkdir()
+        replacement_directory.mkdir()
+        lock_path = original_directory / "package.lock"
+        real_open = os.open
+        swapped = False
+
+        def swapping_open(path, flags, *args, **kwargs):
+            nonlocal swapped
+            if Path(path) == original_directory and not swapped:
+                original_directory.rename(self.directory / "moved")
+                replacement_directory.rename(original_directory)
+                swapped = True
+            return real_open(path, flags, *args, **kwargs)
+
+        with mock.patch("nexus.system.operation_lock.os.open", side_effect=swapping_open):
+            with self.assertRaisesRegex(OperationLockError, "changed during validation"):
+                with PackageOperationLock(lock_path).acquire():
+                    self.fail("a replaced parent directory must not be trusted")
+        self.assertFalse((original_directory / "package.lock").exists())
 
     def test_rejects_hard_linked_lock_file(self):
         self.lock_path.write_text("")

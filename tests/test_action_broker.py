@@ -274,10 +274,11 @@ class ActionBrokerTests(unittest.TestCase):
             broker = create_default_broker(
                 applications={"org.nexus.test": [executable]}
             )
-            os.unlink(executable)
-            with open(executable, "w", encoding="utf-8") as stream:
+            replacement = os.path.join(temporary, "replacement-app")
+            with open(replacement, "w", encoding="utf-8") as stream:
                 stream.write("#!/bin/sh\nexit 99\n")
-            os.chmod(executable, 0o755)
+            os.chmod(replacement, 0o755)
+            os.replace(replacement, executable)
 
             with patch("nexus.intelligence.action_broker.subprocess.Popen") as popen:
                 with self.assertRaisesRegex(ActionError, "handler failed") as caught:

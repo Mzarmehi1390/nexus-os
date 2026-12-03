@@ -82,6 +82,18 @@ class LauncherServiceTests(unittest.TestCase):
             ["org.nexus.CodeEditor"],
         )
 
+    def test_search_normalizes_arabic_and_persian_keyboard_variants(self):
+        metadata = {
+            "org.nexus.CodeEditor": type("Metadata", (), {
+                "name": "یادداشتگر", "category": "Development", "visible": True
+            })(),
+        }
+        launcher = LauncherService(self.apps, self.temporary.name, metadata=metadata)
+        self.assertEqual(
+            [entry.desktop_id for entry in launcher.list_applications("يادداشتگر")],
+            ["org.nexus.CodeEditor"],
+        )
+
     def test_search_ignores_latin_diacritics_and_unicode_composition(self):
         metadata = {
             "org.nexus.CodeEditor": type("Metadata", (), {

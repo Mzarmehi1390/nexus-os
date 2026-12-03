@@ -120,7 +120,18 @@ class ActionBroker:
         result = handler(action.arguments)
         if not isinstance(result, Mapping):
             raise ActionError("Action handler returned an invalid result")
-        return {"ok": True, "action": action.name, "result": dict(result)}
+        try:
+            serialized = json.dumps(
+                dict(result), allow_nan=False, ensure_ascii=False, separators=(",", ":")
+            )
+            if len(serialized.encode("utf-8")) > _MAX_PAYLOAD_BYTES:
+                raise ActionError("Action handler result exceeds the maximum allowed size")
+            safe_result = json.loads(serialized)
+        except ActionError:
+            raise
+        except (TypeError, ValueError, UnicodeEncodeError, RecursionError) as exc:
+            raise ActionError("Action handler returned a non-JSON result") from exc
+        return {"ok": True, "action": action.name, "result": safe_result}
 
 
 def read_system_resources(arguments: Mapping[str, Any]) -> Mapping[str, Any]:

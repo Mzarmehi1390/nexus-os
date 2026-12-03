@@ -115,6 +115,27 @@ class ActionBrokerTests(unittest.TestCase):
         with self.assertRaises(ActionError):
             create_default_broker().dispatch(self.payload("app.launch", {"desktop_id": "terminal"}))
 
+    def test_handler_result_rejects_non_json_values(self):
+        for value in (object(), float("nan"), float("inf")):
+            broker = ActionBroker({"test.echo": lambda args, value=value: {"value": value}})
+            with self.subTest(value=repr(value)), self.assertRaisesRegex(ActionError, "non-JSON"):
+                broker.dispatch(self.payload("test.echo"))
+
+    def test_handler_result_rejects_invalid_unicode(self):
+        broker = ActionBroker({"test.echo": lambda args: {"value": "\\ud800"}})
+        with self.assertRaisesRegex(ActionError, "non-JSON"):
+            broker.dispatch(self.payload("test.echo"))
+
+    def test_handler_result_is_bounded(self):
+        broker = ActionBroker({"test.echo": lambda args: {"value": "x" * (64 * 1024)}})
+        with self.assertRaisesRegex(ActionError, "maximum allowed size"):
+            broker.dispatch(self.payload("test.echo"))
+
+    def test_handler_result_is_normalized_to_json_values(self):
+        broker = ActionBroker({"test.echo": lambda args: {"items": (1, 2)}})
+        result = broker.dispatch(self.payload("test.echo"))
+        self.assertEqual(result["result"], {"items": [1, 2]})
+
     def test_handler_can_be_registered_explicitly(self):
         broker = ActionBroker({"test.echo": lambda args: {"value": args["value"]}})
         self.assertEqual(broker.dispatch(self.payload("test.echo", {"value": "ok"}))["result"]["value"], "ok")

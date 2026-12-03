@@ -39,6 +39,17 @@ class LauncherServiceTests(unittest.TestCase):
             ["org.nexus.FileManager"],
         )
 
+    def test_search_matches_multiple_terms_across_metadata_fields(self):
+        self.assertEqual(
+            [item.desktop_id for item in self.launcher.list_applications("code development")],
+            ["org.nexus.CodeEditor"],
+        )
+        self.assertEqual(
+            [item.desktop_id for item in self.launcher.list_applications("DEVELOPMENT code")],
+            ["org.nexus.CodeEditor"],
+        )
+        self.assertEqual(self.launcher.list_applications("code missing"), [])
+
     def test_favorites_round_trip_and_filter(self):
         self.launcher.set_favorite("org.nexus.Terminal", True)
         self.assertTrue(self.launcher.list_applications("terminal")[0].favorite)

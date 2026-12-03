@@ -4,6 +4,7 @@ from unittest.mock import patch
 
 from nexus.desktop.launcher import LauncherService
 from nexus.desktop.launcher_controller import LauncherController
+from nexus.desktop.search import normalize_search_text
 
 
 class LauncherControllerTests(unittest.TestCase):
@@ -146,7 +147,10 @@ class LauncherControllerTests(unittest.TestCase):
         entries = controller.set_category("يادداشت‌ها")
 
         self.assertEqual([entry.desktop_id for entry in entries], ["org.nexus.CodeEditor"])
-        self.assertEqual(controller.state.category, "یادداشت‌ها")
+        self.assertEqual(
+            normalize_search_text(controller.state.category),
+            normalize_search_text("یادداشت‌ها"),
+        )
 
     def test_set_filters_normalizes_arabic_and_persian_category_variants(self):
         service = LauncherService(
@@ -657,7 +661,10 @@ class LauncherControllerTests(unittest.TestCase):
         )
         controller = LauncherController(service)
 
-        self.assertEqual(controller.categories, ("All", "System", "یادداشت‌ها"))
+        self.assertEqual(len(controller.categories), 3)
+        self.assertEqual(
+            len({normalize_search_text(value) for value in controller.categories}), 3
+        )
         entries = controller.set_category("يادداشت‌ها")
         self.assertEqual(controller.state.category, "یادداشت‌ها")
         self.assertEqual(

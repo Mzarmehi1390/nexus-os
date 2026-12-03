@@ -91,6 +91,26 @@ class TrustedApplicationCatalogTests(unittest.TestCase):
         with self.assertRaises(ActionError):
             load_trusted_catalog(self.path, trusted_uid=self.owner)
 
+
+    def test_rejects_excessive_json_nesting(self):
+        nested = "[" * 70 + "0" + "]" * 70
+        self.path.write_text(
+            '{"version":1,"applications":{},"extra":' + nested + '}',
+            encoding="utf-8",
+        )
+        self.path.chmod(0o644)
+        with self.assertRaisesRegex(ActionError, "nesting depth"):
+            load_trusted_catalog(self.path, trusted_uid=self.owner)
+
+    def test_rejects_non_standard_json_constants(self):
+        self.path.write_text(
+            '{"version":1,"applications":{},"extra":NaN}',
+            encoding="utf-8",
+        )
+        self.path.chmod(0o644)
+        with self.assertRaisesRegex(ActionError, "Non-standard JSON constant"):
+            load_trusted_catalog(self.path, trusted_uid=self.owner)
+
     def test_rejects_non_regular_file(self):
         self.path.mkdir()
         with self.assertRaises(ActionError):

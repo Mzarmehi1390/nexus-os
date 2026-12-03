@@ -7,7 +7,12 @@ import stat
 from pathlib import Path
 from typing import Any
 
-from .action_broker import ActionError, make_application_launcher
+from .action_broker import (
+    ActionError,
+    _reject_json_constant,
+    _validate_json_nesting,
+    make_application_launcher,
+)
 
 DEFAULT_CATALOG_PATH = Path("/usr/share/nexus/applications.json")
 _MAX_CATALOG_BYTES = 64 * 1024
@@ -69,8 +74,12 @@ def load_trusted_catalog(
             with os.fdopen(descriptor, "rb") as stream:
                 descriptor = -1
                 payload = _read_bounded(stream)
+            text = payload.decode("utf-8")
+            _validate_json_nesting(text)
             document = json.loads(
-                payload.decode("utf-8"), object_pairs_hook=_unique_object
+                text,
+                object_pairs_hook=_unique_object,
+                parse_constant=_reject_json_constant,
             )
         finally:
             if descriptor >= 0:
@@ -79,7 +88,7 @@ def load_trusted_catalog(
         raise
     except ActionError:
         raise
-    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+    except (OSError, UnicodeError, json.JSONDecodeError, RecursionError) as exc:
         raise ActionError("Application catalog could not be read") from exc
 
     if not isinstance(document, dict) or set(document) != {"version", "applications"}:

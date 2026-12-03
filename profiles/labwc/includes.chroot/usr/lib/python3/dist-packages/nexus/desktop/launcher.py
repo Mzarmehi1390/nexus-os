@@ -6,30 +6,17 @@ import os
 import re
 import stat
 import tempfile
-import unicodedata
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Mapping, Sequence
 
 from nexus.desktop.preferences import PreferenceError
+from nexus.desktop.search import normalize_search_text
 
 _SAFE_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,127}")
 _MAX_FAVORITES_BYTES = 32 * 1024
 _MAX_SEARCH_LENGTH = 256
 
-def _normalize_search_text(value: str) -> str:
-    """Normalize Unicode text for accent- and diacritic-insensitive search."""
-    normalized = unicodedata.normalize("NFKD", value).casefold()
-    # Arabic and Persian keyboards commonly produce different code points
-    # for the same Kaf/Yeh and hamza-bearing Alef characters.
-    normalized = normalized.translate(str.maketrans({
-        "ي": "ی", "ى": "ی", "ك": "ک",
-        "أ": "ا", "إ": "ا", "آ": "ا", "ٱ": "ا",
-    }))
-    return "".join(
-        character for character in normalized
-        if character != "ـ" and unicodedata.category(character) != "Mn"
-    )
 
 @dataclass(frozen=True)
 class LauncherEntry:
@@ -185,7 +172,7 @@ class LauncherService:
         if not isinstance(favorites_only, bool):
             raise ValueError("Favorites filter must be boolean")
         favorites = self._read_favorites()
-        tokens = _normalize_search_text(query).split()
+        tokens = normalize_search_text(query).split()
         entries: list[LauncherEntry] = []
         for desktop_id in sorted(self._applications, key=str.casefold):
             metadata = self._metadata.get(desktop_id)
@@ -198,7 +185,7 @@ class LauncherService:
             icon = getattr(metadata, "icon", None)
             if favorites_only and desktop_id not in favorites:
                 continue
-            searchable_fields = tuple(_normalize_search_text(field) for field in (name, desktop_id, category))
+            searchable_fields = tuple(normalize_search_text(field) for field in (name, desktop_id, category))
             if tokens and not all(
                 any(token in field for field in searchable_fields) for token in tokens
             ):

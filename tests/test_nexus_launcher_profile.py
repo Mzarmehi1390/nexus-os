@@ -260,6 +260,7 @@ class NexusLauncherProfileTests(unittest.TestCase):
             "nexus/desktop/preferences.py",
             "nexus/desktop/desktop_entries.py",
             "nexus/desktop/launcher.py",
+            "nexus/desktop/search.py",
             "nexus/desktop/locale.py",
             "nexus/desktop/launcher_controller.py",
             "nexus/desktop/launcher_runtime.py",

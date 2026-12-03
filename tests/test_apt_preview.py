@@ -108,13 +108,13 @@ class AptPreviewTests(unittest.TestCase):
         def noisy_runner(command, **kwargs):
             return subprocess.CompletedProcess(
                 command, 0,
-                "0 upgraded, 1 newly installed, 0 to remove.\\x1b[31mALERT\\x1b[0m\\u202e\\x7f",
+                "0 upgraded, 1 newly installed, 0 to remove.\x1b[31mALERT\x1b[0m\u202e\x7f",
                 "",
             )
 
         preview = AptPreviewService(runner=noisy_runner).preview("install", ["curl"])
         self.assertIn("ALERT", preview.summary)
-        for forbidden in ("\\x1b", "\\u202e", "\\x7f", "[31m", "[0m"):
+        for forbidden in ("\x1b", "\u202e", "\x7f", "[31m", "[0m"):
             self.assertNotIn(forbidden, preview.summary)
 
     def test_reports_apt_failure_without_reflecting_repository_output(self):

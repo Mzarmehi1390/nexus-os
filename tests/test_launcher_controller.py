@@ -645,6 +645,25 @@ class LauncherControllerTests(unittest.TestCase):
             [entry.desktop_id for entry in controller.entries],
             ["org.nexus.FileManager", "org.nexus.Terminal"],
         )
+    def test_category_aliases_are_deduplicated_and_selectable_across_keyboards(self):
+        service = LauncherService(
+            self.apps,
+            self.temporary.name,
+            categories={
+                "org.nexus.CodeEditor": "یادداشت‌ها",
+                "org.nexus.Terminal": "يادداشت‌ها",
+                "org.nexus.FileManager": "System",
+            },
+        )
+        controller = LauncherController(service)
+
+        self.assertEqual(controller.categories, ("All", "System", "یادداشت‌ها"))
+        entries = controller.set_category("يادداشت‌ها")
+        self.assertEqual(controller.state.category, "یادداشت‌ها")
+        self.assertEqual(
+            {entry.desktop_id for entry in entries},
+            {"org.nexus.CodeEditor", "org.nexus.Terminal"},
+        )
     def test_refresh_preserves_category_across_unicode_label_variant_changes(self):
         service = LauncherService(
             self.apps,

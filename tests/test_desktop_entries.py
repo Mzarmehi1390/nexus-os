@@ -43,8 +43,8 @@ class DesktopEntryMetadataTests(unittest.TestCase):
     def test_desktop_string_escapes_are_decoded(self):
         self.write_entry(
             "org.example.Editor",
-            "[Desktop Entry]\\nType=Application\\nName=Code\\sEditor\\n"
-            "Icon=editor\\sicon\\n",
+            "[Desktop Entry]\nType=Application\nName=Code\\sEditor\n"
+            "Icon=editor\\sicon\n",
         )
         metadata = load_desktop_metadata(
             self.apps, [self.directory], trusted_uid=os.getuid()
@@ -55,13 +55,12 @@ class DesktopEntryMetadataTests(unittest.TestCase):
     def test_invalid_desktop_string_escape_is_not_exposed(self):
         self.write_entry(
             "org.example.Editor",
-            "[Desktop Entry]\\nType=Application\\nName=Bad\\qName\\n",
+            "[Desktop Entry]\nType=Application\nName=Bad\\qName\n",
         )
         metadata = load_desktop_metadata(
             self.apps, [self.directory], trusted_uid=os.getuid()
         )
         self.assertNotIn("org.example.Editor", metadata)
-
     def test_localized_name_prefers_full_locale_then_language_fallback(self):
         self.write_entry(
             "org.example.Editor",

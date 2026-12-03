@@ -645,9 +645,6 @@ class LauncherControllerTests(unittest.TestCase):
             [entry.desktop_id for entry in controller.entries],
             ["org.nexus.FileManager", "org.nexus.Terminal"],
         )
-if __name__ == "__main__":
-    unittest.main()
-
     def test_refresh_preserves_category_across_unicode_label_variant_changes(self):
         service = LauncherService(
             self.apps,

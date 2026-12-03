@@ -72,7 +72,7 @@ class NexusLauncherProfileTests(unittest.TestCase):
         self.assertIn("Gtk.TextDirection.RTL", source)
         self.assertIn("Gtk.TextDirection.LTR", source)
         self.assertIn("def _desktop_text_alignment", source)
-        self.assertIn("Gtk.TextDirection.RTL else 0.0", source)
+        self.assertIn("return text_alignment(locale_name)", source)
         self.assertIn("name.set_xalign(_desktop_text_alignment())", source)
         self.assertIn("detail.set_xalign(_desktop_text_alignment())", source)
         self.assertIn("title.set_xalign(_desktop_text_alignment())", source)

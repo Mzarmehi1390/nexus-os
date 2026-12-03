@@ -27,8 +27,8 @@ class LauncherController:
         self._favorites_only = False
         self._entries: list[LauncherEntry] = []
         self._selected_index = 0
+        self._categories = (self.ALL_CATEGORIES,)
         self.refresh()
-        self._categories = self._build_categories(self._entries)
 
     @classmethod
     def _build_categories(cls, entries: list[LauncherEntry]) -> tuple[str, ...]:
@@ -73,6 +73,12 @@ class LauncherController:
 
     def refresh(self) -> tuple[LauncherEntry, ...]:
         previous_id = self.selected_entry.desktop_id if self.selected_entry else None
+        catalog_entries = self._service.list_applications()
+        categories = self._build_categories(catalog_entries)
+        if self._category not in categories:
+            self._category = self.ALL_CATEGORIES
+        self._categories = categories
+
         entries = self._service.list_applications(
             self._query, favorites_only=self._favorites_only
         )

@@ -66,6 +66,22 @@ class ActionBrokerTests(unittest.TestCase):
         payload = self.payload("test.echo", {"value": 'escaped quote: " and bracket: ['})
         broker = ActionBroker({"test.echo": lambda args: {"value": args["value"]}})
         self.assertEqual(broker.dispatch(payload)["result"]["value"], 'escaped quote: " and bracket: [')
+    def test_mismatched_json_delimiters_are_rejected(self):
+        for payload in (
+            '{"version":1,"action":"test.echo","arguments":{"value":[}}',
+            '{"version":1,"action":"test.echo","arguments":{}}]',
+            '{"version":1,"action":"test.echo","arguments":{"value":[1}',
+        ):
+            with self.subTest(payload=payload), self.assertRaises(ActionError):
+                ActionBroker.parse(payload)
+
+    def test_unterminated_json_strings_and_containers_are_rejected(self):
+        for payload in (
+            '{"version":1,"action":"test.echo","arguments":{"value":"unterminated}',
+            '{"version":1,"action":"test.echo","arguments":{"value":[1,2}',
+        ):
+            with self.subTest(payload=payload), self.assertRaises(ActionError):
+                ActionBroker.parse(payload)
     def test_json_nesting_limit_rejects_before_dispatch(self):
         payload = '{"version":1,"action":"test.echo","arguments":{"value":' + ("[" * 65) + "0" + ("]" * 65) + "}}"
         broker = ActionBroker({"test.echo": lambda args: {}})

@@ -42,27 +42,30 @@ def _reject_json_constant(value: str) -> None:
 
 def _validate_json_nesting(payload: str) -> None:
     """Bound structural JSON nesting without counting delimiters inside strings."""
-    depth = 0
+    stack: list[str] = []
     in_string = False
     escaped = False
+    matching = {"]": "[", "}": "{"}
     for character in payload:
         if in_string:
             if escaped:
                 escaped = False
             elif character == "\\":
                 escaped = True
-            elif character == '"':
+            elif character == '"' :
                 in_string = False
             continue
-        if character == '"':
+        if character == '"' :
             in_string = True
         elif character in "[{":
-            depth += 1
-            if depth > 64:
+            stack.append(character)
+            if len(stack) > 64:
                 raise ActionError("Payload exceeds the maximum JSON nesting depth")
         elif character in "]}":
-            depth -= 1
-
+            if not stack or stack.pop() != matching[character]:
+                raise ActionError("Payload contains mismatched JSON delimiters")
+    if in_string or stack:
+        raise ActionError("Payload contains an unterminated JSON string or structure")
 
 class ActionBroker:
     """Dispatch only explicitly registered handlers; never execute model shell text."""

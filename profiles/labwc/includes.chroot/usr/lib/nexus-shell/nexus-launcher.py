@@ -410,7 +410,7 @@ class NexusLauncher(Gtk.Application):
                 self.quit()
             return True
         if event.state & Gdk.ModifierType.CONTROL_MASK:
-            if event.keyval in (Gdk.KEY_f, Gdk.KEY_F):
+            if event.keyval in (Gdk.KEY_f, Gdk.KEY_F, Gdk.KEY_l, Gdk.KEY_L):
                 self.search.grab_focus()
                 self.search.select_region(0, -1)
                 return True

@@ -31,9 +31,9 @@ class LauncherController:
         self.refresh()
 
     @classmethod
-    def _build_categories(cls, entries: list[LauncherEntry]) -> tuple[str, ...]:
+    def _build_categories(cls, categories: tuple[str, ...]) -> tuple[str, ...]:
         values = sorted(
-            {entry.category for entry in entries},
+            set(categories),
             key=lambda value: (value.casefold(), value),
         )
         unique: list[str] = []
@@ -74,9 +74,7 @@ class LauncherController:
     def refresh(self) -> tuple[LauncherEntry, ...]:
         previous_id = self.selected_entry.desktop_id if self.selected_entry else None
         category_values = self._service.list_categories()
-        categories = self._build_categories(
-            [LauncherEntry("", "", value, False) for value in category_values]
-        )
+        categories = self._build_categories(category_values)
         if self._category not in categories:
             self._category = self.ALL_CATEGORIES
         self._categories = categories

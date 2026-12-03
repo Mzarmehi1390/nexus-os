@@ -278,6 +278,20 @@ class DesktopEntryMetadataTests(unittest.TestCase):
         )
         self.assertNotIn("org.example.Editor", metadata)
 
+    def test_symlinked_parent_of_application_root_is_rejected(self):
+        real_parent = Path(self.temporary.name) / "real-parent"
+        real_parent.mkdir(mode=0o755)
+        real_parent.chmod(0o755)
+        real_root = real_parent / "applications"
+        real_root.mkdir(mode=0o755)
+        real_root.chmod(0o755)
+        linked_parent = Path(self.temporary.name) / "linked-parent"
+        linked_parent.symlink_to(real_parent, target_is_directory=True)
+        with self.assertRaises(PreferenceError):
+            load_desktop_metadata(
+                self.apps, [linked_parent / "applications"], trusted_uid=os.getuid()
+            )
+
     def test_symlinked_application_root_is_rejected(self):
         real_root = Path(self.temporary.name) / "real-applications"
         real_root.mkdir(mode=0o755)

@@ -218,6 +218,27 @@ def _read_desktop_file_at(directory_fd: int, filename: str, trusted_uid: int) ->
         os.close(descriptor)
 
 
+def _open_directory_without_symlinks(path: Path, flags: int) -> int:
+    """Open an absolute directory path one component at a time.
+
+    O_NOFOLLOW on the final component alone does not protect ancestors.
+    Descriptor-relative traversal ensures no component in the configured
+    root path can redirect discovery through a symlink.
+    """
+    if not path.is_absolute() or any(part in (".", "..") for part in path.parts[1:]):
+        raise PreferenceError("Application directory path must be normalized and absolute")
+    descriptor = os.open("/", flags)
+    try:
+        for component in path.parts[1:]:
+            child = os.open(component, flags, dir_fd=descriptor)
+            os.close(descriptor)
+            descriptor = child
+        return descriptor
+    except OSError:
+        os.close(descriptor)
+        raise
+
+
 def load_desktop_metadata(
     applications: Mapping[str, Sequence[str]],
     directories: Sequence[str | os.PathLike[str]] = (
@@ -255,8 +276,8 @@ def load_desktop_metadata(
         flags = os.O_RDONLY | getattr(os, "O_CLOEXEC", 0) | getattr(os, "O_DIRECTORY", 0)
         flags |= getattr(os, "O_NOFOLLOW", 0)
         try:
-            root_fd = os.open(directory, flags)
-        except OSError as exc:
+            root_fd = _open_directory_without_symlinks(directory, flags)
+        except (OSError, PreferenceError) as exc:
             raise PreferenceError("Application directory could not be opened safely") from exc
         try:
             opened_root = os.fstat(root_fd)

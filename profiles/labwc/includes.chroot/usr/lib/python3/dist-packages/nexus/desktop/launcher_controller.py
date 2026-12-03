@@ -43,9 +43,16 @@ class LauncherController:
     def categories(self) -> tuple[str, ...]:
         values = sorted(
             {entry.category for entry in self._service.list_applications()},
-            key=str.casefold,
+            key=lambda value: (value.casefold(), value),
         )
-        return (self.ALL_CATEGORIES, *values)
+        unique: list[str] = []
+        seen: set[str] = set()
+        for value in values:
+            folded = value.casefold()
+            if folded not in seen:
+                unique.append(value)
+                seen.add(folded)
+        return (self.ALL_CATEGORIES, *unique)
 
     @property
     def state(self) -> LauncherState:
@@ -64,7 +71,11 @@ class LauncherController:
             self._query, favorites_only=self._favorites_only
         )
         if self._category != self.ALL_CATEGORIES:
-            entries = [entry for entry in entries if entry.category == self._category]
+            selected_category = self._category.casefold()
+            entries = [
+                entry for entry in entries
+                if entry.category.casefold() == selected_category
+            ]
         self._entries = entries
 
         if previous_id is not None:
@@ -88,7 +99,11 @@ class LauncherController:
     def set_category(self, category: str) -> tuple[LauncherEntry, ...]:
         if not isinstance(category, str) or category not in self.categories:
             raise ValueError("Unknown launcher category")
-        self._category = category
+        canonical = next(
+            value for value in self.categories
+            if value.casefold() == category.casefold()
+        )
+        self._category = canonical
         return self.refresh()
 
     def set_favorites_only(self, enabled: bool) -> tuple[LauncherEntry, ...]:

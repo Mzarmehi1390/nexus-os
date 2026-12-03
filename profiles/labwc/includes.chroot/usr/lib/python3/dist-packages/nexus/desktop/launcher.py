@@ -83,7 +83,7 @@ class LauncherService:
         if (
             not stat.S_ISDIR(directory_info.st_mode)
             or directory_info.st_uid != os.getuid()
-            or directory_info.st_mode & (stat.S_IWGRP | stat.S_IWOTH)
+            or directory_info.st_mode & (stat.S_IRWXG | stat.S_IRWXO)
         ):
             raise PreferenceError("Launcher config directory is not trusted")
 
@@ -136,7 +136,7 @@ class LauncherService:
             if (
                 not stat.S_ISDIR(directory_info.st_mode)
                 or directory_info.st_uid != os.getuid()
-                or directory_info.st_mode & (stat.S_IWGRP | stat.S_IWOTH)
+                or directory_info.st_mode & (stat.S_IRWXG | stat.S_IRWXO)
             ):
                 raise PreferenceError("Nexus config path must be a trusted directory")
             if self.favorites_path.is_symlink():

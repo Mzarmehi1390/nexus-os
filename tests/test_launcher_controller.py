@@ -43,6 +43,15 @@ class LauncherControllerTests(unittest.TestCase):
         # Categories are snapshotted at initialization; applying filters reads once.
         self.assertEqual(listing.call_count, 1)
 
+    def test_set_filters_skips_catalog_read_when_values_are_unchanged(self):
+        before = self.controller.entries
+        with patch.object(self.service, "list_applications", wraps=self.service.list_applications) as listing:
+            entries = self.controller.set_filters(
+                query="", category="All", favorites_only=False
+            )
+        self.assertEqual(entries, before)
+        listing.assert_not_called()
+
     def test_set_filters_rolls_back_all_values_when_refresh_fails(self):
         before = self.controller.state
         with patch.object(self.service, "list_applications", side_effect=RuntimeError("storage unavailable")):

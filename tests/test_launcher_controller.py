@@ -1,5 +1,6 @@
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from nexus.desktop.launcher import LauncherService
 from nexus.desktop.launcher_controller import LauncherController
@@ -152,6 +153,21 @@ class LauncherControllerTests(unittest.TestCase):
             [entry.desktop_id for entry in self.controller.entries],
             ["org.nexus.Terminal"],
         )
+
+    def test_filter_state_rolls_back_when_refresh_fails(self):
+        setters = (
+            (lambda: self.controller.set_query("terminal"), "query", ""),
+            (lambda: self.controller.set_category("System"), "category", "All"),
+            (lambda: self.controller.set_favorites_only(True), "favorites_only", False),
+        )
+        for setter, field, original in setters:
+            with self.subTest(field=field):
+                before = self.controller.state
+                with patch.object(self.service, "list_applications", side_effect=RuntimeError("storage unavailable")):
+                    with self.assertRaises(RuntimeError):
+                        setter()
+                self.assertEqual(getattr(self.controller.state, field), original)
+                self.assertEqual(self.controller.state, before)
 
     def test_unknown_key_does_not_change_selection(self):
         before = self.controller.selected_entry.desktop_id

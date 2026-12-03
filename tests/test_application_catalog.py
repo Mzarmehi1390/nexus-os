@@ -1,3 +1,4 @@
+import io
 import json
 import os
 import tempfile
@@ -5,7 +6,7 @@ import unittest
 from pathlib import Path
 
 from nexus.intelligence.action_broker import ActionError
-from nexus.intelligence.application_catalog import load_trusted_catalog
+from nexus.intelligence.application_catalog import _read_bounded, load_trusted_catalog
 
 
 class TrustedApplicationCatalogTests(unittest.TestCase):
@@ -26,6 +27,11 @@ class TrustedApplicationCatalogTests(unittest.TestCase):
                 "org.example.editor": ["/usr/bin/env", "python3", "--version"]
             },
         }
+
+    def test_bounded_reader_rejects_growth_past_catalog_limit(self):
+        payload = b' ' * (64 * 1024 + 1)
+        with self.assertRaises(ActionError):
+            _read_bounded(io.BytesIO(payload))
 
     def test_loads_fixed_argument_arrays(self):
         self.write_catalog(self.valid_document())

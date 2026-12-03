@@ -13,6 +13,14 @@ DEFAULT_CATALOG_PATH = Path("/usr/share/nexus/applications.json")
 _MAX_CATALOG_BYTES = 64 * 1024
 
 
+def _read_bounded(stream) -> bytes:
+    """Read at most the catalog limit, even if the file grows after fstat."""
+    payload = stream.read(_MAX_CATALOG_BYTES + 1)
+    if len(payload) > _MAX_CATALOG_BYTES:
+        raise ActionError("Application catalog is too large")
+    return payload
+
+
 def _unique_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
     result: dict[str, Any] = {}
     for key, value in pairs:
@@ -58,9 +66,12 @@ def load_trusted_catalog(
                 raise ActionError("Application catalog permissions are not trusted")
             if opened.st_size > _MAX_CATALOG_BYTES:
                 raise ActionError("Application catalog is too large")
-            with os.fdopen(descriptor, "r", encoding="utf-8") as stream:
+            with os.fdopen(descriptor, "rb") as stream:
                 descriptor = -1
-                document = json.load(stream, object_pairs_hook=_unique_object)
+                payload = _read_bounded(stream)
+            document = json.loads(
+                payload.decode("utf-8"), object_pairs_hook=_unique_object
+            )
         finally:
             if descriptor >= 0:
                 os.close(descriptor)

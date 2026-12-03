@@ -146,6 +146,8 @@ class LauncherController:
             self.select_first()
         elif key == "End":
             self.select_last()
+        elif key == "Escape" and self._query:
+            self.set_query("")
         elif key == "Enter":
             return self.activate_selected()
         return None

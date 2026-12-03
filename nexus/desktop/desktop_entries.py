@@ -174,6 +174,50 @@ def _parse_metadata(data: bytes, locale_name: str | None = None) -> DesktopAppli
     return DesktopApplicationMetadata(name=name, category=category, icon=icon)
 
 
+_MAX_DIRECTORY_DEPTH = 32
+_MAX_DESKTOP_ENTRIES = 10000
+
+
+def _read_desktop_file_at(directory_fd: int, filename: str, trusted_uid: int) -> bytes:
+    """Open one entry relative to an already trusted directory descriptor."""
+    before = os.stat(filename, dir_fd=directory_fd, follow_symlinks=False)
+    if not stat.S_ISREG(before.st_mode):
+        raise PreferenceError("Desktop entry must be a regular file")
+    if before.st_uid != trusted_uid:
+        raise PreferenceError("Desktop entry has an untrusted owner")
+    if before.st_mode & (stat.S_IWGRP | stat.S_IWOTH):
+        raise PreferenceError("Desktop entry is writable by other users")
+    if before.st_size > _MAX_DESKTOP_FILE_BYTES:
+        raise PreferenceError("Desktop entry is too large")
+
+    flags = os.O_RDONLY | getattr(os, "O_CLOEXEC", 0) | getattr(os, "O_NOFOLLOW", 0)
+    descriptor = os.open(filename, flags, dir_fd=directory_fd)
+    try:
+        opened = os.fstat(descriptor)
+        if (
+            not stat.S_ISREG(opened.st_mode)
+            or (opened.st_dev, opened.st_ino) != (before.st_dev, before.st_ino)
+            or opened.st_uid != trusted_uid
+            or opened.st_mode & (stat.S_IWGRP | stat.S_IWOTH)
+            or opened.st_size > _MAX_DESKTOP_FILE_BYTES
+        ):
+            raise PreferenceError("Desktop entry changed or is not trusted")
+        chunks = []
+        remaining = _MAX_DESKTOP_FILE_BYTES + 1
+        while remaining:
+            chunk = os.read(descriptor, min(8192, remaining))
+            if not chunk:
+                break
+            chunks.append(chunk)
+            remaining -= len(chunk)
+        data = b"".join(chunks)
+        if len(data) > _MAX_DESKTOP_FILE_BYTES:
+            raise PreferenceError("Desktop entry is too large")
+        return data
+    finally:
+        os.close(descriptor)
+
+
 def load_desktop_metadata(
     applications: Mapping[str, Sequence[str]],
     directories: Sequence[str | os.PathLike[str]] = (
@@ -186,9 +230,11 @@ def load_desktop_metadata(
 ) -> dict[str, DesktopApplicationMetadata]:
     """Intersect trusted launch IDs with root-owned .desktop metadata.
 
+    Traversal is descriptor-relative: every child directory and entry is
+    opened without following symlinks, avoiding path-based check/use races.
     Directories and files must be owned by trusted_uid and not group/world
-    writable. Invalid entries are ignored; unsafe directory configuration
-    fails closed. Desktop Exec values are never used.
+    writable. Invalid entries are ignored; unsafe root configuration fails
+    closed. Desktop Exec values are never used.
     """
     result: dict[str, DesktopApplicationMetadata] = {}
     for directory_value in directories:
@@ -206,41 +252,86 @@ def load_desktop_metadata(
         ):
             raise PreferenceError("Application directory is not trusted")
 
+        flags = os.O_RDONLY | getattr(os, "O_CLOEXEC", 0) | getattr(os, "O_DIRECTORY", 0)
+        flags |= getattr(os, "O_NOFOLLOW", 0)
         try:
-            paths = []
-            for current, subdirectories, filenames in os.walk(
-                directory, topdown=True, followlinks=False
+            root_fd = os.open(directory, flags)
+        except OSError as exc:
+            raise PreferenceError("Application directory could not be opened safely") from exc
+        try:
+            opened_root = os.fstat(root_fd)
+            if (
+                not stat.S_ISDIR(opened_root.st_mode)
+                or (opened_root.st_dev, opened_root.st_ino) != (info.st_dev, info.st_ino)
+                or opened_root.st_uid != trusted_uid
+                or opened_root.st_mode & (stat.S_IWGRP | stat.S_IWOTH)
             ):
-                current_path = Path(current)
-                safe_subdirectories = []
-                for subdirectory in sorted(subdirectories):
-                    child = current_path / subdirectory
+                raise PreferenceError("Application directory changed or is not trusted")
+
+            visited = [0]
+
+            def scan(directory_fd: int, prefix: str, depth: int) -> None:
+                if depth > _MAX_DIRECTORY_DEPTH:
+                    return
+                try:
+                    names = sorted(os.listdir(directory_fd))
+                except OSError as exc:
+                    raise PreferenceError("Application directory could not be scanned") from exc
+                for name in names:
+                    visited[0] += 1
+                    if visited[0] > _MAX_DESKTOP_ENTRIES:
+                        raise PreferenceError("Application directory contains too many entries")
                     try:
-                        child_info = child.lstat()
+                        child_info = os.stat(
+                            name, dir_fd=directory_fd, follow_symlinks=False
+                        )
                     except OSError:
                         continue
+                    if stat.S_ISDIR(child_info.st_mode):
+                        if (
+                            child_info.st_uid != trusted_uid
+                            or child_info.st_mode & (stat.S_IWGRP | stat.S_IWOTH)
+                        ):
+                            continue
+                        child_fd = -1
+                        try:
+                            child_fd = os.open(name, flags, dir_fd=directory_fd)
+                            opened_child = os.fstat(child_fd)
+                            if (
+                                not stat.S_ISDIR(opened_child.st_mode)
+                                or (opened_child.st_dev, opened_child.st_ino)
+                                != (child_info.st_dev, child_info.st_ino)
+                                or opened_child.st_uid != trusted_uid
+                                or opened_child.st_mode & (stat.S_IWGRP | stat.S_IWOTH)
+                            ):
+                                continue
+                            scan(child_fd, f"{prefix}{name}/", depth + 1)
+                        except OSError:
+                            continue
+                        finally:
+                            if child_fd >= 0:
+                                os.close(child_fd)
+                        continue
+
+                    if not name.endswith(".desktop") or not stat.S_ISREG(child_info.st_mode):
+                        continue
+                    relative = f"{prefix}{name}"
+                    desktop_id = relative[:-len(".desktop")].replace("/", "-")
                     if (
-                        stat.S_ISDIR(child_info.st_mode)
-                        and child_info.st_uid == trusted_uid
-                        and not child_info.st_mode & (stat.S_IWGRP | stat.S_IWOTH)
+                        desktop_id not in applications
+                        or not _SAFE_DESKTOP_ID.fullmatch(desktop_id)
+                        or desktop_id in result
                     ):
-                        safe_subdirectories.append(subdirectory)
-                subdirectories[:] = safe_subdirectories
-                for filename in filenames:
-                    if filename.endswith(".desktop"):
-                        paths.append(current_path / filename)
-        except OSError as exc:
-            raise PreferenceError("Application directory could not be scanned") from exc
-        for path in sorted(paths):
-            relative = path.relative_to(directory).as_posix()
-            desktop_id = relative[:-len(".desktop")].replace("/", "-")
-            if desktop_id not in applications or not _SAFE_DESKTOP_ID.fullmatch(desktop_id):
-                continue
-            try:
-                metadata = _parse_metadata(_read_desktop_file(path, trusted_uid), locale_name)
-            except (OSError, PreferenceError):
-                continue
-            if metadata is not None and desktop_id not in result:
-                # Earlier directories have higher precedence (e.g. /usr/local).
-                result[desktop_id] = metadata
+                        continue
+                    try:
+                        data = _read_desktop_file_at(directory_fd, name, trusted_uid)
+                        metadata = _parse_metadata(data, locale_name)
+                    except (OSError, PreferenceError):
+                        continue
+                    if metadata is not None:
+                        result[desktop_id] = metadata
+
+            scan(root_fd, "", 0)
+        finally:
+            os.close(root_fd)
     return result

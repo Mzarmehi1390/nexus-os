@@ -24,6 +24,8 @@ _MAX_OUTPUT = 2 * 1024 * 1024
 _MAX_CHANGES = 256
 _MAX_SUMMARY_BYTES = 8 * 1024
 _MAX_VERSION_LENGTH = 256
+# Remove complete terminal escapes before filtering remaining Unicode controls.
+_ANSI_ESCAPE = re.compile(r"\x1b(?:\[[0-?]*[ -/]*[@-~]|\][^\x07]*(?:\x07|\x1b\\))")
 
 
 @dataclass(frozen=True)
@@ -161,7 +163,10 @@ class AptPreviewService:
         # APT summaries can include repository-controlled text. Strip Unicode
         # control/format characters before exposing them to desktop clients.
         summary_lines = [
-            "".join(char for char in line if unicodedata.category(char) not in {"Cc", "Cf", "Cs"})
+            "".join(
+                char for char in _ANSI_ESCAPE.sub("", line)
+                if unicodedata.category(char) not in {"Cc", "Cf", "Cs"}
+            )
             for line in summary_lines
         ]
         summary = "\n".join(summary_lines)

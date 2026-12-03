@@ -117,14 +117,26 @@ class DesktopEntryMetadataTests(unittest.TestCase):
             locale_name="sr_RS.UTF-8@latin",
         )
         self.assertEqual(metadata["org.example.Editor"].name, "Urednik")
-    def test_hidden_and_nodisplay_entries_are_skipped(self):
-        self.write_entry(
-            "org.example.Editor",
-            "[Desktop Entry]\nType=Application\nName=Secret\nHidden=true\n",
-        )
-        self.assertEqual(
-            load_desktop_metadata(self.apps, [self.directory], trusted_uid=os.getuid()), {}
-        )
+    def test_hidden_and_nodisplay_entries_are_not_exposed_by_launcher(self):
+        for visibility_key in ("Hidden", "NoDisplay"):
+            with self.subTest(visibility_key=visibility_key):
+                self.write_entry(
+                    "org.example.Editor",
+                    "[Desktop Entry]\nType=Application\nName=Secret\n"
+                    + visibility_key + "=true\n",
+                )
+                metadata = load_desktop_metadata(
+                    self.apps, [self.directory], trusted_uid=os.getuid()
+                )
+                self.assertFalse(metadata["org.example.Editor"].visible)
+                launcher = LauncherService(
+                    self.apps, Path(self.temporary.name) / "config",
+                    metadata=metadata,
+                )
+                self.assertEqual(
+                    [entry.desktop_id for entry in launcher.list_applications()],
+                    ["org.example.Terminal"],
+                )
 
     def test_non_application_entries_are_skipped(self):
         self.write_entry(

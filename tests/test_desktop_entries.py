@@ -106,6 +106,17 @@ class DesktopEntryMetadataTests(unittest.TestCase):
         )
         self.assertEqual(metadata["org.example.Editor"].name, "Urednik")
 
+    def test_modifier_locale_fallback_precedes_unmodified_region(self):
+        self.write_entry(
+            "org.example.Editor",
+            "[Desktop Entry]\\nType=Application\\nName=Default Editor\\n"
+            "Name[sr_RS]=Serbian regional editor\\nName[sr@latin]=Urednik\\n",
+        )
+        metadata = load_desktop_metadata(
+            self.apps, [self.directory], trusted_uid=os.getuid(),
+            locale_name="sr_RS.UTF-8@latin",
+        )
+        self.assertEqual(metadata["org.example.Editor"].name, "Urednik")
     def test_hidden_and_nodisplay_entries_are_skipped(self):
         self.write_entry(
             "org.example.Editor",

@@ -80,6 +80,8 @@ class LauncherController:
     def set_query(self, query: str) -> tuple[LauncherEntry, ...]:
         if not isinstance(query, str):
             raise ValueError("Search query must be text")
+        if len(query) > 256:
+            raise ValueError("Search query is too long")
         self._query = query
         return self.refresh()
 

@@ -97,12 +97,14 @@ class LauncherController:
         return self.refresh()
 
     def set_category(self, category: str) -> tuple[LauncherEntry, ...]:
-        if not isinstance(category, str) or category not in self.categories:
+        if not isinstance(category, str):
             raise ValueError("Unknown launcher category")
-        canonical = next(
-            value for value in self.categories
-            if value.casefold() == category.casefold()
-        )
+        canonical_categories = {
+            value.casefold(): value for value in self.categories
+        }
+        canonical = canonical_categories.get(category.casefold())
+        if canonical is None:
+            raise ValueError("Unknown launcher category")
         self._category = canonical
         return self.refresh()
 

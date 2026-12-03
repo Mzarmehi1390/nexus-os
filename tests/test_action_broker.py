@@ -187,6 +187,10 @@ class ActionBrokerTests(unittest.TestCase):
         self.assertEqual(result["result"]["pid"], 42)
         self.assertEqual(popen.call_args.args[0], [executable, "fixed"])
         self.assertTrue(popen.call_args.kwargs["close_fds"])
+        fd = popen.call_args.kwargs["pass_fds"][0]
+        self.assertEqual(popen.call_args.kwargs["executable"], f"/proc/self/fd/{fd}")
+        self.assertTrue(os.fstat(fd).st_mode)
+        self.assertFalse(os.path.exists(f"/proc/self/fd/{fd}"))
 
     def test_launcher_rejects_excessive_catalog_entries(self):
         catalog = {f"org.example.app{i}": ["/bin/echo"] for i in range(4097)}
@@ -206,6 +210,26 @@ class ActionBrokerTests(unittest.TestCase):
         command = ["/bin/echo"] + ["x" * 1024] * 16
         with self.assertRaisesRegex(ActionError, "argument size"):
             create_default_broker(applications={"org.example.test": command})
+
+    def test_launcher_rejects_executable_replaced_by_symlink(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as temporary:
+            executable = os.path.join(temporary, "trusted-app")
+            with open(executable, "w", encoding="utf-8") as stream:
+                stream.write("#!/bin/sh\\nexit 0\\n")
+            os.chmod(executable, 0o755)
+            broker = create_default_broker(
+                applications={"org.nexus.test": [executable]}
+            )
+            os.unlink(executable)
+            os.symlink("/bin/echo", executable)
+            with patch("nexus.intelligence.action_broker.subprocess.Popen") as popen:
+                with self.assertRaisesRegex(ActionError, "could not be started"):
+                    broker.dispatch(
+                        self.payload("app.launch", {"desktop_id": "org.nexus.test"})
+                    )
+            popen.assert_not_called()
 
     def test_launcher_rejects_unknown_application(self):
         broker = create_default_broker(applications={"org.nexus.test": ["/bin/echo"]})

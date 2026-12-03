@@ -208,14 +208,30 @@ def make_application_launcher(catalog: Mapping[str, Sequence[str]]) -> Handler:
         command = trusted.get(desktop_id)
         if command is None:
             raise ActionError("Application is not in the trusted launch catalog")
+        executable_fd = -1
         try:
-            process = subprocess.Popen(
-                list(command), stdin=subprocess.DEVNULL,
-                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                close_fds=True, start_new_session=True,
+            executable_fd = os.open(
+                command[0],
+                os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC | os.O_NONBLOCK,
             )
+            executable_info = os.fstat(executable_fd)
+            if not stat.S_ISREG(executable_info.st_mode):
+                raise ActionError("Application executable must be an executable regular file")
+            process = subprocess.Popen(
+                list(command),
+                executable=f"/proc/self/fd/{executable_fd}",
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                close_fds=True, pass_fds=(executable_fd,),
+                start_new_session=True,
+            )
+        except ActionError:
+            raise
         except OSError as exc:
             raise ActionError("Application could not be started") from exc
+        finally:
+            if executable_fd >= 0:
+                os.close(executable_fd)
         return {"desktop_id": desktop_id, "pid": process.pid}
 
     return launch

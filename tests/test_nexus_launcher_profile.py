@@ -47,6 +47,15 @@ class NexusLauncherProfileTests(unittest.TestCase):
         self.assertIn('Gtk.CheckButton(label=_ui_text("favorites"))', source)
         self.assertIn('"category_all": "همهٔ برنامه‌ها"', source)
         self.assertIn('"category_development": "توسعه"', source)
+        for translated in (
+            "category_audio_video", "category_education", "category_games",
+            "category_graphics", "category_internet", "category_office",
+            "category_science", "category_settings", "category_other",
+        ):
+            self.assertIn(f'"{translated}"', source)
+        self.assertIn('"Audio & Video": "category_audio_video"', source)
+        self.assertIn('"Utilities": "category_utility"', source)
+        self.assertIn("value: _ui_text(key) if key else value", source)
         self.assertIn('self._category_values[label] = value', source)
         self.assertIn('self.controller.set_category(category_value)', source)
     def test_launcher_sets_direction_from_rtl_locale(self):

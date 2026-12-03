@@ -231,6 +231,19 @@ class ActionBrokerTests(unittest.TestCase):
         with self.assertRaisesRegex(ActionError, "executable is unavailable"):
             create_default_broker(applications={"org.nexus.test": [missing]})
 
+    def test_catalog_rejects_non_executable_regular_file(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as temporary:
+            executable = os.path.join(temporary, "not-executable")
+            with open(executable, "w", encoding="utf-8") as stream:
+                stream.write("not an executable")
+            os.chmod(executable, 0o644)
+            with self.assertRaisesRegex(ActionError, "executable regular file"):
+                create_default_broker(
+                    applications={"org.nexus.test": [executable]}
+                )
+
     def test_launcher_rejects_invalid_unicode_in_trusted_arguments(self):
         with self.assertRaisesRegex(ActionError, "invalid Unicode"):
             create_default_broker(

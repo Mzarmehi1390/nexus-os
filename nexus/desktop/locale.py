@@ -6,17 +6,21 @@ from collections.abc import Mapping
 
 RTL_LANGUAGES = frozenset({"ar", "fa", "he", "ur", "ps", "sd", "ug", "yi"})
 RTL_SCRIPTS = frozenset({"adlm", "arab", "hebr", "mand", "nkoo", "rohg", "syrc", "thaa"})
+_POSIX_SCRIPT_MODIFIERS = {"arabic": "Arab", "cyrillic": "Cyrl", "devanagari": "Deva", "latin": "Latn"}
 
 
 def _locale_parts(locale_name: str) -> tuple[str, str | None]:
     """Return normalized language and optional ISO 15924 script subtags."""
-    normalized = locale_name.split(".", 1)[0].split("@", 1)[0]
+    base, separator, modifier = locale_name.partition("@")
+    normalized = base.split(".", 1)[0]
     parts = normalized.replace("-", "_").split("_")
     language = parts[0].lower() if parts else ""
     script = next(
         (part.title() for part in parts[1:] if len(part) == 4 and part.isalpha()),
         None,
     )
+    if script is None and separator:
+        script = _POSIX_SCRIPT_MODIFIERS.get(modifier.lower())
     return language, script.lower() if script else None
 
 

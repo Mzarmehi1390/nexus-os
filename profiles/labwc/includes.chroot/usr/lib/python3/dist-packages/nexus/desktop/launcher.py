@@ -152,7 +152,7 @@ class LauncherService:
             with os.fdopen(descriptor, "w", encoding="utf-8") as stream:
                 descriptor = -1
                 json.dump(sorted(favorites), stream, ensure_ascii=False)
-                stream.write("\\n")
+                stream.write("\n")
                 stream.flush()
                 os.fsync(stream.fileno())
             os.replace(temporary_name, "launcher-favorites.json", src_dir_fd=directory_fd, dst_dir_fd=directory_fd)

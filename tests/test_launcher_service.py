@@ -61,6 +61,19 @@ class LauncherServiceTests(unittest.TestCase):
         self.assertEqual(self.launcher.list_applications(favorites_only=True), [])
         self.assertEqual(self.launcher.favorites_path.stat().st_mode & 0o777, 0o600)
 
+    def test_favorites_are_prioritized_with_stable_order(self):
+        self.launcher.set_favorite("org.nexus.Terminal", True)
+        self.launcher.set_favorite("org.nexus.CodeEditor", True)
+        entries = self.launcher.list_applications()
+        self.assertEqual(
+            [entry.desktop_id for entry in entries],
+            ["org.nexus.CodeEditor", "org.nexus.Terminal", "org.nexus.FileManager"],
+        )
+        self.assertEqual(
+            [entry.desktop_id for entry in self.launcher.list_applications(favorites_only=True)],
+            ["org.nexus.CodeEditor", "org.nexus.Terminal"],
+        )
+
     def test_unknown_app_cannot_be_favorited(self):
         with self.assertRaises(ValueError):
             self.launcher.set_favorite("org.malicious.Command", True)

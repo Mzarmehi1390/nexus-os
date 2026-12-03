@@ -19,6 +19,7 @@ class PackageManagerError(RuntimeError):
 
 _PACKAGE_NAME = re.compile(r"[a-z0-9][a-z0-9+.-]{0,127}\Z")
 _ARCHITECTURE = re.compile(r"[a-z0-9][a-z0-9-]*\Z")
+_DEBIAN_VERSION = re.compile(r"(?:[0-9]+:)?[0-9][A-Za-z0-9.+~:-]*\\Z")
 _MAX_PACKAGES = 32
 _MAX_OUTPUT = 2 * 1024 * 1024
 _MAX_CHANGES = 256

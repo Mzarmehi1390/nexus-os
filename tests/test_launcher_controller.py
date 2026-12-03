@@ -83,6 +83,24 @@ class LauncherControllerTests(unittest.TestCase):
         self.assertEqual(len(self.controller.entries), 1)
         self.assertTrue(self.controller.entries[0].favorite)
 
+    def test_removing_selected_favorite_keeps_selection_valid(self):
+        self.service.set_favorite("org.nexus.Terminal", True)
+        self.service.set_favorite("org.nexus.FileManager", True)
+        self.controller.set_favorites_only(True)
+        self.controller.select_entry("org.nexus.Terminal")
+
+        self.controller.toggle_selected_favorite()
+
+        self.assertEqual(
+            [entry.desktop_id for entry in self.controller.entries],
+            ["org.nexus.FileManager"],
+        )
+        self.assertEqual(
+            self.controller.state.selected_desktop_id,
+            "org.nexus.FileManager",
+        )
+        self.assertEqual(self.controller.activate_selected(), "org.nexus.FileManager")
+
     def test_empty_results_are_safe(self):
         self.controller.set_query("no-such-application")
         self.assertIsNone(self.controller.selected_entry)

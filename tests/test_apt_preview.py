@@ -111,9 +111,9 @@ class AptPreviewTests(unittest.TestCase):
             )
 
         service = AptPreviewService(runner=failed_runner)
-        with self.assertRaisesRegex(PackageManagerError, "could not resolve"):
-            with self.assertRaises(PackageManagerError) as caught:
-                service.preview("install", ["missing-package"])
+        with self.assertRaises(PackageManagerError) as caught:
+            service.preview("install", ["missing-package"])
+        self.assertIn("could not resolve", str(caught.exception))
         self.assertNotIn("private-repository", str(caught.exception))
         self.assertNotIn("secret", str(caught.exception))
 

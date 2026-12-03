@@ -185,11 +185,33 @@ def load_desktop_metadata(
             raise PreferenceError("Application directory is not trusted")
 
         try:
-            paths = sorted(directory.glob("*.desktop"))
+            paths = []
+            for current, subdirectories, filenames in os.walk(
+                directory, topdown=True, followlinks=False
+            ):
+                current_path = Path(current)
+                safe_subdirectories = []
+                for subdirectory in sorted(subdirectories):
+                    child = current_path / subdirectory
+                    try:
+                        child_info = child.lstat()
+                    except OSError:
+                        continue
+                    if (
+                        stat.S_ISDIR(child_info.st_mode)
+                        and child_info.st_uid == trusted_uid
+                        and not child_info.st_mode & (stat.S_IWGRP | stat.S_IWOTH)
+                    ):
+                        safe_subdirectories.append(subdirectory)
+                subdirectories[:] = safe_subdirectories
+                for filename in filenames:
+                    if filename.endswith(".desktop"):
+                        paths.append(current_path / filename)
         except OSError as exc:
             raise PreferenceError("Application directory could not be scanned") from exc
-        for path in paths:
-            desktop_id = path.name[:-len(".desktop")]
+        for path in sorted(paths):
+            relative = path.relative_to(directory).as_posix()
+            desktop_id = relative[:-len(".desktop")].replace("/", "-")
             if desktop_id not in applications or not _SAFE_DESKTOP_ID.fullmatch(desktop_id):
                 continue
             try:

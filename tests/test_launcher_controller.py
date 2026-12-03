@@ -169,6 +169,32 @@ class LauncherControllerTests(unittest.TestCase):
                 self.assertEqual(getattr(self.controller.state, field), original)
                 self.assertEqual(self.controller.state, before)
 
+    def test_clear_filters_resets_search_category_and_favorites(self):
+        self.service.set_favorite("org.nexus.Terminal", True)
+        self.controller.set_category("System")
+        self.controller.set_favorites_only(True)
+        self.controller.set_query("terminal")
+
+        entries = self.controller.clear_filters()
+
+        self.assertEqual(self.controller.state.query, "")
+        self.assertEqual(self.controller.state.category, "All")
+        self.assertFalse(self.controller.state.favorites_only)
+        self.assertEqual(len(entries), 3)
+        self.assertEqual(self.controller.state.visible_count, 3)
+
+    def test_clear_filters_rolls_back_all_state_when_refresh_fails(self):
+        self.controller.set_category("System")
+        self.controller.set_favorites_only(True)
+        self.controller.set_query("terminal")
+        before = self.controller.state
+
+        with patch.object(self.service, "list_applications", side_effect=RuntimeError("storage unavailable")):
+            with self.assertRaises(RuntimeError):
+                self.controller.clear_filters()
+
+        self.assertEqual(self.controller.state, before)
+
     def test_unknown_key_does_not_change_selection(self):
         before = self.controller.selected_entry.desktop_id
         self.assertIsNone(self.controller.handle_key("F1"))

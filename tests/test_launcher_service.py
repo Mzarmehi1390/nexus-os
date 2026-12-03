@@ -36,6 +36,19 @@ class LauncherServiceTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     self.launcher.list_applications(favorites_only=value)
 
+    def test_list_categories_excludes_hidden_apps_and_skips_preferences(self):
+        metadata = {
+            "org.nexus.CodeEditor": type("Metadata", (), {
+                "category": "Development", "visible": True
+            })(),
+            "org.nexus.Terminal": type("Metadata", (), {
+                "category": "Hidden", "visible": False
+            })(),
+        }
+        launcher = LauncherService(self.apps, self.temporary.name, metadata=metadata)
+        with patch.object(launcher, "_read_favorites", side_effect=AssertionError("unexpected preference read")):
+            self.assertEqual(launcher.list_categories(), ("Development", "Other"))
+
     def test_search_matches_display_name_and_id(self):
         self.assertEqual(
             [item.desktop_id for item in self.launcher.list_applications("terminal")],

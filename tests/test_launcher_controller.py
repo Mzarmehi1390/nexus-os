@@ -31,6 +31,37 @@ class LauncherControllerTests(unittest.TestCase):
         self.assertEqual(self.controller.categories, ("All", "Development", "System"))
         self.assertEqual(self.controller.selected_entry.desktop_id, "org.nexus.CodeEditor")
 
+    def test_set_filters_applies_all_values_in_one_refresh(self):
+        with patch.object(self.service, "list_applications", wraps=self.service.list_applications) as listing:
+            entries = self.controller.set_filters(
+                query="terminal", category="System", favorites_only=False
+            )
+        self.assertEqual([entry.desktop_id for entry in entries], ["org.nexus.Terminal"])
+        self.assertEqual(self.controller.state.query, "terminal")
+        self.assertEqual(self.controller.state.category, "System")
+        self.assertFalse(self.controller.state.favorites_only)
+        # One catalog read for category validation and one for the filtered result.
+        self.assertEqual(listing.call_count, 2)
+
+    def test_set_filters_rolls_back_all_values_when_refresh_fails(self):
+        before = self.controller.state
+        with patch.object(self.service, "list_applications", side_effect=RuntimeError("storage unavailable")):
+            with self.assertRaises(RuntimeError):
+                self.controller.set_filters(query="terminal", category="System", favorites_only=True)
+        self.assertEqual(self.controller.state, before)
+
+    def test_set_filters_rejects_invalid_values_without_mutation(self):
+        before = self.controller.state
+        invalid = (
+            {"query": "x" * 257, "category": "All", "favorites_only": False},
+            {"query": "", "category": "missing", "favorites_only": False},
+            {"query": "", "category": "All", "favorites_only": 1},
+        )
+        for values in invalid:
+            with self.subTest(values=values):
+                with self.assertRaises(ValueError):
+                    self.controller.set_filters(**values)
+                self.assertEqual(self.controller.state, before)
     def test_keyboard_navigation_is_bounded(self):
         self.controller.handle_key("ArrowUp")
         self.assertEqual(self.controller.selected_entry.desktop_id, "org.nexus.CodeEditor")

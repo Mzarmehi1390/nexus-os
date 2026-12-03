@@ -104,12 +104,31 @@ def _locale_candidates(locale_name: str | None) -> tuple[str, ...]:
     )
     return tuple(dict.fromkeys(candidates))
 
+
+def _unescape_string(value: str) -> str:
+    r"""Decode the string escapes defined by the Desktop Entry specification."""
+    replacements = {"s": " ", "n": "\n", "t": "\t", "r": "\r", "\\": "\\"}
+    result = []
+    index = 0
+    while index < len(value):
+        character = value[index]
+        if character != "\\":
+            result.append(character)
+            index += 1
+            continue
+        index += 1
+        if index >= len(value) or value[index] not in replacements:
+            raise PreferenceError("Desktop entry contains an invalid string escape")
+        result.append(replacements[value[index]])
+        index += 1
+    return "".join(result)
+
 def _localized_value(section, key: str, locales: Sequence[str]) -> str:
     for locale_name in locales:
         value = section.get(f"{key}[{locale_name}]", "").strip()
         if value:
-            return value
-    return section.get(key, "").strip()
+            return _unescape_string(value)
+    return _unescape_string(section.get(key, "").strip())
 
 def _parse_metadata(data: bytes, locale_name: str | None = None) -> DesktopApplicationMetadata | None:
     try:
@@ -147,7 +166,10 @@ def _parse_metadata(data: bytes, locale_name: str | None = None) -> DesktopAppli
         (_CATEGORY_LABELS[item] for item in categories if item in _CATEGORY_LABELS),
         "Other",
     )
-    icon_value = section.get("Icon", "").strip()
+    try:
+        icon_value = _unescape_string(section.get("Icon", "").strip())
+    except PreferenceError:
+        icon_value = ""
     icon = icon_value if icon_value and len(icon_value) <= _MAX_FIELD_LENGTH else None
     return DesktopApplicationMetadata(name=name, category=category, icon=icon)
 

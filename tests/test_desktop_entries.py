@@ -265,6 +265,30 @@ class DesktopEntryMetadataTests(unittest.TestCase):
         )
         self.assertNotIn("linked-Editor", metadata)
 
+    def test_symlinked_desktop_file_is_not_read(self):
+        outside = Path(self.temporary.name) / "outside.desktop"
+        outside.write_text(
+            "[Desktop Entry]\nType=Application\nName=Linked Editor\n",
+            encoding="utf-8",
+        )
+        outside.chmod(0o644)
+        (self.directory / "org.example.Editor.desktop").symlink_to(outside)
+        metadata = load_desktop_metadata(
+            self.apps, [self.directory], trusted_uid=os.getuid()
+        )
+        self.assertNotIn("org.example.Editor", metadata)
+
+    def test_symlinked_application_root_is_rejected(self):
+        real_root = Path(self.temporary.name) / "real-applications"
+        real_root.mkdir(mode=0o755)
+        real_root.chmod(0o755)
+        linked_root = Path(self.temporary.name) / "linked-applications"
+        linked_root.symlink_to(real_root, target_is_directory=True)
+        with self.assertRaises(PreferenceError):
+            load_desktop_metadata(
+                self.apps, [linked_root], trusted_uid=os.getuid()
+            )
+
     def test_non_application_entries_are_skipped(self):
         self.write_entry(
             "org.example.Editor",

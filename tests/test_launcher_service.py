@@ -1,5 +1,6 @@
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 from nexus.desktop.launcher import LauncherService
@@ -109,7 +110,7 @@ class LauncherServiceTests(unittest.TestCase):
         )
 
     def test_setting_existing_favorite_state_skips_disk_write(self):
-        with unittest.mock.patch.object(self.launcher, "_write_favorites") as write:
+        with patch.object(self.launcher, "_write_favorites") as write:
             self.launcher.set_favorite("org.nexus.Terminal", False)
             write.assert_not_called()
         self.launcher.set_favorite("org.nexus.Terminal", True)

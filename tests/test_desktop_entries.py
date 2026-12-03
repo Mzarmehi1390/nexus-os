@@ -91,9 +91,9 @@ class DesktopEntryMetadataTests(unittest.TestCase):
     def test_localized_name_honors_posix_modifier_and_fallback(self):
         self.write_entry(
             "org.example.Editor",
-            "[Desktop Entry]\\nType=Application\\nName=Default Editor\\n"
-            "Name[sr]=Editor na srpskom\\nName[sr@latin]=Urednik\\n"
-            "Name[sr_RS@latin]=Lokalizovani urednik\\n",
+            "[Desktop Entry]\nType=Application\nName=Default Editor\n"
+            "Name[sr]=Editor na srpskom\nName[sr@latin]=Urednik\n"
+            "Name[sr_RS@latin]=Lokalizovani urednik\n",
         )
         metadata = load_desktop_metadata(
             self.apps, [self.directory], trusted_uid=os.getuid(),

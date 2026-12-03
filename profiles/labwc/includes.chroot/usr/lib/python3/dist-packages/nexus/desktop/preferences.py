@@ -201,6 +201,7 @@ class ThemePreferences:
         config_fd, directory_fd = self._open_directory(create=True)
         temporary_name = ".theme-" + secrets.token_hex(12)
         descriptor = -1
+        replaced = False
         try:
             flags = (
                 os.O_WRONLY | os.O_CREAT | os.O_EXCL
@@ -216,21 +217,27 @@ class ThemePreferences:
                 temporary_name, "theme",
                 src_dir_fd=directory_fd, dst_dir_fd=directory_fd,
             )
+            replaced = True
             os.fsync(directory_fd)
         except OSError as exc:
             raise PreferenceError("Cannot persist theme preference safely") from exc
         finally:
-            if descriptor >= 0:
-                os.close(descriptor)
-            if directory_fd >= 0:
+            try:
+                if descriptor >= 0:
+                    os.close(descriptor)
+            finally:
                 try:
-                    try:
-                        os.unlink(temporary_name, dir_fd=directory_fd)
-                    except FileNotFoundError:
-                        pass
+                    if directory_fd >= 0:
+                        if not replaced:
+                            try:
+                                os.unlink(temporary_name, dir_fd=directory_fd)
+                            except OSError:
+                                # Preserve the original write error; the private,
+                                # random-named temporary file is harmless to readers.
+                                pass
+                        os.close(directory_fd)
                 finally:
-                    os.close(directory_fd)
-            os.close(config_fd)
+                    os.close(config_fd)
         return {"theme": theme, "stored": "true", "applied": "false"}
 
     def as_action_adapter(self):

@@ -28,6 +28,14 @@ class ThemePreferencesTests(unittest.TestCase):
             with self.assertRaises(PreferenceError):
                 preferences.set_theme("midnight")
 
+    def test_successful_replace_does_not_run_temporary_file_cleanup(self):
+        with tempfile.TemporaryDirectory() as directory:
+            preferences = ThemePreferences(directory)
+            with mock.patch("nexus.desktop.preferences.os.unlink", side_effect=PermissionError):
+                result = preferences.set_theme("dark")
+            self.assertEqual(result["stored"], "true")
+            self.assertEqual(preferences.get_theme(), "dark")
+
     def test_relative_config_home_is_rejected(self):
         with self.assertRaises(PreferenceError):
             ThemePreferences("relative/config")

@@ -66,8 +66,7 @@ class NexusLauncherProfileTests(unittest.TestCase):
     def test_launcher_sets_direction_from_rtl_locale(self):
         path = PROFILE / "usr/lib/nexus-shell/nexus-launcher.py"
         source = path.read_text(encoding="utf-8")
-        self.assertIn("_RTL_LANGUAGES = frozenset", source)
-        self.assertIn('"fa", "he", "ur"', source)
+        self.assertIn("from nexus.desktop.locale import is_rtl_locale", source)
         self.assertIn("def _desktop_text_direction", source)
         self.assertIn("self.window.set_direction(_desktop_text_direction())", source)
         self.assertIn("Gtk.TextDirection.RTL", source)
@@ -126,6 +125,7 @@ class NexusLauncherProfileTests(unittest.TestCase):
             "nexus/desktop/preferences.py",
             "nexus/desktop/desktop_entries.py",
             "nexus/desktop/launcher.py",
+            "nexus/desktop/locale.py",
             "nexus/desktop/launcher_controller.py",
             "nexus/desktop/launcher_runtime.py",
             "nexus/intelligence/__init__.py",

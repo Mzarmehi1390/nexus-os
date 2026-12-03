@@ -102,9 +102,16 @@ class LauncherControllerTests(unittest.TestCase):
 
 
 
+    def test_escape_clears_search_and_restores_visible_applications(self):
+        self.controller.set_query("terminal")
+        self.assertEqual(self.controller.state.visible_count, 1)
+        self.assertIsNone(self.controller.handle_key("Escape"))
+        self.assertEqual(self.controller.state.query, "")
+        self.assertEqual(self.controller.state.visible_count, 3)
+
     def test_unknown_key_does_not_change_selection(self):
         before = self.controller.selected_entry.desktop_id
-        self.assertIsNone(self.controller.handle_key("Escape"))
+        self.assertIsNone(self.controller.handle_key("F1"))
         self.assertEqual(self.controller.selected_entry.desktop_id, before)
 
     def test_selection_falls_back_when_selected_item_is_filtered_out(self):

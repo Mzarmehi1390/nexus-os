@@ -122,7 +122,7 @@ class ActionBrokerTests(unittest.TestCase):
                 broker.dispatch(self.payload("test.echo"))
 
     def test_handler_result_rejects_invalid_unicode(self):
-        broker = ActionBroker({"test.echo": lambda args: {"value": "\\ud800"}})
+        broker = ActionBroker({"test.echo": lambda args: {"value": chr(0xD800)}})
         with self.assertRaisesRegex(ActionError, "non-JSON"):
             broker.dispatch(self.payload("test.echo"))
 

@@ -333,12 +333,17 @@ class NexusLauncher(Gtk.Application):
     def _refresh(self, *_args) -> None:
         if self.controller is None or not hasattr(self, "listbox"):
             return
-        self.controller.set_query(self.search.get_text())
         category = self.category.get_active_text()
         category_value = self._category_values.get(category, category)
-        if category_value and category_value in self.controller.categories:
-            self.controller.set_category(category_value)
-        self.controller.set_favorites_only(self.favorites.get_active())
+        if not category_value or category_value.casefold() not in {
+            value.casefold() for value in self.controller.categories
+        }:
+            category_value = self.controller.state.category
+        self.controller.set_filters(
+            query=self.search.get_text(),
+            category=category_value,
+            favorites_only=self.favorites.get_active(),
+        )
 
         for child in self.listbox.get_children():
             self.listbox.remove(child)

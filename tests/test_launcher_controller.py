@@ -329,8 +329,6 @@ class LauncherControllerTests(unittest.TestCase):
             ["org.nexus.FileManager", "org.nexus.Terminal"],
         )
 
-if __name__ == "__main__":
-    unittest.main()
 
         before = self.controller.entries
         with patch.object(self.service, "list_applications", wraps=self.service.list_applications) as listing:
@@ -339,14 +337,12 @@ if __name__ == "__main__":
             )
         self.assertEqual(entries, before)
         listing.assert_not_called()
-
     def test_set_filters_rolls_back_all_values_when_refresh_fails(self):
         before = self.controller.state
         with patch.object(self.service, "list_applications", side_effect=RuntimeError("storage unavailable")):
             with self.assertRaises(RuntimeError):
                 self.controller.set_filters(query="terminal", category="System", favorites_only=True)
         self.assertEqual(self.controller.state, before)
-
     def test_set_filters_rejects_invalid_values_without_mutation(self):
         before = self.controller.state
         invalid = (
@@ -368,12 +364,10 @@ if __name__ == "__main__":
         self.assertEqual(self.controller.selected_entry.desktop_id, "org.nexus.Terminal")
         self.controller.handle_key("Home")
         self.assertEqual(self.controller.selected_entry.desktop_id, "org.nexus.CodeEditor")
-
     def test_page_navigation_moves_eight_items_and_stays_bounded(self):
         apps = {f"org.example.App{index:02d}": ("/usr/bin/true",) for index in range(12)}
         service = LauncherService(apps, self.temporary.name)
         controller = LauncherController(service)
-
         controller.handle_key("PageDown")
         self.assertEqual(controller.selected_entry.desktop_id, "org.example.App08")
         controller.handle_key("PageDown")
@@ -383,7 +377,6 @@ if __name__ == "__main__":
         controller.handle_key("Home")
         controller.handle_key("PageUp")
         self.assertEqual(controller.selected_entry.desktop_id, "org.example.App00")
-
     def test_page_navigation_rejects_invalid_parameters(self):
         with self.assertRaises(ValueError):
             self.controller.move_selection_page(0)
@@ -391,24 +384,20 @@ if __name__ == "__main__":
             self.controller.move_selection_page(1, 0)
         with self.assertRaises(ValueError):
             self.controller.move_selection_page(True)
-
     def test_explicit_selection_tracks_the_visible_application(self):
         selected = self.controller.select_entry("org.nexus.Terminal")
         self.assertEqual(selected.desktop_id, "org.nexus.Terminal")
         self.assertEqual(self.controller.activate_selected(), "org.nexus.Terminal")
         with self.assertRaises(ValueError):
             self.controller.select_entry("org.unknown.App")
-
     def test_enter_returns_id_without_executing(self):
         self.assertEqual(self.controller.handle_key("Enter"), "org.nexus.CodeEditor")
-
     def test_search_matches_application_category(self):
         entries = self.controller.set_query("development")
         self.assertEqual(
             [entry.desktop_id for entry in entries],
             ["org.nexus.CodeEditor"],
         )
-
         self.controller.set_query("")
         self.controller.set_category("System")
         self.assertEqual(
@@ -420,13 +409,11 @@ if __name__ == "__main__":
             [entry.desktop_id for entry in self.controller.entries],
             ["org.nexus.Terminal"],
         )
-
     def test_selection_is_preserved_when_possible(self):
         self.controller.move_selection(1)
         selected_id = self.controller.selected_entry.desktop_id
         self.controller.set_query("org.nexus")
         self.assertEqual(self.controller.selected_entry.desktop_id, selected_id)
-
     def test_favorite_toggle_and_filter(self):
         self.controller.handle_key("End")
         self.controller.toggle_selected_favorite()
@@ -434,15 +421,12 @@ if __name__ == "__main__":
         self.controller.set_favorites_only(True)
         self.assertEqual(len(self.controller.entries), 1)
         self.assertTrue(self.controller.entries[0].favorite)
-
     def test_removing_selected_favorite_keeps_selection_valid(self):
         self.service.set_favorite("org.nexus.Terminal", True)
         self.service.set_favorite("org.nexus.FileManager", True)
         self.controller.set_favorites_only(True)
         self.controller.select_entry("org.nexus.Terminal")
-
         self.controller.toggle_selected_favorite()
-
         self.assertEqual(
             [entry.desktop_id for entry in self.controller.entries],
             ["org.nexus.FileManager"],
@@ -452,12 +436,10 @@ if __name__ == "__main__":
             "org.nexus.FileManager",
         )
         self.assertEqual(self.controller.activate_selected(), "org.nexus.FileManager")
-
     def test_favorite_toggle_rolls_back_persistence_when_refresh_fails(self):
         selected = self.controller.selected_entry
         self.assertFalse(selected.favorite)
         before = self.controller.state
-
         with patch.object(
             self.service,
             "list_applications",
@@ -465,7 +447,6 @@ if __name__ == "__main__":
         ):
             with self.assertRaises(RuntimeError):
                 self.controller.toggle_selected_favorite()
-
         self.assertFalse(
             self.service.list_applications()[0].favorite
         )
@@ -476,7 +457,6 @@ if __name__ == "__main__":
         self.assertIsNone(self.controller.handle_key("Enter"))
         self.assertIsNone(self.controller.handle_key("ArrowDown"))
         self.assertIsNone(self.controller.select_last())
-
     def test_search_rejects_oversized_query_without_changing_state(self):
         self.controller.set_query("terminal")
         before = self.controller.state
@@ -485,7 +465,6 @@ if __name__ == "__main__":
         self.assertEqual(self.controller.state, before)
         with self.assertRaises(ValueError):
             self.service.list_applications("x" * 257)
-
     def test_invalid_inputs_are_rejected(self):
         with self.assertRaises(ValueError):
             self.controller.set_query(None)
@@ -495,25 +474,19 @@ if __name__ == "__main__":
             self.controller.set_favorites_only(1)
         with self.assertRaises(ValueError):
             self.controller.move_selection(True)
-
-
-
     def test_escape_clears_search_and_restores_visible_applications(self):
         self.controller.set_query("terminal")
         self.assertEqual(self.controller.state.visible_count, 1)
         self.assertIsNone(self.controller.handle_key("Escape"))
         self.assertEqual(self.controller.state.query, "")
         self.assertEqual(self.controller.state.visible_count, 3)
-
     def test_escape_preserves_category_and_favorites_filters(self):
         self.service.set_favorite("org.nexus.Terminal", True)
         self.controller.set_category("System")
         self.controller.set_favorites_only(True)
         self.controller.set_query("terminal")
-
         self.assertEqual(self.controller.state.visible_count, 1)
         self.controller.handle_key("Escape")
-
         self.assertEqual(self.controller.state.query, "")
         self.assertEqual(self.controller.state.category, "System")
         self.assertTrue(self.controller.state.favorites_only)
@@ -521,7 +494,6 @@ if __name__ == "__main__":
             [entry.desktop_id for entry in self.controller.entries],
             ["org.nexus.Terminal"],
         )
-
     def test_filter_state_rolls_back_when_refresh_fails(self):
         setters = (
             (lambda: self.controller.set_query("terminal"), "query", ""),
@@ -536,55 +508,44 @@ if __name__ == "__main__":
                         setter()
                 self.assertEqual(getattr(self.controller.state, field), original)
                 self.assertEqual(self.controller.state, before)
-
     def test_clear_filters_resets_search_category_and_favorites(self):
         self.service.set_favorite("org.nexus.Terminal", True)
         self.controller.set_category("System")
         self.controller.set_favorites_only(True)
         self.controller.set_query("terminal")
-
         entries = self.controller.clear_filters()
-
         self.assertEqual(self.controller.state.query, "")
         self.assertEqual(self.controller.state.category, "All")
         self.assertFalse(self.controller.state.favorites_only)
         self.assertEqual(len(entries), 3)
         self.assertEqual(self.controller.state.visible_count, 3)
-
     def test_clear_filters_rolls_back_all_state_when_refresh_fails(self):
         self.controller.set_category("System")
         self.controller.set_favorites_only(True)
         self.controller.set_query("terminal")
         before = self.controller.state
-
         with patch.object(self.service, "list_applications", side_effect=RuntimeError("storage unavailable")):
             with self.assertRaises(RuntimeError):
                 self.controller.clear_filters()
-
         self.assertEqual(self.controller.state, before)
-
     def test_unknown_key_does_not_change_selection(self):
         before = self.controller.selected_entry.desktop_id
         self.assertIsNone(self.controller.handle_key("F1"))
         self.assertEqual(self.controller.selected_entry.desktop_id, before)
-
     def test_selection_falls_back_when_selected_item_is_filtered_out(self):
         self.controller.move_selection(2)
         self.assertEqual(self.controller.selected_entry.desktop_id, "org.nexus.Terminal")
         self.controller.set_query("editor")
         self.assertEqual(self.controller.selected_entry.desktop_id, "org.nexus.CodeEditor")
-
     def test_favorite_toggle_without_selection_is_a_noop(self):
         self.controller.set_query("missing")
         self.assertEqual(self.controller.toggle_selected_favorite(), ())
         self.assertEqual(self.service.list_applications(favorites_only=True), [])
-
     def test_category_filter_can_be_reset(self):
         self.controller.set_category("Development")
         self.assertEqual(self.controller.state.visible_count, 1)
         self.controller.set_category("All")
         self.assertEqual(self.controller.state.visible_count, 3)
-
     def test_category_filter_is_case_insensitive_and_deduplicated(self):
         service = LauncherService(
             self.apps,
@@ -596,7 +557,6 @@ if __name__ == "__main__":
             },
         )
         controller = LauncherController(service)
-
         self.assertEqual(controller.categories, ("All", "Development", "System"))
         controller.set_category("sYsTeM")
         self.assertEqual(controller.state.category, "System")
@@ -604,6 +564,8 @@ if __name__ == "__main__":
             [entry.desktop_id for entry in controller.entries],
             ["org.nexus.FileManager", "org.nexus.Terminal"],
         )
+if __name__ == "__main__":
+    unittest.main()
 
 if __name__ == "__main__":
     unittest.main()

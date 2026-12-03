@@ -34,7 +34,7 @@ class NexusLauncherProfileTests(unittest.TestCase):
         self.assertIn("row.set_tooltip_text", source)
         self.assertIn("self.favorite_button.set_tooltip_text", source)
         self.assertIn("self.search.get_accessible().set_name(_ui_text(\"search\"))", source)
-        self.assertIn("self.category.get_accessible().set_name(category_labels[\"All\"])", source)
+        self.assertIn("self.category.get_accessible().set_name(_ui_text(\"category_filter\"))", source)
         self.assertIn("self.favorites.get_accessible().set_name(_ui_text(\"favorites\"))", source)
         self.assertIn("clear_filters_button.get_accessible().set_name(_ui_text(\"clear_filters\"))", source)
         self.assertIn("self.listbox.get_accessible().set_name(_ui_text(\"subtitle\"))", source)
@@ -109,6 +109,10 @@ class NexusLauncherProfileTests(unittest.TestCase):
         self.assertEqual(translate("category_development", "de"), "Entwicklung")
         self.assertEqual(translate("category_development", "fa"), "توسعه")
         self.assertEqual(translate("category_development", "ar"), "التطوير")
+        self.assertEqual(translate("category_filter", "de"), "Anwendungskategorie")
+        self.assertEqual(translate("category_filter", "fa"), "دسته‌بندی برنامه‌ها")
+        self.assertEqual(translate("category_filter", "ar"), "فئة التطبيق")
+        self.assertEqual(translate("category_filter", "en"), "Application category")
 
     def test_launcher_exposes_localized_clear_filters_control(self):
         path = PROFILE / "usr/lib/nexus-shell/nexus-launcher.py"

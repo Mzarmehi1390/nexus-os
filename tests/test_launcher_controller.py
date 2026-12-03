@@ -40,8 +40,8 @@ class LauncherControllerTests(unittest.TestCase):
         self.assertEqual(self.controller.state.query, "terminal")
         self.assertEqual(self.controller.state.category, "System")
         self.assertFalse(self.controller.state.favorites_only)
-        # One catalog read for category validation and one for the filtered result.
-        self.assertEqual(listing.call_count, 2)
+        # Categories are snapshotted at initialization; applying filters reads once.
+        self.assertEqual(listing.call_count, 1)
 
     def test_set_filters_rolls_back_all_values_when_refresh_fails(self):
         before = self.controller.state

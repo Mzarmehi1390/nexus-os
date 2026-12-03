@@ -224,10 +224,12 @@ class ActionBrokerTests(unittest.TestCase):
             os.unlink(executable)
             os.symlink("/bin/echo", executable)
             with patch("nexus.intelligence.action_broker.subprocess.Popen") as popen:
-                with self.assertRaisesRegex(ActionError, "could not be started"):
+                with self.assertRaisesRegex(ActionError, "handler failed") as caught:
                     broker.dispatch(
                         self.payload("app.launch", {"desktop_id": "org.nexus.test"})
                     )
+            self.assertIsInstance(caught.exception.__cause__, ActionError)
+            self.assertRegex(str(caught.exception.__cause__), "could not be started")
             popen.assert_not_called()
 
     def test_launcher_rejects_unknown_application(self):

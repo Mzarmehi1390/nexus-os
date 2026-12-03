@@ -188,6 +188,25 @@ class ActionBrokerTests(unittest.TestCase):
         self.assertEqual(popen.call_args.args[0], [executable, "fixed"])
         self.assertTrue(popen.call_args.kwargs["close_fds"])
 
+    def test_launcher_rejects_excessive_catalog_entries(self):
+        catalog = {f"org.example.app{i}": ["/bin/echo"] for i in range(4097)}
+        with self.assertRaisesRegex(ActionError, "entry limit"):
+            create_default_broker(applications=catalog)
+
+    def test_launcher_rejects_excessive_argument_count(self):
+        command = ["/bin/echo"] + ["x"] * 64
+        with self.assertRaisesRegex(ActionError, "argument count"):
+            create_default_broker(applications={"org.example.test": command})
+
+    def test_launcher_rejects_excessive_argument_length(self):
+        with self.assertRaisesRegex(ActionError, "invalid argument"):
+            create_default_broker(applications={"org.example.test": ["/bin/echo", "x" * 4097]})
+
+    def test_launcher_rejects_excessive_total_argument_size(self):
+        command = ["/bin/echo"] + ["x" * 1024] * 16
+        with self.assertRaisesRegex(ActionError, "argument size"):
+            create_default_broker(applications={"org.example.test": command})
+
     def test_launcher_rejects_unknown_application(self):
         broker = create_default_broker(applications={"org.nexus.test": ["/bin/echo"]})
         with self.assertRaises(ActionError):

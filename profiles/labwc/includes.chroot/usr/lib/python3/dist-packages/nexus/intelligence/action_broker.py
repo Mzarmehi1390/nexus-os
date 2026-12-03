@@ -24,6 +24,10 @@ Handler = Callable[[Mapping[str, Any]], Mapping[str, Any]]
 ThemeSetter = Callable[[str], Mapping[str, Any]]
 _DESKTOP_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,127}")
 _MAX_PAYLOAD_BYTES = 64 * 1024
+_MAX_APPLICATIONS = 4096
+_MAX_ARGV_ITEMS = 64
+_MAX_ARG_LENGTH = 4096
+_MAX_ARGV_BYTES = 16 * 1024
 
 
 def _unique_json_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
@@ -161,6 +165,8 @@ def read_system_resources(arguments: Mapping[str, Any]) -> Mapping[str, Any]:
 
 def make_application_launcher(catalog: Mapping[str, Sequence[str]]) -> Handler:
     """Create a launcher from trusted desktop-ID -> fixed argv configuration."""
+    if not isinstance(catalog, Mapping) or len(catalog) > _MAX_APPLICATIONS:
+        raise ActionError("Application catalog exceeds the supported entry limit")
     trusted: dict[str, tuple[str, ...]] = {}
     for desktop_id, command in catalog.items():
         if not isinstance(desktop_id, str) or not _DESKTOP_ID.fullmatch(desktop_id):
@@ -168,8 +174,16 @@ def make_application_launcher(catalog: Mapping[str, Sequence[str]]) -> Handler:
         if not isinstance(command, (list, tuple)) or not command:
             raise ActionError("Application command must be a non-empty argument list")
         argv = tuple(command)
-        if any(not isinstance(part, str) or not part or "\x00" in part for part in argv):
+        if not argv or len(argv) > _MAX_ARGV_ITEMS:
+            raise ActionError("Application command exceeds the supported argument count")
+        if any(
+            not isinstance(part, str) or not part or "\x00" in part
+            or len(part) > _MAX_ARG_LENGTH
+            for part in argv
+        ):
             raise ActionError("Application command contains an invalid argument")
+        if sum(len(part.encode("utf-8")) for part in argv) > _MAX_ARGV_BYTES:
+            raise ActionError("Application command exceeds the supported argument size")
         if not os.path.isabs(argv[0]) or not os.access(argv[0], os.X_OK):
             raise ActionError("Application executable must be an executable absolute path")
         trusted[desktop_id] = argv

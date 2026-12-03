@@ -108,14 +108,14 @@ class AptPreviewTests(unittest.TestCase):
         def noisy_runner(command, **kwargs):
             return subprocess.CompletedProcess(
                 command, 0,
-                "0 upgraded, 1 newly installed, 0 to remove.\x1b[31mALERT\x1b[0m\u202e\x7f"
-                "\nThe following packages will be installed:\x1b]0;spoofed title\x07curl",
+                "0 upgraded, 1 newly installed, 0 to remove.\x1b[31mALERT\x1b[0m\x9b32mNOTICE\u202e\x7f"
+                "\nThe following packages will be installed:\x9d0;spoofed title\x9ccurl",
                 "",
             )
 
         preview = AptPreviewService(runner=noisy_runner).preview("install", ["curl"])
         self.assertIn("ALERT", preview.summary)
-        for forbidden in ("\x1b", "\u202e", "\x7f", "[31m", "[0m", "spoofed title"):
+        for forbidden in ("\x1b", "\x9b", "\x9d", "\x9c", "\u202e", "\x7f", "[31m", "[0m", "32m", "spoofed title"):
             self.assertNotIn(forbidden, preview.summary)
         self.assertIn("curl", preview.summary)
 

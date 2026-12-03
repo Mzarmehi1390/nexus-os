@@ -121,7 +121,7 @@ class AptPreviewTests(unittest.TestCase):
             AptPreviewService(runner=misplaced_version_runner).preview("install", ["curl"])
 
         def invalid_previous_version_runner(command, **kwargs):
-            return subprocess.CompletedProcess(command, 0, "Inst curl [old/invalid] (1.0)\\n", "")
+            return subprocess.CompletedProcess(command, 0, "Inst curl [old/invalid] (1.0)\n", "")
         with self.assertRaisesRegex(PackageManagerError, "invalid previous package version"):
             AptPreviewService(runner=invalid_previous_version_runner).preview("install", ["curl"])
 

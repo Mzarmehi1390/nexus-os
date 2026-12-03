@@ -31,7 +31,8 @@ class PackageService:
     @staticmethod
     def _encode_response(payload: dict[str, Any]) -> str:
         encoded = json.dumps(
-            payload, ensure_ascii=True, separators=(",", ":"), sort_keys=True
+            payload, ensure_ascii=True, allow_nan=False,
+            separators=(",", ":"), sort_keys=True
         )
         if len(encoded.encode("utf-8")) > MAX_RESPONSE_BYTES:
             raise PackageManagerError("package preview response exceeded the safety limit")

@@ -124,6 +124,22 @@ class PackageServiceTests(unittest.TestCase):
         self.assertIsNone(response["preview"])
         self.assertEqual(response["error"]["code"], "preview_failed")
         self.assertNotIn("xxxxx", response_text)
+    def test_non_finite_adapter_values_never_escape_as_nonstandard_json(self):
+        class NonFinitePreviewService:
+            def preview(self, operation, packages):
+                return TransactionPreview(
+                    operation=operation,
+                    requested=tuple(packages),
+                    changes=(PackageChange("curl", "install", float("nan"), "amd64"),),
+                    summary="preview",
+                )
+
+        response_text = PackageService(NonFinitePreviewService()).handle(self.make_request())
+        response = json.loads(response_text, parse_constant=lambda value: self.fail(value))
+        self.assertFalse(response["ok"])
+        self.assertIsNone(response["preview"])
+        self.assertEqual(response["error"]["code"], "internal_error")
+
     def test_response_is_versioned_and_has_stable_fields(self):
         response = json.loads(
             PackageService(FakePreviewService()).handle(self.make_request())

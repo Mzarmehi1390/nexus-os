@@ -163,7 +163,11 @@ class LauncherController:
         canonical = canonical_categories.get(category.casefold())
         if canonical is None:
             raise ValueError("Unknown launcher category")
-        previous = (self._query, self._category, self._favorites_only)
+        requested = (query, canonical, favorites_only)
+        current = (self._query, self._category, self._favorites_only)
+        if requested == current:
+            return self.entries
+        previous = current
         self._query, self._category, self._favorites_only = (
             query, canonical, favorites_only
         )

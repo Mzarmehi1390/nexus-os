@@ -176,6 +176,8 @@ class LauncherService:
             raise ValueError("Search query must be text")
         if len(query) > _MAX_SEARCH_LENGTH:
             raise ValueError("Search query is too long")
+        if not isinstance(favorites_only, bool):
+            raise ValueError("Favorites filter must be boolean")
         favorites = self._read_favorites()
         tokens = _normalize_search_text(query).split()
         entries: list[LauncherEntry] = []

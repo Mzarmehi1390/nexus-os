@@ -50,6 +50,18 @@ class LauncherServiceTests(unittest.TestCase):
         )
         self.assertEqual(self.launcher.list_applications("code missing"), [])
 
+    def test_search_ignores_persian_diacritics_and_tatweel(self):
+        metadata = {
+            "org.nexus.CodeEditor": type("Metadata", (), {
+                "name": "ویرایشگرِ کُـد", "category": "Development", "visible": True
+            })(),
+        }
+        launcher = LauncherService(self.apps, self.temporary.name, metadata=metadata)
+        self.assertEqual(
+            [entry.desktop_id for entry in launcher.list_applications("ویرایشگر کد")],
+            ["org.nexus.CodeEditor"],
+        )
+
     def test_favorites_round_trip_and_filter(self):
         self.launcher.set_favorite("org.nexus.Terminal", True)
         self.assertTrue(self.launcher.list_applications("terminal")[0].favorite)

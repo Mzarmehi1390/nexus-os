@@ -38,6 +38,7 @@ class DesktopApplicationMetadata:
     name: str
     category: str
     icon: str | None = None
+    visible: bool = True
 
 
 def _read_desktop_file(path: Path, trusted_uid: int) -> bytes:
@@ -128,12 +129,14 @@ def _parse_metadata(data: bytes, locale_name: str | None = None) -> DesktopAppli
     if section.get("Type", "") != "Application":
         return None
     try:
-        if section.getboolean("Hidden", fallback=False) or section.getboolean(
-            "NoDisplay", fallback=False
-        ):
-            return None
+        hidden = section.getboolean("Hidden", fallback=False)
+        no_display = section.getboolean("NoDisplay", fallback=False)
     except ValueError as exc:
         raise PreferenceError("Desktop entry has an invalid visibility flag") from exc
+    if hidden or no_display:
+        # Keep a tombstone so a higher-priority hidden entry suppresses lower
+        # priority system entries and the launcher does not expose a fallback.
+        return DesktopApplicationMetadata("", "Other", None, False)
 
     name = _localized_value(section, "Name", _locale_candidates(locale_name))
     if not name or len(name) > _MAX_FIELD_LENGTH:

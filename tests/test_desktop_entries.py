@@ -61,6 +61,27 @@ class DesktopEntryMetadataTests(unittest.TestCase):
             self.apps, [self.directory], trusted_uid=os.getuid()
         )
         self.assertNotIn("org.example.Editor", metadata)
+    def test_localized_name_decodes_desktop_string_escapes(self):
+        self.write_entry(
+            "org.example.Editor",
+            "[Desktop Entry]\nType=Application\nName=Default Editor\n"
+            "Name[fa]=ویرایشگر\\sکد\n",
+        )
+        metadata = load_desktop_metadata(
+            self.apps, [self.directory], trusted_uid=os.getuid(), locale_name="fa_IR"
+        )
+        self.assertEqual(metadata["org.example.Editor"].name, "ویرایشگر کد")
+
+    def test_invalid_icon_escape_does_not_hide_valid_application(self):
+        self.write_entry(
+            "org.example.Editor",
+            "[Desktop Entry]\nType=Application\nName=Code Editor\nIcon=bad\\qicon\n",
+        )
+        metadata = load_desktop_metadata(
+            self.apps, [self.directory], trusted_uid=os.getuid()
+        )
+        self.assertEqual(metadata["org.example.Editor"].name, "Code Editor")
+        self.assertIsNone(metadata["org.example.Editor"].icon)
     def test_localized_name_prefers_full_locale_then_language_fallback(self):
         self.write_entry(
             "org.example.Editor",

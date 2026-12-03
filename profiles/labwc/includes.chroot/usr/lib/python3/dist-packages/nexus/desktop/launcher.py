@@ -106,7 +106,7 @@ class LauncherService:
                     or opened_info.st_dev != path_info.st_dev
                     or opened_info.st_ino != path_info.st_ino
                     or opened_info.st_uid != os.getuid()
-                    or opened_info.st_mode & (stat.S_IWGRP | stat.S_IWOTH)
+                    or opened_info.st_mode & (stat.S_IRWXG | stat.S_IRWXO)
                     or opened_info.st_size > _MAX_FAVORITES_BYTES
                 ):
                     raise PreferenceError("Launcher favorites file is not trusted")

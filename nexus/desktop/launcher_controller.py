@@ -180,7 +180,12 @@ class LauncherController:
         if selected is None:
             return self.entries
         self._service.set_favorite(selected.desktop_id, not selected.favorite)
-        return self.refresh()
+        try:
+            return self.refresh()
+        except Exception:
+            # Keep persisted preferences and the visible controller state in sync.
+            self._service.set_favorite(selected.desktop_id, selected.favorite)
+            raise
 
     def handle_key(self, key: str) -> str | None:
         """Handle common launcher keys; Enter returns an ID but never executes it."""

@@ -109,6 +109,23 @@ class LauncherControllerTests(unittest.TestCase):
         self.assertEqual(self.controller.state.query, "")
         self.assertEqual(self.controller.state.visible_count, 3)
 
+    def test_escape_preserves_category_and_favorites_filters(self):
+        self.service.set_favorite("org.nexus.Terminal", True)
+        self.controller.set_category("System")
+        self.controller.set_favorites_only(True)
+        self.controller.set_query("terminal")
+
+        self.assertEqual(self.controller.state.visible_count, 1)
+        self.controller.handle_key("Escape")
+
+        self.assertEqual(self.controller.state.query, "")
+        self.assertEqual(self.controller.state.category, "System")
+        self.assertTrue(self.controller.state.favorites_only)
+        self.assertEqual(
+            [entry.desktop_id for entry in self.controller.entries],
+            ["org.nexus.Terminal"],
+        )
+
     def test_unknown_key_does_not_change_selection(self):
         before = self.controller.selected_entry.desktop_id
         self.assertIsNone(self.controller.handle_key("F1"))

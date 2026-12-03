@@ -261,6 +261,12 @@ class LauncherControllerTests(unittest.TestCase):
                 self.assertEqual(getattr(self.controller.state, field), original)
                 self.assertEqual(self.controller.state, before)
 
+    def test_clear_filters_skips_catalog_read_when_already_clear(self):
+        before = self.controller.entries
+        with patch.object(self.service, "list_applications", wraps=self.service.list_applications) as listing:
+            entries = self.controller.clear_filters()
+        self.assertEqual(entries, before)
+        listing.assert_not_called()
     def test_clear_filters_resets_search_category_and_favorites(self):
         self.service.set_favorite("org.nexus.Terminal", True)
         self.controller.set_category("System")

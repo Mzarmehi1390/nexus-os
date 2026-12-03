@@ -115,6 +115,15 @@ class ActionBrokerTests(unittest.TestCase):
         with self.assertRaises(ActionError):
             create_default_broker().dispatch(self.payload("app.launch", {"desktop_id": "terminal"}))
 
+    def test_handler_exception_is_wrapped_without_exposing_details(self):
+        def fail(arguments):
+            raise RuntimeError("private adapter detail")
+
+        broker = ActionBroker({"test.echo": fail})
+        with self.assertRaisesRegex(ActionError, "handler failed") as caught:
+            broker.dispatch(self.payload("test.echo"))
+        self.assertNotIn("private adapter detail", str(caught.exception))
+
     def test_handler_result_rejects_non_json_values(self):
         for value in (object(), float("nan"), float("inf")):
             broker = ActionBroker({"test.echo": lambda args, value=value: {"value": value}})

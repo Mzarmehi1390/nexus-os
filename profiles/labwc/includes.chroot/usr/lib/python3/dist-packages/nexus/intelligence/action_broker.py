@@ -117,7 +117,10 @@ class ActionBroker:
         handler = self._handlers.get(action.name)
         if handler is None:
             raise ActionError(f"Unsupported action: {action.name}")
-        result = handler(action.arguments)
+        try:
+            result = handler(action.arguments)
+        except Exception as exc:
+            raise ActionError("Action handler failed") from exc
         if not isinstance(result, Mapping):
             raise ActionError("Action handler returned an invalid result")
         try:

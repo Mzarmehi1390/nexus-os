@@ -108,6 +108,15 @@ class LauncherControllerTests(unittest.TestCase):
         self.assertIsNone(self.controller.handle_key("ArrowDown"))
         self.assertIsNone(self.controller.select_last())
 
+    def test_search_rejects_oversized_query_without_changing_state(self):
+        self.controller.set_query("terminal")
+        before = self.controller.state
+        with self.assertRaises(ValueError):
+            self.controller.set_query("x" * 257)
+        self.assertEqual(self.controller.state, before)
+        with self.assertRaises(ValueError):
+            self.service.list_applications("x" * 257)
+
     def test_invalid_inputs_are_rejected(self):
         with self.assertRaises(ValueError):
             self.controller.set_query(None)

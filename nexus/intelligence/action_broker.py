@@ -40,6 +40,30 @@ def _reject_json_constant(value: str) -> None:
     raise ActionError(f"Non-standard JSON constant is not allowed: {value}")
 
 
+def _validate_json_nesting(payload: str) -> None:
+    """Bound structural JSON nesting without counting delimiters inside strings."""
+    depth = 0
+    in_string = False
+    escaped = False
+    for character in payload:
+        if in_string:
+            if escaped:
+                escaped = False
+            elif character == "\\\\":
+                escaped = True
+            elif character == '"':
+                in_string = False
+            continue
+        if character == '"':
+            in_string = True
+        elif character in "[{":
+            depth += 1
+            if depth > 64:
+                raise ActionError("Payload exceeds the maximum JSON nesting depth")
+        elif character in "]}":
+            depth -= 1
+
+
 class ActionBroker:
     """Dispatch only explicitly registered handlers; never execute model shell text."""
 
@@ -61,6 +85,7 @@ class ActionBroker:
             raise ActionError("Payload must contain valid Unicode text") from exc
         if payload_size > _MAX_PAYLOAD_BYTES:
             raise ActionError("Payload exceeds the maximum allowed size")
+        _validate_json_nesting(payload)
         try:
             data = json.loads(payload, object_pairs_hook=_unique_json_object, parse_constant=_reject_json_constant)
         except (RecursionError, json.JSONDecodeError) as exc:

@@ -57,6 +57,17 @@ class ActionBrokerTests(unittest.TestCase):
         with self.assertRaises(ActionError):
             broker.dispatch(payload)
 
+    def test_delimiters_inside_json_strings_do_not_count_toward_nesting(self):
+        payload = self.payload("test.echo", {"value": "[" * 100})
+        broker = ActionBroker({"test.echo": lambda args: {"value": args["value"]}})
+        self.assertEqual(broker.dispatch(payload)["result"]["value"], "[" * 100)
+
+    def test_json_nesting_limit_rejects_before_dispatch(self):
+        payload = '{"version":1,"action":"test.echo","arguments":{"value":' + ("[" * 65) + "0" + ("]" * 65) + "}}"
+        broker = ActionBroker({"test.echo": lambda args: {}})
+        with self.assertRaisesRegex(ActionError, "nesting depth"):
+            broker.dispatch(payload)
+
     def test_wrong_protocol_version_is_rejected(self):
         with self.assertRaises(ActionError):
             create_default_broker().dispatch(self.payload(version=2))

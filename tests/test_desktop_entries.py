@@ -52,6 +52,15 @@ class DesktopEntryMetadataTests(unittest.TestCase):
         self.assertEqual(metadata["org.example.Editor"].name, "Code Editor")
         self.assertEqual(metadata["org.example.Editor"].icon, "editor icon")
 
+    def test_nul_byte_in_desktop_entry_is_rejected(self):
+        self.write_entry(
+            "org.example.Editor",
+            "[Desktop Entry]\nType=Application\nName=Safe\\x00Unsafe\n",
+        )
+        metadata = load_desktop_metadata(
+            self.apps, [self.directory], trusted_uid=os.getuid()
+        )
+        self.assertNotIn("org.example.Editor", metadata)
     def test_invalid_desktop_string_escape_is_not_exposed(self):
         self.write_entry(
             "org.example.Editor",

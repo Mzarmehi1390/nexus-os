@@ -133,6 +133,8 @@ def _localized_value(section, key: str, locales: Sequence[str]) -> str:
 def _parse_metadata(data: bytes, locale_name: str | None = None) -> DesktopApplicationMetadata | None:
     try:
         text = data.decode("utf-8")
+        if "\x00" in text:
+            raise PreferenceError("Desktop entry contains a NUL character")
         parser = configparser.ConfigParser(
             interpolation=None, strict=True, delimiters=("=",), comment_prefixes=("#",),
             inline_comment_prefixes=None, empty_lines_in_values=False,

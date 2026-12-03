@@ -2,6 +2,7 @@ import os
 from pathlib import Path
 import tempfile
 import unittest
+from unittest import mock
 
 from nexus.desktop.preferences import PreferenceError, ThemePreferences
 

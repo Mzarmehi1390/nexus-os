@@ -141,7 +141,7 @@ class AptPreviewService:
                 if version_token:
                     version = version_token.lstrip("(").rstrip(")")
                     if (not version or len(version) > _MAX_VERSION_LENGTH
-                            or any(ord(char) < 32 for char in version)):
+                            or not _DEBIAN_VERSION.fullmatch(version)):
                         raise PackageManagerError("APT returned an invalid package version")
                 if not separator and fields[-1].startswith("["):
                     candidate = fields[-1].strip("[]()")

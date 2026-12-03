@@ -90,6 +90,21 @@ class AptPreviewTests(unittest.TestCase):
         with self.assertRaisesRegex(PackageManagerError, "invalid package architecture"):
             AptPreviewService(runner=malformed_arch_runner).preview("install", ["curl"])
 
+    def test_validates_debian_version_tokens_before_exposing_them(self):
+        def version_runner(version):
+            def run(command, **kwargs):
+                return subprocess.CompletedProcess(command, 0, f"Inst curl ({version})\\n", "")
+            return run
+
+        preview = AptPreviewService(runner=version_runner("2:8.5.0-1")).preview("install", ["curl"])
+        self.assertEqual(preview.changes[0].version, "2:8.5.0-1")
+
+        for version in ("1.0\\u202e", "1.0\\x7f", "1.0/evil", "not-a-version"):
+            with self.subTest(version=version), self.assertRaisesRegex(
+                PackageManagerError, "invalid package version"
+            ):
+                AptPreviewService(runner=version_runner(version)).preview("install", ["curl"])
+
     def test_rejects_excessive_change_count_and_summary(self):
         def many_changes(command, **kwargs):
             output = "".join(f"Inst pkg{i} (1.0)\n" for i in range(257))

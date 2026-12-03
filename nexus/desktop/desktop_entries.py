@@ -41,46 +41,6 @@ class DesktopApplicationMetadata:
     visible: bool = True
 
 
-def _read_desktop_file(path: Path, trusted_uid: int) -> bytes:
-    before = path.lstat()
-    if not stat.S_ISREG(before.st_mode):
-        raise PreferenceError("Desktop entry must be a regular file")
-    if before.st_uid != trusted_uid:
-        raise PreferenceError("Desktop entry has an untrusted owner")
-    if before.st_mode & (stat.S_IWGRP | stat.S_IWOTH):
-        raise PreferenceError("Desktop entry is writable by other users")
-    if before.st_size > _MAX_DESKTOP_FILE_BYTES:
-        raise PreferenceError("Desktop entry is too large")
-
-    flags = (os.O_RDONLY | getattr(os, "O_CLOEXEC", 0)
-              | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0))
-    descriptor = os.open(path, flags)
-    try:
-        opened = os.fstat(descriptor)
-        if (
-            not stat.S_ISREG(opened.st_mode)
-            or (opened.st_dev, opened.st_ino) != (before.st_dev, before.st_ino)
-            or opened.st_uid != trusted_uid
-            or opened.st_mode & (stat.S_IWGRP | stat.S_IWOTH)
-            or opened.st_size > _MAX_DESKTOP_FILE_BYTES
-        ):
-            raise PreferenceError("Desktop entry changed or is not trusted")
-        chunks = []
-        remaining = _MAX_DESKTOP_FILE_BYTES + 1
-        while remaining:
-            chunk = os.read(descriptor, min(8192, remaining))
-            if not chunk:
-                break
-            chunks.append(chunk)
-            remaining -= len(chunk)
-        data = b"".join(chunks)
-        if len(data) > _MAX_DESKTOP_FILE_BYTES:
-            raise PreferenceError("Desktop entry is too large")
-        return data
-    finally:
-        os.close(descriptor)
-
-
 def _locale_candidates(locale_name: str | None) -> tuple[str, ...]:
     """Return desktop-file locale keys from most to least specific.
 

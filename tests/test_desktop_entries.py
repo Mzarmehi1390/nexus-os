@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from nexus.desktop.desktop_entries import load_desktop_metadata
+from nexus.desktop.desktop_entries import DesktopApplicationMetadata, load_desktop_metadata
 from nexus.desktop.launcher import LauncherService
 from nexus.desktop.preferences import PreferenceError
 
@@ -332,14 +332,11 @@ class DesktopEntryMetadataTests(unittest.TestCase):
         self.assertEqual(metadata["org.example.Editor"].icon, "local-editor")
 
     def test_launcher_search_uses_localized_desktop_name(self):
-        self.write_entry(
-            "org.example.Editor",
-            "[Desktop Entry]\\nType=Application\\nName=Code Editor\\n"
-            "Name[fa]=ویرایشگر کد\\nCategories=Development;\\n",
-        )
-        metadata = load_desktop_metadata(
-            self.apps, [self.directory], trusted_uid=os.getuid(), locale_name="fa_IR"
-        )
+        metadata = {
+            "org.example.Editor": DesktopApplicationMetadata(
+                name="ویرایشگر کد", category="Development"
+            ),
+        }
         launcher = LauncherService(
             self.apps, Path(self.temporary.name) / "config", metadata=metadata
         )

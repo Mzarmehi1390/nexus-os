@@ -32,7 +32,7 @@ class DesktopLocaleTests(unittest.TestCase):
                 self.assertEqual(text_alignment(locale_name), 0.0)
 
     def test_detects_rtl_script_subtags(self):
-        for locale_name in ("az_Arab_AZ", "ku-Arab", "pa_Arab_PK", "ug_Cyrl_CN"):
+        for locale_name in ("az_Arab_AZ", "ku-Arab", "pa_Arab_PK", "en_Adlm_NG"):
             with self.subTest(locale=locale_name):
                 self.assertTrue(is_rtl_locale(locale_name))
                 self.assertEqual(text_alignment(locale_name), 1.0)

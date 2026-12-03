@@ -109,9 +109,9 @@ class AptPreviewService:
         if len(stdout.encode("utf-8")) + len(stderr.encode("utf-8")) > _MAX_OUTPUT:
             raise PackageManagerError("APT preview output exceeded the safety limit")
         if completed.returncode != 0:
-            detail = (stderr.strip() or stdout.strip()).splitlines()
-            message = detail[-1][:240] if detail else "unknown APT error"
-            raise PackageManagerError(f"APT preview failed: {message}")
+            # APT output may contain repository-controlled text, terminal controls,
+            # or local paths. Keep transport errors deliberately non-reflective.
+            raise PackageManagerError("APT could not resolve the requested package transaction")
 
         changes: list[PackageChange] = []
         for line in stdout.splitlines():

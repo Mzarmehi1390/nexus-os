@@ -104,13 +104,18 @@ class AptPreviewTests(unittest.TestCase):
         with self.assertRaisesRegex(PackageManagerError, "summary exceeded"):
             AptPreviewService(runner=long_summary).preview("install", ["curl"])
 
-    def test_reports_apt_failure_without_exposing_unbounded_output(self):
+    def test_reports_apt_failure_without_reflecting_repository_output(self):
         def failed_runner(command, **kwargs):
-            return subprocess.CompletedProcess(command, 100, "", "E: package unavailable")
+            return subprocess.CompletedProcess(
+                command, 100, "", "E: private-repository.internal/path\\x1b[31msecret"
+            )
 
         service = AptPreviewService(runner=failed_runner)
-        with self.assertRaisesRegex(PackageManagerError, "package unavailable"):
-            service.preview("install", ["missing-package"])
+        with self.assertRaisesRegex(PackageManagerError, "could not resolve"):
+            with self.assertRaises(PackageManagerError) as caught:
+                service.preview("install", ["missing-package"])
+        self.assertNotIn("private-repository", str(caught.exception))
+        self.assertNotIn("secret", str(caught.exception))
 
     def test_translates_timeout_and_spawn_errors(self):
         def timeout_runner(command, **kwargs):

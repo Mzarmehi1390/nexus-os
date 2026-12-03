@@ -3,7 +3,11 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from nexus.desktop.launcher import LauncherEntry, LauncherService
+from nexus.desktop.launcher import (
+    LauncherEntry,
+    LauncherService,
+    _normalize_search_text,
+)
 
 
 @dataclass(frozen=True)
@@ -39,7 +43,7 @@ class LauncherController:
         unique: list[str] = []
         seen: set[str] = set()
         for value in values:
-            folded = value.casefold()
+            folded = _normalize_search_text(value)
             if folded not in seen:
                 unique.append(value)
                 seen.add(folded)
@@ -83,10 +87,10 @@ class LauncherController:
             self._query, favorites_only=self._favorites_only
         )
         if self._category != self.ALL_CATEGORIES:
-            selected_category = self._category.casefold()
+            selected_category = _normalize_search_text(self._category)
             entries = [
                 entry for entry in entries
-                if entry.category.casefold() == selected_category
+                if _normalize_search_text(entry.category) == selected_category
             ]
         self._entries = entries
 
@@ -119,9 +123,9 @@ class LauncherController:
         if not isinstance(category, str):
             raise ValueError("Unknown launcher category")
         canonical_categories = {
-            value.casefold(): value for value in self.categories
+            _normalize_search_text(value): value for value in self.categories
         }
-        canonical = canonical_categories.get(category.casefold())
+        canonical = canonical_categories.get(_normalize_search_text(category))
         if canonical is None:
             raise ValueError("Unknown launcher category")
         if canonical == self._category:
@@ -173,7 +177,7 @@ class LauncherController:
             raise ValueError("Unknown launcher category")
         if not isinstance(favorites_only, bool):
             raise ValueError("Favorites filter must be boolean")
-        canonical_categories = {value.casefold(): value for value in self.categories}
+        canonical_categories = {_normalize_search_text(value): value for value in self.categories}
         canonical = canonical_categories.get(category.casefold())
         if canonical is None:
             raise ValueError("Unknown launcher category")

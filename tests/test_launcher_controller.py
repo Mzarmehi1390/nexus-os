@@ -131,6 +131,23 @@ class LauncherControllerTests(unittest.TestCase):
     def test_enter_returns_id_without_executing(self):
         self.assertEqual(self.controller.handle_key("Enter"), "org.nexus.CodeEditor")
 
+    def test_category_filter_normalizes_arabic_and_persian_variants(self):
+        service = LauncherService(
+            self.apps,
+            self.temporary.name,
+            categories={
+                "org.nexus.CodeEditor": "یادداشت‌ها",
+                "org.nexus.Terminal": "System",
+                "org.nexus.FileManager": "System",
+            },
+        )
+        controller = LauncherController(service)
+
+        entries = controller.set_category("يادداشت‌ها")
+
+        self.assertEqual([entry.desktop_id for entry in entries], ["org.nexus.CodeEditor"])
+        self.assertEqual(controller.state.category, "یادداشت‌ها")
+
     def test_search_matches_application_category(self):
         entries = self.controller.set_query("development")
         self.assertEqual(

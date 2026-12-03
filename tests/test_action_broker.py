@@ -226,6 +226,17 @@ class ActionBrokerTests(unittest.TestCase):
         with self.assertRaisesRegex(ActionError, "executable regular file"):
             create_default_broker(applications={"org.nexus.test": [directory]})
 
+    def test_catalog_rejects_symlink_executable(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as temporary:
+            executable = os.path.join(temporary, "executable-link")
+            os.symlink("/bin/echo", executable)
+            with self.assertRaisesRegex(ActionError, "executable regular file"):
+                create_default_broker(
+                    applications={"org.nexus.test": [executable]}
+                )
+
     def test_catalog_rejects_missing_executable(self):
         missing = os.path.abspath(os.path.join(os.path.dirname(__file__), "missing-nexus-executable"))
         with self.assertRaisesRegex(ActionError, "executable is unavailable"):

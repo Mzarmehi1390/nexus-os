@@ -192,7 +192,7 @@ def make_application_launcher(catalog: Mapping[str, Sequence[str]]) -> Handler:
         if not os.path.isabs(argv[0]):
             raise ActionError("Application executable must be an executable absolute path")
         try:
-            executable_info = os.stat(argv[0])
+            executable_info = os.lstat(argv[0])
         except OSError as exc:
             raise ActionError("Application executable is unavailable") from exc
         if not stat.S_ISREG(executable_info.st_mode) or not os.access(argv[0], os.X_OK):

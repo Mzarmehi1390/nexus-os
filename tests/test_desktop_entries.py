@@ -171,7 +171,7 @@ class DesktopEntryMetadataTests(unittest.TestCase):
         nested.chmod(0o755)
         entry = nested / "Editor.desktop"
         entry.write_text(
-            "[Desktop Entry]\\nType=Application\\nName=Nested Editor\\n",
+            "[Desktop Entry]\nType=Application\nName=Nested Editor\n",
             encoding="utf-8",
         )
         entry.chmod(0o644)
@@ -190,7 +190,7 @@ class DesktopEntryMetadataTests(unittest.TestCase):
         nested.chmod(0o777)
         entry = nested / "Editor.desktop"
         entry.write_text(
-            "[Desktop Entry]\\nType=Application\\nName=Untrusted Editor\\n",
+            "[Desktop Entry]\nType=Application\nName=Untrusted Editor\n",
             encoding="utf-8",
         )
         entry.chmod(0o644)

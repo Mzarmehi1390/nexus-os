@@ -32,6 +32,17 @@ class ThemePreferencesTests(unittest.TestCase):
         with self.assertRaises(PreferenceError):
             ThemePreferences("relative/config")
 
+    def test_symlinked_config_home_ancestor_is_rejected(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            real_parent = root / "real"
+            real_parent.mkdir()
+            linked_parent = root / "linked"
+            linked_parent.symlink_to(real_parent, target_is_directory=True)
+            preferences = ThemePreferences(linked_parent / "config")
+            with self.assertRaises(PreferenceError):
+                preferences.set_theme("dark")
+
     def test_symlinked_nexus_directory_is_rejected(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

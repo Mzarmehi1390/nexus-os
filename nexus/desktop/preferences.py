@@ -70,14 +70,54 @@ class ThemePreferences:
             if descriptor >= 0:
                 os.close(descriptor)
 
-    def _open_directory(self, *, create: bool) -> tuple[int, int]:
-        """Return checked config and Nexus directory descriptors."""
+    def _open_config_home(self, *, create: bool) -> int:
+        """Open every XDG path component without following symlinks."""
+        descriptor = os.open("/", _DIRECTORY_FLAGS)
         try:
-            if create:
-                self.config_home.mkdir(mode=0o700, parents=True, exist_ok=True)
-            config_fd = os.open(self.config_home, _DIRECTORY_FLAGS)
+            for component in self.config_home.parts[1:]:
+                try:
+                    before = os.stat(component, dir_fd=descriptor, follow_symlinks=False)
+                except FileNotFoundError:
+                    if not create:
+                        raise PreferenceError("XDG configuration directory does not exist")
+                    try:
+                        os.mkdir(component, mode=0o700, dir_fd=descriptor)
+                    except FileExistsError:
+                        pass
+                    before = os.stat(component, dir_fd=descriptor, follow_symlinks=False)
+                if not stat.S_ISDIR(before.st_mode):
+                    raise PreferenceError("XDG configuration path contains a non-directory")
+                next_fd = -1
+                try:
+                    next_fd = os.open(component, _DIRECTORY_FLAGS, dir_fd=descriptor)
+                    opened = os.fstat(next_fd)
+                    if (
+                        not stat.S_ISDIR(opened.st_mode)
+                        or (opened.st_dev, opened.st_ino) != (before.st_dev, before.st_ino)
+                    ):
+                        raise PreferenceError("XDG configuration path changed during open")
+                    previous_fd = descriptor
+                    descriptor = next_fd
+                    next_fd = -1
+                    os.close(previous_fd)
+                finally:
+                    if next_fd >= 0:
+                        os.close(next_fd)
+            config_info = os.fstat(descriptor)
+            if config_info.st_uid != os.getuid():
+                raise PreferenceError("XDG configuration directory is not trusted")
+            result = descriptor
+            descriptor = -1
+            return result
         except OSError as exc:
             raise PreferenceError("Cannot open XDG configuration directory safely") from exc
+        finally:
+            if descriptor >= 0:
+                os.close(descriptor)
+
+    def _open_directory(self, *, create: bool) -> tuple[int, int]:
+        """Return checked config and Nexus directory descriptors."""
+        config_fd = self._open_config_home(create=create)
         try:
             config_info = os.fstat(config_fd)
             if not stat.S_ISDIR(config_info.st_mode) or config_info.st_uid != os.getuid():

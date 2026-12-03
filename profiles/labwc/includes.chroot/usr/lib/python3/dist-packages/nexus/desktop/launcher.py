@@ -127,6 +127,8 @@ class LauncherService:
             not isinstance(item, str) or item not in self._applications for item in values
         ):
             raise PreferenceError("Launcher favorites contain unknown applications")
+        if len(set(values)) != len(values):
+            raise PreferenceError("Launcher favorites contain duplicate applications")
         return set(values)
 
     def _write_favorites(self, favorites: set[str]) -> None:

@@ -40,8 +40,8 @@ class LauncherControllerTests(unittest.TestCase):
         self.assertEqual(self.controller.state.query, "terminal")
         self.assertEqual(self.controller.state.category, "System")
         self.assertFalse(self.controller.state.favorites_only)
-        # Categories are snapshotted at initialization; applying filters reads once.
-        self.assertEqual(listing.call_count, 1)
+        # Refresh also reads the complete catalog to keep category choices current.
+        self.assertEqual(listing.call_count, 2)
 
     def test_individual_filter_setters_skip_unchanged_catalog_reads(self):
         cases = (
@@ -147,12 +147,12 @@ class LauncherControllerTests(unittest.TestCase):
 
     def test_refresh_updates_categories_when_catalog_changes(self):
         self.service._applications["org.nexus.Settings"] = ("/usr/bin/true",)
-        self.service._categories["org.nexus.Settings"] = "System"
+        self.service._categories["org.nexus.Settings"] = "Utilities"
 
         self.controller.refresh()
 
-        self.assertIn("System", self.controller.categories)
-        self.assertEqual(self.controller.set_category("System")[0].desktop_id, "org.nexus.FileManager")
+        self.assertIn("Utilities", self.controller.categories)
+        self.assertEqual(self.controller.set_category("Utilities")[0].desktop_id, "org.nexus.Settings")
 
     def test_refresh_resets_removed_category_to_all(self):
         self.controller.set_category("Development")
@@ -162,7 +162,7 @@ class LauncherControllerTests(unittest.TestCase):
         entries = self.controller.refresh()
 
         self.assertEqual(self.controller.state.category, "All")
-        self.assertEqual(len(entries), 3)
+        self.assertEqual(len(entries), 2)
 
     def test_selection_is_preserved_when_possible(self):
         self.controller.move_selection(1)

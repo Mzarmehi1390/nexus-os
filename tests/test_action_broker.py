@@ -131,6 +131,20 @@ class ActionBrokerTests(unittest.TestCase):
         with self.assertRaisesRegex(ActionError, "maximum allowed size"):
             broker.dispatch(self.payload("test.echo"))
 
+    def test_handler_response_size_includes_protocol_envelope(self):
+        action_name = "a" * 100
+        broker = ActionBroker({action_name: lambda args: {"value": "x" * (64 * 1024 - 150)}})
+        with self.assertRaisesRegex(ActionError, "response exceeds"):
+            broker.dispatch(self.payload(action_name))
+
+    def test_handler_response_rejects_excessive_json_nesting(self):
+        nested = 0
+        for _ in range(63):
+            nested = [nested]
+        broker = ActionBroker({"test.echo": lambda args: {"value": nested}})
+        with self.assertRaisesRegex(ActionError, "nesting depth"):
+            broker.dispatch(self.payload("test.echo"))
+
     def test_handler_result_is_normalized_to_json_values(self):
         broker = ActionBroker({"test.echo": lambda args: {"items": (1, 2)}})
         result = broker.dispatch(self.payload("test.echo"))

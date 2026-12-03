@@ -57,6 +57,7 @@ class LauncherControllerTests(unittest.TestCase):
             ["org.nexus.CodeEditor"],
         )
 
+        self.controller.set_query("")
         self.controller.set_category("System")
         self.assertEqual(
             [entry.desktop_id for entry in self.controller.entries],

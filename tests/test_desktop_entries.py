@@ -59,6 +59,35 @@ class DesktopEntryMetadataTests(unittest.TestCase):
         )
         self.assertEqual(metadata["org.example.Editor"].name, "Code Editor")
 
+    def test_localized_name_supports_script_specific_locale_fallback(self):
+        self.write_entry(
+            "org.example.Editor",
+            "[Desktop Entry]\\nType=Application\\nName=Default Editor\\n"
+            "Name[az]=Redaktor\\nName[az_Arab]=عربى محرر\\n"
+            "Name[az_Arab_IR]=ویرایشگر عربی\\n"
+        )
+        metadata = load_desktop_metadata(
+            self.apps, [self.directory], trusted_uid=os.getuid(),
+            locale_name="az-Arab-IR.UTF-8",
+        )
+        self.assertEqual(metadata["org.example.Editor"].name, "ویرایشگر عربی")
+        metadata = load_desktop_metadata(
+            self.apps, [self.directory], trusted_uid=os.getuid(),
+            locale_name="az-Arab-AZ",
+        )
+        self.assertEqual(metadata["org.example.Editor"].name, "عربى محرر")
+
+    def test_localized_name_falls_back_from_script_to_language(self):
+        self.write_entry(
+            "org.example.Editor",
+            "[Desktop Entry]\\nType=Application\\nName=Default Editor\\n"
+            "Name[ku]=Editor bi kurdî\\n",
+        )
+        metadata = load_desktop_metadata(
+            self.apps, [self.directory], trusted_uid=os.getuid(),
+            locale_name="ku-Arab-IQ",
+        )
+        self.assertEqual(metadata["org.example.Editor"].name, "Editor bi kurdî")
     def test_hidden_and_nodisplay_entries_are_skipped(self):
         self.write_entry(
             "org.example.Editor",

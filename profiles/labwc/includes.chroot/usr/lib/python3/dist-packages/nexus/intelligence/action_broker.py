@@ -52,7 +52,7 @@ def _validate_json_nesting(payload: str) -> None:
                 escaped = False
             elif character == "\\":
                 escaped = True
-            elif character == '"' :
+            elif character == '"':
                 in_string = False
             continue
         if character == '"':

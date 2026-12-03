@@ -82,12 +82,14 @@ class ActionBrokerTests(unittest.TestCase):
         ):
             with self.subTest(payload=payload), self.assertRaises(ActionError):
                 ActionBroker.parse(payload)
+
     def test_json_nesting_limit_accepts_exactly_64_levels(self):
         # The root object and arguments object consume two levels.
         nested_value = "[" * 62 + "0" + "]" * 62
         payload = '{"version":1,"action":"test.echo","arguments":{"value":' + nested_value + "}}"
         broker = ActionBroker({"test.echo": lambda args: {"accepted": True}})
         self.assertTrue(broker.dispatch(payload)["result"]["accepted"])
+
     def test_json_nesting_limit_rejects_before_dispatch(self):
         payload = '{"version":1,"action":"test.echo","arguments":{"value":' + ("[" * 65) + "0" + ("]" * 65) + "}}"
         broker = ActionBroker({"test.echo": lambda args: {}})

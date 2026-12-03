@@ -203,6 +203,26 @@ class DesktopEntryMetadataTests(unittest.TestCase):
         )
         self.assertNotIn("untrusted-Editor", metadata)
 
+    def test_symlinked_nested_application_directory_is_not_scanned(self):
+        outside = Path(self.temporary.name) / "outside"
+        outside.mkdir(mode=0o755)
+        outside.chmod(0o755)
+        entry = outside / "Editor.desktop"
+        entry.write_text(
+            "[Desktop Entry]\\nType=Application\\nName=Linked Editor\\n",
+            encoding="utf-8",
+        )
+        entry.chmod(0o644)
+        (self.directory / "linked").symlink_to(outside, target_is_directory=True)
+        applications = {
+            **self.apps,
+            "linked-Editor": ("/usr/bin/editor",),
+        }
+        metadata = load_desktop_metadata(
+            applications, [self.directory], trusted_uid=os.getuid()
+        )
+        self.assertNotIn("linked-Editor", metadata)
+
     def test_non_application_entries_are_skipped(self):
         self.write_entry(
             "org.example.Editor",

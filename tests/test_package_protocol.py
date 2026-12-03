@@ -85,6 +85,16 @@ class PackageProtocolTests(unittest.TestCase):
         with self.assertRaises(PackageProtocolError):
             PackagePreviewRequest.from_json(chr(0xD800))
 
+    def test_rejects_nonstandard_nan_and_infinity_tokens(self):
+        for token in ("NaN", "Infinity", "-Infinity"):
+            raw = (
+                '{"schema_version":' + token
+                + ',"request_id":"' + REQUEST_ID
+                + '","action":"preview","operation":"install","packages":["curl"]}'
+            )
+            with self.subTest(token=token), self.assertRaises(PackageProtocolError):
+                PackagePreviewRequest.from_json(raw)
+
     def test_rejects_excessively_nested_json(self):
         with self.assertRaises(PackageProtocolError):
             PackagePreviewRequest.from_json("[" * 600 + "]" * 600)

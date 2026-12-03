@@ -22,6 +22,11 @@ class PackageProtocolError(ValueError):
     """Malformed or unsupported package-service message."""
 
 
+def _reject_nonstandard_constant(value: str) -> None:
+    """Reject JavaScript-style NaN and Infinity tokens, which are not JSON."""
+    raise PackageProtocolError(f"non-standard JSON constant: {value}")
+
+
 def _unique_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
     result: dict[str, Any] = {}
     for key, value in pairs:
@@ -85,7 +90,11 @@ class PackagePreviewRequest:
         if encoded_size > MAX_REQUEST_BYTES:
             raise PackageProtocolError("request exceeds the size limit")
         try:
-            payload = json.loads(message, object_pairs_hook=_unique_object)
+            payload = json.loads(
+                message,
+                object_pairs_hook=_unique_object,
+                parse_constant=_reject_nonstandard_constant,
+            )
         except PackageProtocolError:
             raise
         except (ValueError, RecursionError) as exc:

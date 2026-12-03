@@ -103,6 +103,28 @@ class NexusLauncherProfileTests(unittest.TestCase):
         self.assertEqual(translate("category_development", "fa"), "توسعه")
         self.assertEqual(translate("category_development", "ar"), "التطوير")
 
+    def test_launcher_exposes_localized_clear_filters_control(self):
+        path = PROFILE / "usr/lib/nexus-shell/nexus-launcher.py"
+        source = path.read_text(encoding="utf-8")
+        self.assertIn('Gtk.Button(label=_ui_text("clear_filters"))', source)
+        self.assertIn('clear_filters_button.connect("clicked", self._clear_filters)', source)
+        self.assertIn('self.controller.clear_filters()', source)
+        self.assertIn('handler_block_by_func(self._refresh)', source)
+        tree = ast.parse(source, filename=str(path))
+        namespace = {"locale_language": lambda locale_name=None: (locale_name or "en").split("_", 1)[0].split("-", 1)[0].lower()}
+        translation_nodes = [
+            node for node in tree.body
+            if isinstance(node, ast.Assign) and any(
+                isinstance(target, ast.Name) and target.id == "_UI_TRANSLATIONS"
+                for target in node.targets
+            ) or isinstance(node, ast.FunctionDef) and node.name == "_ui_text"
+        ]
+        exec(compile(ast.Module(body=translation_nodes, type_ignores=[]), str(path), "exec"), namespace)
+        translate = namespace["_ui_text"]
+        self.assertEqual(translate("clear_filters", "de"), "Filter zurücksetzen")
+        self.assertEqual(translate("clear_filters", "fa"), "پاک‌کردن فیلترها")
+        self.assertEqual(translate("clear_filters", "ar"), "مسح عوامل التصفية")
+        self.assertEqual(translate("clear_filters", "en"), "Clear filters")
     def test_launcher_translation_templates_require_all_format_values(self):
         path = PROFILE / "usr/lib/nexus-shell/nexus-launcher.py"
         tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))

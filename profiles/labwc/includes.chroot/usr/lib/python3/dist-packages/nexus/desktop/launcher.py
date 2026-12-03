@@ -69,6 +69,8 @@ class LauncherService:
 
     def _open_favorites_directory(self, *, create: bool) -> int | None:
         """Open the preferences directory through verified XDG dirfds."""
+        if not create and not self.config_home.exists():
+            return None
         preferences = ThemePreferences(self.config_home)
         config_fd = preferences._open_config_home(create=create)
         try:

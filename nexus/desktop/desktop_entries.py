@@ -52,7 +52,8 @@ def _read_desktop_file(path: Path, trusted_uid: int) -> bytes:
     if before.st_size > _MAX_DESKTOP_FILE_BYTES:
         raise PreferenceError("Desktop entry is too large")
 
-    flags = os.O_RDONLY | getattr(os, "O_CLOEXEC", 0) | getattr(os, "O_NOFOLLOW", 0)
+    flags = (os.O_RDONLY | getattr(os, "O_CLOEXEC", 0)
+              | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0))
     descriptor = os.open(path, flags)
     try:
         opened = os.fstat(descriptor)
@@ -192,7 +193,8 @@ def _read_desktop_file_at(directory_fd: int, filename: str, trusted_uid: int) ->
     if before.st_size > _MAX_DESKTOP_FILE_BYTES:
         raise PreferenceError("Desktop entry is too large")
 
-    flags = os.O_RDONLY | getattr(os, "O_CLOEXEC", 0) | getattr(os, "O_NOFOLLOW", 0)
+    flags = (os.O_RDONLY | getattr(os, "O_CLOEXEC", 0)
+              | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0))
     descriptor = os.open(filename, flags, dir_fd=directory_fd)
     try:
         opened = os.fstat(descriptor)

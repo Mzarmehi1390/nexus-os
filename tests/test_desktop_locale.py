@@ -31,6 +31,22 @@ class DesktopLocaleTests(unittest.TestCase):
                 self.assertFalse(is_rtl_locale(locale_name))
                 self.assertEqual(text_alignment(locale_name), 0.0)
 
+    def test_detects_rtl_script_subtags(self):
+        for locale_name in ("az_Arab_AZ", "ku-Arab", "pa_Arab_PK", "ug_Cyrl_CN"):
+            with self.subTest(locale=locale_name):
+                self.assertTrue(is_rtl_locale(locale_name))
+                self.assertEqual(text_alignment(locale_name), 1.0)
+
+    def test_explicit_ltr_script_overrides_rtl_language_default(self):
+        for locale_name in ("az_Latn_AZ", "ku-Latn", "uz_Cyrl_UZ"):
+            with self.subTest(locale=locale_name):
+                self.assertFalse(is_rtl_locale(locale_name))
+                self.assertEqual(text_alignment(locale_name), 0.0)
+
+    def test_script_subtag_is_case_insensitive_and_survives_encoding_suffix(self):
+        self.assertTrue(is_rtl_locale("en_AdLm_NG.UTF-8"))
+        self.assertTrue(is_rtl_locale("zh_Thaa_TW@calendar=traditional"))
+        self.assertFalse(is_rtl_locale("ar_Latn_EG"))
     def test_explicit_locale_overrides_environment(self):
         env = {"LC_ALL": "ar_EG", "LC_MESSAGES": "fa_IR", "LANG": "en_US"}
         self.assertEqual(locale_language("de_DE.UTF-8", environ=env), "de")

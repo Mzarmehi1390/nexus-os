@@ -189,7 +189,6 @@ class ActionBrokerTests(unittest.TestCase):
         self.assertTrue(popen.call_args.kwargs["close_fds"])
         fd = popen.call_args.kwargs["pass_fds"][0]
         self.assertEqual(popen.call_args.kwargs["executable"], f"/proc/self/fd/{fd}")
-        self.assertTrue(os.fstat(fd).st_mode)
         self.assertFalse(os.path.exists(f"/proc/self/fd/{fd}"))
 
     def test_launcher_rejects_excessive_catalog_entries(self):

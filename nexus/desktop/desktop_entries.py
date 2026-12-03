@@ -93,11 +93,14 @@ def _locale_candidates(locale_name: str | None) -> tuple[str, ...]:
     base = base.split(".", 1)[0]
     parts = [part for part in base.split("_") if part]
     candidates = []
-    for index in range(len(parts), 0, -1):
-        prefix = "_".join(parts[:index])
-        if separator and modifier:
-            candidates.append(f"{prefix}@{modifier}")
-        candidates.append(prefix)
+    if separator and modifier:
+        candidates.extend(
+            f"{'_'.join(parts[:index])}@{modifier}"
+            for index in range(len(parts), 0, -1)
+        )
+    candidates.extend(
+        "_".join(parts[:index]) for index in range(len(parts), 0, -1)
+    )
     return tuple(dict.fromkeys(candidates))
 
 def _localized_value(section, key: str, locales: Sequence[str]) -> str:

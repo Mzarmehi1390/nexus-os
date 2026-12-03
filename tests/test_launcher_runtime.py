@@ -48,6 +48,10 @@ class LauncherRuntimeIntegrationTests(unittest.TestCase):
         self.assertEqual(entries[0].category, "Development")
         self.assertEqual(entries[0].icon, "accessories-text-editor")
         self.assertEqual(entries[0].desktop_id, "org.example.Editor")
+        # Categories parsed from .desktop metadata must participate in search.
+        matches = launcher.list_applications("development")
+        self.assertEqual([item.desktop_id for item in matches], ["org.example.Editor"])
+        self.assertEqual(launcher.list_applications("unrelated-category"), [])
 
 
 if __name__ == "__main__":

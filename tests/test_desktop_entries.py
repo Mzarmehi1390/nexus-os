@@ -138,6 +138,33 @@ class DesktopEntryMetadataTests(unittest.TestCase):
                     ["org.example.Terminal"],
                 )
 
+    def test_local_hidden_entry_suppresses_system_fallback(self):
+        local = Path(self.temporary.name) / "local-applications"
+        local.mkdir(mode=0o755)
+        local.chmod(0o755)
+        hidden = local / "org.example.Editor.desktop"
+        hidden.write_text(
+            "[Desktop Entry]\nType=Application\nName=Hidden Editor\nHidden=true\n",
+            encoding="utf-8",
+        )
+        hidden.chmod(0o644)
+        self.write_entry(
+            "org.example.Editor",
+            "[Desktop Entry]\nType=Application\nName=System Editor\n",
+        )
+
+        metadata = load_desktop_metadata(
+            self.apps, [local, self.directory], trusted_uid=os.getuid()
+        )
+        launcher = LauncherService(
+            self.apps, Path(self.temporary.name) / "config", metadata=metadata
+        )
+        self.assertFalse(metadata["org.example.Editor"].visible)
+        self.assertEqual(
+            [entry.desktop_id for entry in launcher.list_applications()],
+            ["org.example.Terminal"],
+        )
+
     def test_non_application_entries_are_skipped(self):
         self.write_entry(
             "org.example.Editor",

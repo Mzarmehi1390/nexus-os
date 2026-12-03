@@ -55,7 +55,7 @@ def _validate_json_nesting(payload: str) -> None:
             elif character == '"' :
                 in_string = False
             continue
-        if character == '"' :
+        if character == '"':
             in_string = True
         elif character in "[{":
             stack.append(character)
@@ -66,6 +66,7 @@ def _validate_json_nesting(payload: str) -> None:
                 raise ActionError("Payload contains mismatched JSON delimiters")
     if in_string or stack:
         raise ActionError("Payload contains an unterminated JSON string or structure")
+
 
 class ActionBroker:
     """Dispatch only explicitly registered handlers; never execute model shell text."""

@@ -11,12 +11,12 @@ gi.require_version("Gtk", "3.0")
 from gi.repository import Gdk, Gio, Gtk
 
 from nexus.desktop.launcher_controller import LauncherController
+from nexus.desktop.locale import is_rtl_locale, locale_language, text_alignment
 from nexus.desktop.launcher_runtime import create_system_launcher
 from nexus.intelligence.action_broker import ActionError, create_default_broker
 from nexus.intelligence.application_catalog import load_trusted_catalog
 
 
-_RTL_LANGUAGES = frozenset({"ar", "fa", "he", "ur", "ps", "sd", "ug", "yi"})
 _UI_TRANSLATIONS = {
     "fa": {
         "subtitle": "یافتن برنامه",
@@ -52,11 +52,7 @@ _UI_TRANSLATIONS = {
 
 def _ui_text(key: str, locale_name: str | None = None, **values) -> str:
     """Return a translated launcher label, falling back to English."""
-    if not locale_name:
-        locale_name = (os.environ.get("LC_ALL") or os.environ.get("LC_MESSAGES")
-                       or os.environ.get("LANG") or "")
-    language = locale_name.split(".", 1)[0].split("@", 1)[0]
-    language = language.replace("-", "_").split("_", 1)[0].lower()
+    language = locale_language(locale_name)
     translations = _UI_TRANSLATIONS.get(language, {})
     english = {
         "subtitle": "Find an application",
@@ -92,17 +88,12 @@ def _ui_text(key: str, locale_name: str | None = None, **values) -> str:
 
 def _desktop_text_direction(locale_name: str | None = None):
     """Choose GTK text direction from the active desktop locale."""
-    if not locale_name:
-        locale_name = (os.environ.get("LC_ALL") or os.environ.get("LC_MESSAGES")
-                       or os.environ.get("LANG") or "")
-    language = locale_name.split(".", 1)[0].split("@", 1)[0]
-    language = language.replace("-", "_").split("_", 1)[0].lower()
-    return Gtk.TextDirection.RTL if language in _RTL_LANGUAGES else Gtk.TextDirection.LTR
+    return Gtk.TextDirection.RTL if is_rtl_locale(locale_name) else Gtk.TextDirection.LTR
 
 
 def _desktop_text_alignment(locale_name: str | None = None) -> float:
     """Align row labels toward the reading start edge for the active locale."""
-    return 1.0 if _desktop_text_direction(locale_name) == Gtk.TextDirection.RTL else 0.0
+    return text_alignment(locale_name)
 
 class NexusLauncher(Gtk.Application):
     def __init__(self) -> None:

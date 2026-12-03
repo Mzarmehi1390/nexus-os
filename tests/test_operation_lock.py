@@ -122,7 +122,7 @@ class PackageOperationLockTests(unittest.TestCase):
 
     def test_rejects_invalid_timeout(self):
         lock = PackageOperationLock(self.lock_path)
-        for value in (-1, 301, True, "1"):
+        for value in (-1, 301, float("nan"), float("inf"), True, "1"):
             with self.subTest(value=value), self.assertRaises(ValueError):
                 with lock.acquire(timeout_seconds=value):
                     pass

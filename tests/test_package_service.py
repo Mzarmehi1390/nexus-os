@@ -61,6 +61,19 @@ class PackageServiceTests(unittest.TestCase):
         self.assertEqual(response["request_id"], REQUEST_ID)
         self.assertFalse(response["ok"])
 
+    def test_invalid_request_id_is_not_reflected(self):
+        for candidate in ("not-a-uuid", "A" * 10000, "123e4567-e89b-12d3-a456-426614174000\\n"):
+            message = json.dumps({
+                "schema_version": 1,
+                "request_id": candidate,
+                "action": "preview",
+                "operation": "install",
+                "packages": ["curl"],
+            })
+            response = json.loads(PackageService(FakePreviewService()).handle(message))
+            self.assertIsNone(response["request_id"])
+            self.assertFalse(response["ok"])
+
     def test_unexpected_preview_exception_is_sanitized(self):
         class BrokenPreviewService:
             def preview(self, operation, packages):

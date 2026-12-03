@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from dataclasses import asdict
 import json
+import uuid
 from typing import Any
 
 from nexus.system.apt_preview import AptPreviewService, PackageManagerError
@@ -63,7 +64,13 @@ class PackageService:
                 raw = json.loads(decoded)
                 candidate = raw.get("request_id") if isinstance(raw, dict) else None
                 if isinstance(candidate, str):
-                    request_id = candidate
+                    try:
+                        parsed_id = uuid.UUID(candidate)
+                    except (ValueError, TypeError, AttributeError):
+                        pass
+                    else:
+                        if str(parsed_id) == candidate:
+                            request_id = candidate
             except (ValueError, RecursionError):
                 pass
 

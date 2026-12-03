@@ -210,7 +210,7 @@ class LauncherServiceTests(unittest.TestCase):
         unlink.assert_not_called()
         self.assertEqual(
             self.launcher.favorites_path.read_text(encoding="utf-8"),
-            '["org.nexus.Terminal"]\\n',
+            '["org.nexus.Terminal"]\n',
         )
 
     def test_favorites_file_swap_to_symlink_is_rejected(self):

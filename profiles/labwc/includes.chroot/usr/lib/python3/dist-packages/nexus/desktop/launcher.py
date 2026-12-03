@@ -168,6 +168,8 @@ class LauncherService:
         entries: list[LauncherEntry] = []
         for desktop_id in sorted(self._applications, key=str.casefold):
             metadata = self._metadata.get(desktop_id)
+            if metadata is not None and getattr(metadata, "visible", True) is False:
+                continue
             name = getattr(metadata, "name", None) or self._display_name(desktop_id)
             category = self._categories.get(
                 desktop_id, getattr(metadata, "category", None) or "Other"

@@ -88,6 +88,24 @@ class DesktopEntryMetadataTests(unittest.TestCase):
             locale_name="ku-Arab-IQ",
         )
         self.assertEqual(metadata["org.example.Editor"].name, "Editor bi kurdî")
+    def test_localized_name_honors_posix_modifier_and_fallback(self):
+        self.write_entry(
+            "org.example.Editor",
+            "[Desktop Entry]\\nType=Application\\nName=Default Editor\\n"
+            "Name[sr]=Editor na srpskom\\nName[sr@latin]=Urednik\\n"
+            "Name[sr_RS@latin]=Lokalizovani urednik\\n",
+        )
+        metadata = load_desktop_metadata(
+            self.apps, [self.directory], trusted_uid=os.getuid(),
+            locale_name="sr_RS.UTF-8@latin",
+        )
+        self.assertEqual(metadata["org.example.Editor"].name, "Lokalizovani urednik")
+        metadata = load_desktop_metadata(
+            self.apps, [self.directory], trusted_uid=os.getuid(),
+            locale_name="sr_BA@latin",
+        )
+        self.assertEqual(metadata["org.example.Editor"].name, "Urednik")
+
     def test_hidden_and_nodisplay_entries_are_skipped(self):
         self.write_entry(
             "org.example.Editor",

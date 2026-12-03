@@ -99,6 +99,8 @@ class LauncherController:
             raise ValueError("Search query must be text")
         if len(query) > 256:
             raise ValueError("Search query is too long")
+        if query == self._query:
+            return self.entries
         previous = self._query
         self._query = query
         try:
@@ -116,6 +118,8 @@ class LauncherController:
         canonical = canonical_categories.get(category.casefold())
         if canonical is None:
             raise ValueError("Unknown launcher category")
+        if canonical == self._category:
+            return self.entries
         previous = self._category
         self._category = canonical
         try:
@@ -139,6 +143,8 @@ class LauncherController:
     def set_favorites_only(self, enabled: bool) -> tuple[LauncherEntry, ...]:
         if not isinstance(enabled, bool):
             raise ValueError("Favorites filter must be boolean")
+        if enabled == self._favorites_only:
+            return self.entries
         previous = self._favorites_only
         self._favorites_only = enabled
         try:

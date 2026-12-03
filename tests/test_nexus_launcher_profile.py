@@ -85,7 +85,10 @@ class NexusLauncherProfileTests(unittest.TestCase):
         self.assertIn('"Utilities": "category_utility"', source)
         self.assertIn("value: _ui_text(key) if key else value", source)
         self.assertIn('self._category_values[label] = value', source)
-        self.assertIn('self.controller.set_category(category_value)', source)
+        self.assertIn("self.controller.set_filters(", source)
+        self.assertIn("favorites_only=self.favorites.get_active()", source)
+        self.assertIn("query=self.search.get_text()", source)
+        self.assertIn("category=category_value", source)
     def test_launcher_translations_behave_for_all_supported_languages(self):
         path = PROFILE / "usr/lib/nexus-shell/nexus-launcher.py"
         tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))

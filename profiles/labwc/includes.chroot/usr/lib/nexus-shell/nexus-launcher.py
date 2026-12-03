@@ -100,6 +100,10 @@ def _desktop_text_direction(locale_name: str | None = None):
     return Gtk.TextDirection.RTL if language in _RTL_LANGUAGES else Gtk.TextDirection.LTR
 
 
+def _desktop_text_alignment(locale_name: str | None = None) -> float:
+    """Align row labels toward the reading start edge for the active locale."""
+    return 1.0 if _desktop_text_direction(locale_name) == Gtk.TextDirection.RTL else 0.0
+
 class NexusLauncher(Gtk.Application):
     def __init__(self) -> None:
         super().__init__(application_id="org.nexus.Launcher",
@@ -261,11 +265,11 @@ class NexusLauncher(Gtk.Application):
             labels = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
             name = Gtk.Label(label=entry.name)
             name.set_halign(Gtk.Align.START)
-            name.set_xalign(0)
+            name.set_xalign(_desktop_text_alignment())
             name.get_style_context().add_class("heading")
             detail = Gtk.Label(label=entry.category)
             detail.set_halign(Gtk.Align.START)
-            detail.set_xalign(0)
+            detail.set_xalign(_desktop_text_alignment())
             detail.get_style_context().add_class("dim-label")
             labels.pack_start(name, False, False, 0)
             labels.pack_start(detail, False, False, 0)

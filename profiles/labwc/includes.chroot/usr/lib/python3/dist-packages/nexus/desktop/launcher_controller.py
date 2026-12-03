@@ -141,6 +141,31 @@ class LauncherController:
             self._favorites_only = previous
             raise
 
+    def set_filters(
+        self, *, query: str, category: str, favorites_only: bool
+    ) -> tuple[LauncherEntry, ...]:
+        """Apply all launcher filters with one visible-state refresh."""
+        if not isinstance(query, str):
+            raise ValueError("Search query must be text")
+        if len(query) > 256:
+            raise ValueError("Search query is too long")
+        if not isinstance(category, str):
+            raise ValueError("Unknown launcher category")
+        if not isinstance(favorites_only, bool):
+            raise ValueError("Favorites filter must be boolean")
+        canonical_categories = {value.casefold(): value for value in self.categories}
+        canonical = canonical_categories.get(category.casefold())
+        if canonical is None:
+            raise ValueError("Unknown launcher category")
+        previous = (self._query, self._category, self._favorites_only)
+        self._query, self._category, self._favorites_only = (
+            query, canonical, favorites_only
+        )
+        try:
+            return self.refresh()
+        except Exception:
+            self._query, self._category, self._favorites_only = previous
+            raise
     def move_selection(self, offset: int) -> LauncherEntry | None:
         if not isinstance(offset, int) or isinstance(offset, bool):
             raise ValueError("Selection offset must be an integer")

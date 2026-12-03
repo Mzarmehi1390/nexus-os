@@ -221,6 +221,16 @@ class ActionBrokerTests(unittest.TestCase):
         with self.assertRaises(ActionError):
             create_default_broker(applications={"org.nexus.test": ["echo"]})
 
+    def test_catalog_rejects_directory_as_executable(self):
+        directory = os.path.abspath(os.path.dirname(__file__))
+        with self.assertRaisesRegex(ActionError, "executable regular file"):
+            create_default_broker(applications={"org.nexus.test": [directory]})
+
+    def test_catalog_rejects_missing_executable(self):
+        missing = os.path.abspath(os.path.join(os.path.dirname(__file__), "missing-nexus-executable"))
+        with self.assertRaisesRegex(ActionError, "executable is unavailable"):
+            create_default_broker(applications={"org.nexus.test": [missing]})
+
     def test_launcher_rejects_invalid_unicode_in_trusted_arguments(self):
         with self.assertRaisesRegex(ActionError, "invalid Unicode"):
             create_default_broker(

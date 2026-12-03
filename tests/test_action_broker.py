@@ -263,6 +263,32 @@ class ActionBrokerTests(unittest.TestCase):
         with self.assertRaisesRegex(ActionError, "argument size"):
             create_default_broker(applications={"org.example.test": command})
 
+    def test_launcher_rejects_executable_replaced_by_another_regular_file(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as temporary:
+            executable = os.path.join(temporary, "trusted-app")
+            with open(executable, "w", encoding="utf-8") as stream:
+                stream.write("#!/bin/sh\nexit 0\n")
+            os.chmod(executable, 0o755)
+            broker = create_default_broker(
+                applications={"org.nexus.test": [executable]}
+            )
+            os.unlink(executable)
+            with open(executable, "w", encoding="utf-8") as stream:
+                stream.write("#!/bin/sh\nexit 99\n")
+            os.chmod(executable, 0o755)
+
+            with patch("nexus.intelligence.action_broker.subprocess.Popen") as popen:
+                with self.assertRaisesRegex(ActionError, "handler failed") as caught:
+                    broker.dispatch(
+                        self.payload("app.launch", {"desktop_id": "org.nexus.test"})
+                    )
+
+            self.assertIsInstance(caught.exception.__cause__, ActionError)
+            self.assertRegex(str(caught.exception.__cause__), "changed after catalog creation")
+            popen.assert_not_called()
+
     def test_launcher_rejects_executable_replaced_by_symlink(self):
         import tempfile
 

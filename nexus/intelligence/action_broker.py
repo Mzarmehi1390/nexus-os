@@ -168,7 +168,7 @@ def make_application_launcher(catalog: Mapping[str, Sequence[str]]) -> Handler:
     """Create a launcher from trusted desktop-ID -> fixed argv configuration."""
     if not isinstance(catalog, Mapping) or len(catalog) > _MAX_APPLICATIONS:
         raise ActionError("Application catalog exceeds the supported entry limit")
-    trusted: dict[str, tuple[str, ...]] = {}
+    trusted: dict[str, tuple[tuple[str, ...], tuple[int, int]]] = {}
     for desktop_id, command in catalog.items():
         if not isinstance(desktop_id, str) or not _DESKTOP_ID.fullmatch(desktop_id):
             raise ActionError("Invalid desktop application ID in trusted catalog")
@@ -197,7 +197,7 @@ def make_application_launcher(catalog: Mapping[str, Sequence[str]]) -> Handler:
             raise ActionError("Application executable is unavailable") from exc
         if not stat.S_ISREG(executable_info.st_mode) or not os.access(argv[0], os.X_OK):
             raise ActionError("Application executable must be an executable regular file")
-        trusted[desktop_id] = argv
+        trusted[desktop_id] = (argv, (executable_info.st_dev, executable_info.st_ino))
 
     def launch(arguments: Mapping[str, Any]) -> Mapping[str, Any]:
         if set(arguments) != {"desktop_id"}:
@@ -205,9 +205,10 @@ def make_application_launcher(catalog: Mapping[str, Sequence[str]]) -> Handler:
         desktop_id = arguments["desktop_id"]
         if not isinstance(desktop_id, str) or not _DESKTOP_ID.fullmatch(desktop_id):
             raise ActionError("Invalid desktop application ID")
-        command = trusted.get(desktop_id)
-        if command is None:
+        entry = trusted.get(desktop_id)
+        if entry is None:
             raise ActionError("Application is not in the trusted launch catalog")
+        command, expected_identity = entry
         executable_fd = -1
         try:
             executable_fd = os.open(
@@ -217,6 +218,8 @@ def make_application_launcher(catalog: Mapping[str, Sequence[str]]) -> Handler:
             executable_info = os.fstat(executable_fd)
             if not stat.S_ISREG(executable_info.st_mode):
                 raise ActionError("Application executable must be an executable regular file")
+            if (executable_info.st_dev, executable_info.st_ino) != expected_identity:
+                raise ActionError("Application executable changed after catalog creation")
             process = subprocess.Popen(
                 list(command),
                 executable=f"/proc/self/fd/{executable_fd}",

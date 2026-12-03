@@ -23,6 +23,7 @@ _UI_TRANSLATIONS = {
         "search": "Anwendungen suchen…",
         "favorites": "Favoriten",
         "clear_filters": "Filter zurücksetzen",
+        "category_filter": "Anwendungskategorie",
         "category_all": "Alle",
         "category_development": "Entwicklung",
         "category_audio_video": "Audio & Video",
@@ -53,6 +54,7 @@ _UI_TRANSLATIONS = {
         "search": "جست‌وجوی برنامه‌ها…",
         "favorites": "علاقه‌مندی‌ها",
         "clear_filters": "پاک‌کردن فیلترها",
+        "category_filter": "دسته‌بندی برنامه‌ها",
         "category_all": "همهٔ برنامه‌ها",
         "category_development": "توسعه",
         "category_audio_video": "صوتی و تصویری",
@@ -83,6 +85,7 @@ _UI_TRANSLATIONS = {
         "search": "البحث عن التطبيقات…",
         "favorites": "المفضلة",
         "clear_filters": "مسح عوامل التصفية",
+        "category_filter": "فئة التطبيق",
         "category_all": "الكل",
         "category_development": "التطوير",
         "category_audio_video": "الصوت والفيديو",
@@ -120,6 +123,7 @@ def _ui_text(key: str, locale_name: str | None = None, **values) -> str:
         "search": "Search applications…",
         "favorites": "Favorites",
         "clear_filters": "Clear filters",
+        "category_filter": "Application category",
         "category_all": "All",
         "category_development": "Development",
         "category_audio_video": "Audio & Video",
@@ -240,7 +244,7 @@ class NexusLauncher(Gtk.Application):
             self._category_values[label] = value
             self.category.append_text(label)
         self.category.set_active(0)
-        self.category.get_accessible().set_name(category_labels["All"])
+        self.category.get_accessible().set_name(_ui_text("category_filter"))
         self.category.connect("changed", self._refresh)
         filters.pack_start(self.category, True, True, 0)
         self.favorites = Gtk.CheckButton(label=_ui_text("favorites"))

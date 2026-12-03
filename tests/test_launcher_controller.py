@@ -102,6 +102,23 @@ class LauncherControllerTests(unittest.TestCase):
         )
         self.assertEqual(self.controller.activate_selected(), "org.nexus.FileManager")
 
+    def test_favorite_toggle_rolls_back_persistence_when_refresh_fails(self):
+        selected = self.controller.selected_entry
+        self.assertFalse(selected.favorite)
+        before = self.controller.state
+
+        with patch.object(
+            self.service,
+            "list_applications",
+            side_effect=RuntimeError("catalog temporarily unavailable"),
+        ):
+            with self.assertRaises(RuntimeError):
+                self.controller.toggle_selected_favorite()
+
+        self.assertFalse(
+            self.service.list_applications()[0].favorite
+        )
+        self.assertEqual(self.controller.state, before)
     def test_empty_results_are_safe(self):
         self.controller.set_query("no-such-application")
         self.assertIsNone(self.controller.selected_entry)

@@ -9,6 +9,7 @@ from dataclasses import dataclass
 import os
 import re
 import subprocess
+import unicodedata
 from typing import Callable, Mapping, Sequence
 
 
@@ -156,6 +157,12 @@ class AptPreviewService:
             if line.strip().startswith((
                 "The following", "0 upgraded", "Need to get", "After this"
             ))
+        ]
+        # APT summaries can include repository-controlled text. Strip Unicode
+        # control/format characters before exposing them to desktop clients.
+        summary_lines = [
+            "".join(char for char in line if unicodedata.category(char) not in {"Cc", "Cf", "Cs"})
+            for line in summary_lines
         ]
         summary = "\n".join(summary_lines)
         if len(summary.encode("utf-8")) > _MAX_SUMMARY_BYTES:

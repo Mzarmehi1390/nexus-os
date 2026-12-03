@@ -48,6 +48,7 @@ class NexusLauncherProfileTests(unittest.TestCase):
         self.assertIn("getattr(row, \"desktop_id\", None) if row is not None else None", source)
         self.assertIn("item.desktop_id == desktop_id", source)
         self.assertIn("if entry is None:", source)
+        self.assertIn("self.controller.set_filters(", source)
         self.assertIn("return", source[source.index("def _launch_id"):source.index("def _on_list_key_press")])
         self.assertIn("item for item in self.controller.entries", source)
         self.assertIn('_ui_text("opening", name=entry.name)', source)

@@ -430,9 +430,11 @@ class NexusLauncher(Gtk.Application):
                       if item.desktop_id == selected_id), None)
         if entry and entry.favorite:
             self.favorite_button.set_label(_ui_text("favorite_remove"))
+            self.favorite_button.get_accessible().set_name(_ui_text("favorite_remove"))
             self.favorite_button.set_sensitive(True)
         else:
             self.favorite_button.set_label(_ui_text("favorite_add"))
+            self.favorite_button.get_accessible().set_name(_ui_text("favorite_add"))
             self.favorite_button.set_sensitive(entry is not None)
 
     def _toggle_favorite(self, *_args) -> None:

@@ -152,6 +152,14 @@ class LauncherController:
         )
         return self.selected_entry
 
+    def move_selection_page(self, direction: int, page_size: int = 8) -> LauncherEntry | None:
+        """Move by a bounded page of results without wrapping at either end."""
+        if not isinstance(direction, int) or isinstance(direction, bool) or direction not in (-1, 1):
+            raise ValueError("Page direction must be -1 or 1")
+        if not isinstance(page_size, int) or isinstance(page_size, bool) or page_size < 1:
+            raise ValueError("Page size must be a positive integer")
+        return self.move_selection(direction * page_size)
+
     def select_first(self) -> LauncherEntry | None:
         self._selected_index = 0
         return self.selected_entry
@@ -193,6 +201,10 @@ class LauncherController:
             self.move_selection(1)
         elif key == "ArrowUp":
             self.move_selection(-1)
+        elif key == "PageDown":
+            self.move_selection_page(1)
+        elif key == "PageUp":
+            self.move_selection_page(-1)
         elif key == "Home":
             self.select_first()
         elif key == "End":

@@ -90,6 +90,18 @@ class PackageService:
                 "error": {"code": "invalid_request" if isinstance(exc, PackageProtocolError)
                           else "preview_failed", "message": str(exc)[:240]},
             })
+        except Exception:
+            # Do not leak adapter, subprocess, or implementation details to clients.
+            return self._encode_response({
+                "schema_version": 1,
+                "request_id": request_id,
+                "ok": False,
+                "preview": None,
+                "error": {
+                    "code": "internal_error",
+                    "message": "package preview service encountered an internal error",
+                },
+            })
 
 
 def handle_preview_message(message: str | bytes) -> str:

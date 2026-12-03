@@ -61,6 +61,18 @@ class PackageServiceTests(unittest.TestCase):
         self.assertEqual(response["request_id"], REQUEST_ID)
         self.assertFalse(response["ok"])
 
+    def test_unexpected_preview_exception_is_sanitized(self):
+        class BrokenPreviewService:
+            def preview(self, operation, packages):
+                raise RuntimeError("private implementation detail")
+
+        response_text = PackageService(BrokenPreviewService()).handle(self.make_request())
+        response = json.loads(response_text)
+        self.assertFalse(response["ok"])
+        self.assertIsNone(response["preview"])
+        self.assertEqual(response["error"]["code"], "internal_error")
+        self.assertNotIn("private implementation detail", response_text)
+
     def test_preview_error_is_reported_without_claiming_success(self):
         response = json.loads(
             PackageService(FakePreviewService(fail=True)).handle(self.make_request())

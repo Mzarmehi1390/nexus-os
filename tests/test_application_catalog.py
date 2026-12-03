@@ -4,6 +4,9 @@ import os
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
+
+import nexus.intelligence.application_catalog as application_catalog
 
 from nexus.intelligence.action_broker import ActionError
 from nexus.intelligence.application_catalog import _read_bounded, load_trusted_catalog
@@ -115,6 +118,19 @@ class TrustedApplicationCatalogTests(unittest.TestCase):
         self.path.mkdir()
         with self.assertRaises(ActionError):
             load_trusted_catalog(self.path, trusted_uid=self.owner)
+
+    def test_rejects_fifo_replaced_after_initial_path_check(self):
+        self.write_catalog(self.valid_document())
+        original_open = os.open
+
+        def replace_with_fifo_then_open(path, flags, *args, **kwargs):
+            self.path.unlink()
+            os.mkfifo(self.path)
+            return original_open(path, flags, *args, **kwargs)
+
+        with patch.object(application_catalog.os, "open", side_effect=replace_with_fifo_then_open):
+            with self.assertRaisesRegex(ActionError, "regular file"):
+                load_trusted_catalog(self.path, trusted_uid=self.owner)
 
 
 if __name__ == "__main__":

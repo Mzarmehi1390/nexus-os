@@ -59,7 +59,12 @@ def load_trusted_catalog(
         if before.st_size > _MAX_CATALOG_BYTES:
             raise ActionError("Application catalog is too large")
 
-        flags = os.O_RDONLY | getattr(os, "O_CLOEXEC", 0) | getattr(os, "O_NOFOLLOW", 0)
+        flags = (
+            os.O_RDONLY
+            | getattr(os, "O_CLOEXEC", 0)
+            | getattr(os, "O_NOFOLLOW", 0)
+            | getattr(os, "O_NONBLOCK", 0)
+        )
         descriptor = os.open(catalog_path, flags)
         try:
             opened = os.fstat(descriptor)

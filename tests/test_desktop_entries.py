@@ -55,7 +55,7 @@ class DesktopEntryMetadataTests(unittest.TestCase):
     def test_nul_byte_in_desktop_entry_is_rejected(self):
         self.write_entry(
             "org.example.Editor",
-            "[Desktop Entry]\nType=Application\nName=Safe\\x00Unsafe\n",
+            "[Desktop Entry]\nType=Application\nName=Safe\x00Unsafe\n",
         )
         metadata = load_desktop_metadata(
             self.apps, [self.directory], trusted_uid=os.getuid()

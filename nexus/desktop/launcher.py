@@ -19,7 +19,7 @@ _MAX_SEARCH_LENGTH = 256
 
 def _normalize_search_text(value: str) -> str:
     """Normalize Unicode text for accent- and diacritic-insensitive search."""
-    normalized = unicodedata.normalize("NFKC", value).casefold()
+    normalized = unicodedata.normalize("NFKD", value).casefold()
     return "".join(
         character for character in normalized
         if character != "ـ" and unicodedata.category(character) != "Mn"

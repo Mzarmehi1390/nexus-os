@@ -73,8 +73,10 @@ class LauncherController:
 
     def refresh(self) -> tuple[LauncherEntry, ...]:
         previous_id = self.selected_entry.desktop_id if self.selected_entry else None
-        catalog_entries = self._service.list_applications()
-        categories = self._build_categories(catalog_entries)
+        category_values = self._service.list_categories()
+        categories = self._build_categories(
+            [LauncherEntry("", "", value, False) for value in category_values]
+        )
         if self._category not in categories:
             self._category = self.ALL_CATEGORIES
         self._categories = categories

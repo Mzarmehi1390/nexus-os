@@ -119,6 +119,18 @@ class AptPreviewTests(unittest.TestCase):
             self.assertNotIn(forbidden, preview.summary)
         self.assertIn("curl", preview.summary)
 
+    def test_sanitizes_unterminated_osc_sequence_to_end_of_summary_line(self):
+        def noisy_runner(command, **kwargs):
+            return subprocess.CompletedProcess(
+                command, 0,
+                "0 upgraded, 1 newly installed\\nThe following packages will be installed:\\x1b]0;hidden-terminal-title",
+                "",
+            )
+
+        preview = AptPreviewService(runner=noisy_runner).preview("install", ["curl"])
+        self.assertIn("0 upgraded", preview.summary)
+        self.assertNotIn("hidden-terminal-title", preview.summary)
+        self.assertNotIn("]0;", preview.summary)
     def test_reports_apt_failure_without_reflecting_repository_output(self):
         def failed_runner(command, **kwargs):
             return subprocess.CompletedProcess(

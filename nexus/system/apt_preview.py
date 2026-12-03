@@ -25,7 +25,7 @@ _MAX_CHANGES = 256
 _MAX_SUMMARY_BYTES = 8 * 1024
 _MAX_VERSION_LENGTH = 256
 # Remove complete terminal escapes before filtering remaining Unicode controls.
-_ANSI_ESCAPE = re.compile(r"\x1b(?:\[[0-?]*[ -/]*[@-~]|\][^\x07]*(?:\x07|\x1b\\))")
+_ANSI_ESCAPE = re.compile(r"\x1b(?:\[[0-?]*[ -/]*[@-~]|\][^\x07]*(?:\x07|\x1b\\|$))")
 
 
 @dataclass(frozen=True)

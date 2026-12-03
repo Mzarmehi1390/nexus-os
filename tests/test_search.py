@@ -18,3 +18,15 @@ class SearchNormalizationTests(unittest.TestCase):
         plain = "Nexus desktop"
         controlled = "\u2068Nexus\u200f desktop\u2069"
         self.assertEqual(normalize_search_text(controlled), normalize_search_text(plain))
+    def test_arabic_alef_variants_share_a_key(self):
+        variants = ("أمان", "إمان", "آمان", "ٱمان", "امان")
+        normalized = {normalize_search_text(value) for value in variants}
+        self.assertEqual(len(normalized), 1)
+
+    def test_arabic_and_persian_kaf_variants_share_a_key(self):
+        self.assertEqual(normalize_search_text("كتاب"), normalize_search_text("کتاب"))
+
+    def test_normalization_is_idempotent(self):
+        value = "\u2068آموزشِ كُد‏\u2069"
+        normalized = normalize_search_text(value)
+        self.assertEqual(normalize_search_text(normalized), normalized)

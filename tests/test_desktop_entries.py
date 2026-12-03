@@ -165,6 +165,44 @@ class DesktopEntryMetadataTests(unittest.TestCase):
             ["org.example.Terminal"],
         )
 
+    def test_nested_desktop_entries_use_freedesktop_desktop_ids(self):
+        nested = self.directory / "vendor"
+        nested.mkdir(mode=0o755)
+        nested.chmod(0o755)
+        entry = nested / "Editor.desktop"
+        entry.write_text(
+            "[Desktop Entry]\\nType=Application\\nName=Nested Editor\\n",
+            encoding="utf-8",
+        )
+        entry.chmod(0o644)
+        applications = {
+            **self.apps,
+            "vendor-Editor": ("/usr/bin/editor",),
+        }
+        metadata = load_desktop_metadata(
+            applications, [self.directory], trusted_uid=os.getuid()
+        )
+        self.assertEqual(metadata["vendor-Editor"].name, "Nested Editor")
+
+    def test_untrusted_nested_application_directory_is_not_scanned(self):
+        nested = self.directory / "untrusted"
+        nested.mkdir(mode=0o777)
+        nested.chmod(0o777)
+        entry = nested / "Editor.desktop"
+        entry.write_text(
+            "[Desktop Entry]\\nType=Application\\nName=Untrusted Editor\\n",
+            encoding="utf-8",
+        )
+        entry.chmod(0o644)
+        applications = {
+            **self.apps,
+            "untrusted-Editor": ("/usr/bin/editor",),
+        }
+        metadata = load_desktop_metadata(
+            applications, [self.directory], trusted_uid=os.getuid()
+        )
+        self.assertNotIn("untrusted-Editor", metadata)
+
     def test_non_application_entries_are_skipped(self):
         self.write_entry(
             "org.example.Editor",

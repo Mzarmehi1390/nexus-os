@@ -186,6 +186,7 @@ class LauncherService:
             ):
                 continue
             entries.append(LauncherEntry(desktop_id, name, category, desktop_id in favorites, icon))
+        entries.sort(key=lambda entry: (not entry.favorite, entry.desktop_id.casefold()))
         return entries
 
     def set_favorite(self, desktop_id: str, favorite: bool) -> None:

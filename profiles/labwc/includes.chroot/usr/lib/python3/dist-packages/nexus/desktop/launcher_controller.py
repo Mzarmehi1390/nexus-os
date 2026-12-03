@@ -118,6 +118,18 @@ class LauncherController:
             self._category = previous
             raise
 
+    def clear_filters(self) -> tuple[LauncherEntry, ...]:
+        """Clear search, category, and favorites filters as one state change."""
+        previous = (self._query, self._category, self._favorites_only)
+        self._query = ""
+        self._category = self.ALL_CATEGORIES
+        self._favorites_only = False
+        try:
+            return self.refresh()
+        except Exception:
+            self._query, self._category, self._favorites_only = previous
+            raise
+
     def set_favorites_only(self, enabled: bool) -> tuple[LauncherEntry, ...]:
         if not isinstance(enabled, bool):
             raise ValueError("Favorites filter must be boolean")

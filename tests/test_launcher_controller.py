@@ -148,6 +148,24 @@ class LauncherControllerTests(unittest.TestCase):
         self.assertEqual([entry.desktop_id for entry in entries], ["org.nexus.CodeEditor"])
         self.assertEqual(controller.state.category, "یادداشت‌ها")
 
+    def test_set_filters_normalizes_arabic_and_persian_category_variants(self):
+        service = LauncherService(
+            self.apps,
+            self.temporary.name,
+            categories={
+                "org.nexus.CodeEditor": "یادداشت‌ها",
+                "org.nexus.Terminal": "System",
+                "org.nexus.FileManager": "System",
+            },
+        )
+        controller = LauncherController(service)
+
+        entries = controller.set_filters(
+            query="", category="يادداشت‌ها", favorites_only=False
+        )
+
+        self.assertEqual([entry.desktop_id for entry in entries], ["org.nexus.CodeEditor"])
+        self.assertEqual(controller.state.category, "یادداشت‌ها")
     def test_search_matches_application_category(self):
         entries = self.controller.set_query("development")
         self.assertEqual(

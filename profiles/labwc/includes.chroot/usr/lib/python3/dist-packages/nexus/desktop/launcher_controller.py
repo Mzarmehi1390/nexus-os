@@ -178,7 +178,7 @@ class LauncherController:
         if not isinstance(favorites_only, bool):
             raise ValueError("Favorites filter must be boolean")
         canonical_categories = {_normalize_search_text(value): value for value in self.categories}
-        canonical = canonical_categories.get(category.casefold())
+        canonical = canonical_categories.get(_normalize_search_text(category))
         if canonical is None:
             raise ValueError("Unknown launcher category")
         requested = (query, canonical, favorites_only)

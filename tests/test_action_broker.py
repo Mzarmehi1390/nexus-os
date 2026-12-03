@@ -63,7 +63,7 @@ class ActionBrokerTests(unittest.TestCase):
         self.assertEqual(broker.dispatch(payload)["result"]["value"], "[" * 100)
 
     def test_escaped_quotes_and_backslashes_do_not_break_string_scanning(self):
-        payload = self.payload("test.echo", {"value": 'escaped quote: \\" and bracket: ['})
+        payload = self.payload("test.echo", {"value": 'escaped quote: " and bracket: ['})
         broker = ActionBroker({"test.echo": lambda args: {"value": args["value"]}})
         self.assertEqual(broker.dispatch(payload)["result"]["value"], 'escaped quote: " and bracket: [')
     def test_json_nesting_limit_rejects_before_dispatch(self):

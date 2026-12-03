@@ -119,6 +119,37 @@ class NexusLauncherProfileTests(unittest.TestCase):
                                  messages["count_many"].format(count=3))
                 self.assertEqual(namespace["_ui_text"]("opening", language, name="Terminal"),
                                  messages["opening"].format(name="Terminal"))
+    def test_translation_catalogs_match_english_keys_and_format_fields(self):
+        from string import Formatter
+
+        path = PROFILE / "usr/lib/nexus-shell/nexus-launcher.py"
+        tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+        catalogs_node = next(
+            node.value for node in tree.body
+            if isinstance(node, ast.Assign)
+            and any(isinstance(target, ast.Name) and target.id == "_UI_TRANSLATIONS"
+                    for target in node.targets)
+        )
+        function = next(node for node in tree.body
+                        if isinstance(node, ast.FunctionDef) and node.name == "_ui_text")
+        english_node = next(
+            node.value for node in function.body
+            if isinstance(node, ast.Assign)
+            and any(isinstance(target, ast.Name) and target.id == "english"
+                    for target in node.targets)
+        )
+        catalogs = ast.literal_eval(catalogs_node)
+        english = ast.literal_eval(english_node)
+        formatter = Formatter()
+        self.assertTrue(english)
+        for language, messages in catalogs.items():
+            with self.subTest(language=language):
+                self.assertEqual(set(messages), set(english))
+                for key, source_text in english.items():
+                    translated_text = messages[key]
+                    source_fields = {field for _, field, _, _ in formatter.parse(source_text) if field}
+                    translated_fields = {field for _, field, _, _ in formatter.parse(translated_text) if field}
+                    self.assertEqual(translated_fields, source_fields, key)
     def test_launcher_sets_direction_from_rtl_locale(self):
         path = PROFILE / "usr/lib/nexus-shell/nexus-launcher.py"
         source = path.read_text(encoding="utf-8")

@@ -200,7 +200,7 @@ class ActionBrokerTests(unittest.TestCase):
             self.skipTest("Linux procfs file descriptors are unavailable")
         with tempfile.TemporaryDirectory() as temporary:
             marker = os.path.join(temporary, "binary-ran")
-            command = [sys.executable, "-c", "from pathlib import Path; Path(%r).write_text('ok')" % marker]
+            command = [os.path.realpath(sys.executable), "-c", "from pathlib import Path; Path(%r).write_text('ok')" % marker]
             broker = create_default_broker(applications={"org.nexus.binary": command})
             real_popen = subprocess.Popen
             processes = []

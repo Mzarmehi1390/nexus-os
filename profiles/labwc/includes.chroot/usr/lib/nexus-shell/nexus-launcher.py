@@ -20,6 +20,7 @@ from nexus.intelligence.application_catalog import load_trusted_catalog
 _UI_TRANSLATIONS = {
     "de": {
         "subtitle": "Anwendung finden",
+        "applications": "Anwendungen",
         "search": "Anwendungen suchen…",
         "favorites": "Favoriten",
         "clear_filters": "Filter zurücksetzen",
@@ -51,6 +52,7 @@ _UI_TRANSLATIONS = {
     },
     "fa": {
         "subtitle": "یافتن برنامه",
+        "applications": "برنامه‌ها",
         "search": "جست‌وجوی برنامه‌ها…",
         "favorites": "علاقه‌مندی‌ها",
         "clear_filters": "پاک‌کردن فیلترها",
@@ -82,6 +84,7 @@ _UI_TRANSLATIONS = {
     },
     "ar": {
         "subtitle": "العثور على تطبيق",
+        "applications": "التطبيقات",
         "search": "البحث عن التطبيقات…",
         "favorites": "المفضلة",
         "clear_filters": "مسح عوامل التصفية",
@@ -120,6 +123,7 @@ def _ui_text(key: str, locale_name: str | None = None, **values) -> str:
     translations = _UI_TRANSLATIONS.get(language, {})
     english = {
         "subtitle": "Find an application",
+        "applications": "Applications",
         "search": "Search applications…",
         "favorites": "Favorites",
         "clear_filters": "Clear filters",
@@ -262,7 +266,7 @@ class NexusLauncher(Gtk.Application):
         scroller.set_min_content_height(300)
         self.listbox = Gtk.ListBox()
         self.listbox.set_selection_mode(Gtk.SelectionMode.SINGLE)
-        self.listbox.get_accessible().set_name(_ui_text("subtitle"))
+        self.listbox.get_accessible().set_name(_ui_text("applications"))
         self.listbox.set_activate_on_single_click(False)
         self.listbox.connect("row-activated", self._launch_row)
         self.listbox.connect("row-selected", self._on_row_selected)

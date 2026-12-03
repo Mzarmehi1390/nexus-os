@@ -4,8 +4,8 @@ from __future__ import annotations
 import json
 import os
 import re
+import secrets
 import stat
-import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Mapping, Sequence
@@ -66,42 +66,58 @@ class LauncherService:
         spaced = re.sub(r"[-_]+", " ", spaced)
         return spaced.strip().title() or desktop_id
 
-    def _read_favorites(self) -> set[str]:
+    def _open_favorites_directory(self, *, create: bool) -> int | None:
+        """Open the preferences directory without following its final symlink."""
+        if create:
+            self.directory.mkdir(mode=0o700, parents=True, exist_ok=True)
         try:
-            directory_info = self.directory.lstat()
+            before = self.directory.lstat()
         except FileNotFoundError:
-            return set()
+            return None
         except OSError as exc:
             raise PreferenceError("Launcher config directory could not be inspected") from exc
-        if (
-            not stat.S_ISDIR(directory_info.st_mode)
-            or directory_info.st_uid != os.getuid()
-            or directory_info.st_mode & (stat.S_IRWXG | stat.S_IRWXO)
-        ):
+        if (not stat.S_ISDIR(before.st_mode) or before.st_uid != os.getuid()
+                or before.st_mode & (stat.S_IRWXG | stat.S_IRWXO)):
             raise PreferenceError("Launcher config directory is not trusted")
-
+        flags = os.O_RDONLY | getattr(os, "O_CLOEXEC", 0) | getattr(os, "O_DIRECTORY", 0) | getattr(os, "O_NOFOLLOW", 0)
         try:
-            path_info = self.favorites_path.lstat()
-        except FileNotFoundError:
-            return set()
+            descriptor = os.open(self.directory, flags)
+            opened = os.fstat(descriptor)
+            if (not stat.S_ISDIR(opened.st_mode)
+                    or (opened.st_dev, opened.st_ino) != (before.st_dev, before.st_ino)
+                    or opened.st_uid != os.getuid()
+                    or opened.st_mode & (stat.S_IRWXG | stat.S_IRWXO)):
+                os.close(descriptor)
+                raise PreferenceError("Launcher config directory changed or is not trusted")
+            return descriptor
+        except PreferenceError:
+            raise
         except OSError as exc:
-            raise PreferenceError("Launcher favorites could not be inspected") from exc
-        if not stat.S_ISREG(path_info.st_mode):
-            raise PreferenceError("Launcher favorites file is not trusted")
+            raise PreferenceError("Launcher config directory could not be opened safely") from exc
 
-        flags = os.O_RDONLY | getattr(os, "O_CLOEXEC", 0) | getattr(os, "O_NOFOLLOW", 0)
+    def _read_favorites(self) -> set[str]:
+        directory_fd = self._open_favorites_directory(create=False)
+        if directory_fd is None:
+            return set()
         try:
-            descriptor = os.open(self.favorites_path, flags)
             try:
-                opened_info = os.fstat(descriptor)
-                if (
-                    not stat.S_ISREG(opened_info.st_mode)
-                    or opened_info.st_dev != path_info.st_dev
-                    or opened_info.st_ino != path_info.st_ino
-                    or opened_info.st_uid != os.getuid()
-                    or opened_info.st_mode & (stat.S_IRWXG | stat.S_IRWXO)
-                    or opened_info.st_size > _MAX_FAVORITES_BYTES
-                ):
+                before = os.stat("launcher-favorites.json", dir_fd=directory_fd, follow_symlinks=False)
+            except FileNotFoundError:
+                return set()
+            except OSError as exc:
+                raise PreferenceError("Launcher favorites could not be inspected") from exc
+            if not stat.S_ISREG(before.st_mode):
+                raise PreferenceError("Launcher favorites file is not trusted")
+            flags = os.O_RDONLY | getattr(os, "O_CLOEXEC", 0) | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
+            descriptor = -1
+            try:
+                descriptor = os.open("launcher-favorites.json", flags, dir_fd=directory_fd)
+                opened = os.fstat(descriptor)
+                if (not stat.S_ISREG(opened.st_mode)
+                        or (opened.st_dev, opened.st_ino) != (before.st_dev, before.st_ino)
+                        or opened.st_uid != os.getuid()
+                        or opened.st_mode & (stat.S_IRWXG | stat.S_IRWXO)
+                        or opened.st_size > _MAX_FAVORITES_BYTES):
                     raise PreferenceError("Launcher favorites file is not trusted")
                 with os.fdopen(descriptor, "rb") as stream:
                     descriptor = -1
@@ -112,56 +128,45 @@ class LauncherService:
             finally:
                 if descriptor >= 0:
                     os.close(descriptor)
+            if not isinstance(values, list) or any(not isinstance(item, str) or item not in self._applications for item in values):
+                raise PreferenceError("Launcher favorites contain unknown applications")
+            if len(set(values)) != len(values):
+                raise PreferenceError("Launcher favorites contain duplicate applications")
+            return set(values)
         except PreferenceError:
             raise
         except (OSError, UnicodeError, json.JSONDecodeError) as exc:
             raise PreferenceError("Launcher favorites file is invalid") from exc
-        if not isinstance(values, list) or any(
-            not isinstance(item, str) or item not in self._applications for item in values
-        ):
-            raise PreferenceError("Launcher favorites contain unknown applications")
-        if len(set(values)) != len(values):
-            raise PreferenceError("Launcher favorites contain duplicate applications")
-        return set(values)
+        finally:
+            os.close(directory_fd)
 
     def _write_favorites(self, favorites: set[str]) -> None:
+        directory_fd = self._open_favorites_directory(create=True)
+        if directory_fd is None:
+            raise PreferenceError("Launcher config directory is unavailable")
+        temporary_name = ".launcher-favorites-" + secrets.token_hex(12)
+        descriptor = -1
         try:
-            self.directory.mkdir(mode=0o700, parents=True, exist_ok=True)
-            directory_info = self.directory.lstat()
-            if (
-                not stat.S_ISDIR(directory_info.st_mode)
-                or directory_info.st_uid != os.getuid()
-                or directory_info.st_mode & (stat.S_IRWXG | stat.S_IRWXO)
-            ):
-                raise PreferenceError("Nexus config path must be a trusted directory")
-            if self.favorites_path.is_symlink():
-                raise PreferenceError("Launcher favorites must not be a symlink")
-            descriptor, temporary_name = tempfile.mkstemp(
-                prefix=".launcher-favorites-", dir=self.directory
-            )
-            try:
-                os.fchmod(descriptor, 0o600)
-                with os.fdopen(descriptor, "w", encoding="utf-8") as stream:
-                    json.dump(sorted(favorites), stream, ensure_ascii=False)
-                    stream.write("\n")
-                    stream.flush()
-                    os.fsync(stream.fileno())
-                os.replace(temporary_name, self.favorites_path)
-                directory_fd = os.open(
-                    self.directory, os.O_RDONLY | getattr(os, "O_DIRECTORY", 0)
-                )
-                try:
-                    os.fsync(directory_fd)
-                finally:
-                    os.close(directory_fd)
-            finally:
-                if os.path.exists(temporary_name):
-                    os.unlink(temporary_name)
-        except PreferenceError:
-            raise
+            flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_CLOEXEC", 0) | getattr(os, "O_NOFOLLOW", 0)
+            descriptor = os.open(temporary_name, flags, 0o600, dir_fd=directory_fd)
+            with os.fdopen(descriptor, "w", encoding="utf-8") as stream:
+                descriptor = -1
+                json.dump(sorted(favorites), stream, ensure_ascii=False)
+                stream.write("\\n")
+                stream.flush()
+                os.fsync(stream.fileno())
+            os.replace(temporary_name, "launcher-favorites.json", src_dir_fd=directory_fd, dst_dir_fd=directory_fd)
+            os.fsync(directory_fd)
         except OSError as exc:
             raise PreferenceError("Launcher favorites could not be saved") from exc
-
+        finally:
+            if descriptor >= 0:
+                os.close(descriptor)
+            try:
+                os.unlink(temporary_name, dir_fd=directory_fd)
+            except FileNotFoundError:
+                pass
+            os.close(directory_fd)
     def list_applications(
         self, query: str = "", *, favorites_only: bool = False
     ) -> list[LauncherEntry]:

@@ -161,6 +161,15 @@ class LauncherServiceTests(unittest.TestCase):
         with self.assertRaises(PreferenceError):
             self.launcher.list_applications()
 
+    def test_symlink_config_directory_rejected(self):
+        target = Path(self.temporary.name) / "real-nexus"
+        target.mkdir(mode=0o700)
+        self.launcher.directory.symlink_to(target, target_is_directory=True)
+        with self.assertRaises(PreferenceError):
+            self.launcher.list_applications()
+        with self.assertRaises(PreferenceError):
+            self.launcher.set_favorite("org.nexus.Terminal", True)
+
     def test_group_or_world_accessible_config_directory_rejected(self):
         self.launcher.directory.mkdir()
         for mode in (0o750, 0o705):

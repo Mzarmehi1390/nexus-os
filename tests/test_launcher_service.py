@@ -108,6 +108,15 @@ class LauncherServiceTests(unittest.TestCase):
             ["org.nexus.CodeEditor", "org.nexus.Terminal"],
         )
 
+    def test_setting_existing_favorite_state_skips_disk_write(self):
+        with unittest.mock.patch.object(self.launcher, "_write_favorites") as write:
+            self.launcher.set_favorite("org.nexus.Terminal", False)
+            write.assert_not_called()
+        self.launcher.set_favorite("org.nexus.Terminal", True)
+        with unittest.mock.patch.object(self.launcher, "_write_favorites") as write:
+            self.launcher.set_favorite("org.nexus.Terminal", True)
+            write.assert_not_called()
+
     def test_unknown_app_cannot_be_favorited(self):
         with self.assertRaises(ValueError):
             self.launcher.set_favorite("org.malicious.Command", True)

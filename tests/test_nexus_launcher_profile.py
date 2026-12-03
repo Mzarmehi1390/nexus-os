@@ -71,6 +71,54 @@ class NexusLauncherProfileTests(unittest.TestCase):
         self.assertIn("value: _ui_text(key) if key else value", source)
         self.assertIn('self._category_values[label] = value', source)
         self.assertIn('self.controller.set_category(category_value)', source)
+    def test_launcher_translations_behave_for_all_supported_languages(self):
+        path = PROFILE / "usr/lib/nexus-shell/nexus-launcher.py"
+        tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+        translation_nodes = [
+            node for node in tree.body
+            if isinstance(node, (ast.Assign, ast.FunctionDef))
+            and (
+                isinstance(node, ast.FunctionDef) and node.name == "_ui_text"
+                or isinstance(node, ast.Assign)
+                and any(isinstance(target, ast.Name) and target.id == "_UI_TRANSLATIONS"
+                        for target in node.targets)
+            )
+        ]
+        namespace = {"locale_language": lambda locale_name=None: (locale_name or "en").split("_", 1)[0].split("-", 1)[0].lower()}
+        exec(compile(ast.Module(body=translation_nodes, type_ignores=[]), str(path), "exec"), namespace)
+        translate = namespace["_ui_text"]
+        translations = namespace["_UI_TRANSLATIONS"]
+        self.assertEqual(set(translations), {"de", "fa", "ar"})
+        for language, expected in (
+            ("de_DE.UTF-8", "Favoriten"),
+            ("fa_IR.UTF-8", "علاقه‌مندی‌ها"),
+            ("ar_EG", "المفضلة"),
+        ):
+            with self.subTest(locale=language):
+                self.assertEqual(translate("favorites", language), expected)
+        self.assertEqual(translate("count_many", "de_DE", count=7), "7 Anwendungen")
+        self.assertEqual(translate("opening", "fa_IR", name="Editor"), "در حال باز کردن Editor")
+        self.assertEqual(translate("search", "fr_FR"), "Search applications…")
+        self.assertEqual(translate("category_development", "de"), "Entwicklung")
+        self.assertEqual(translate("category_development", "fa"), "توسعه")
+        self.assertEqual(translate("category_development", "ar"), "التطوير")
+
+    def test_launcher_translation_templates_require_all_format_values(self):
+        path = PROFILE / "usr/lib/nexus-shell/nexus-launcher.py"
+        tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+        nodes = [node for node in tree.body if
+                 (isinstance(node, ast.Assign) and any(
+                     isinstance(target, ast.Name) and target.id == "_UI_TRANSLATIONS"
+                     for target in node.targets)) or
+                 (isinstance(node, ast.FunctionDef) and node.name == "_ui_text")]
+        namespace = {"locale_language": lambda locale_name=None: (locale_name or "en").split("_", 1)[0].lower()}
+        exec(compile(ast.Module(body=nodes, type_ignores=[]), str(path), "exec"), namespace)
+        for language, messages in namespace["_UI_TRANSLATIONS"].items():
+            with self.subTest(language=language):
+                self.assertEqual(namespace["_ui_text"]("count_many", language, count=3),
+                                 messages["count_many"].format(count=3))
+                self.assertEqual(namespace["_ui_text"]("opening", language, name="Terminal"),
+                                 messages["opening"].format(name="Terminal"))
     def test_launcher_sets_direction_from_rtl_locale(self):
         path = PROFILE / "usr/lib/nexus-shell/nexus-launcher.py"
         source = path.read_text(encoding="utf-8")

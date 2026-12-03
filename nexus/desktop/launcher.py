@@ -175,7 +175,7 @@ class LauncherService:
             icon = getattr(metadata, "icon", None)
             if favorites_only and desktop_id not in favorites:
                 continue
-            if needle and needle not in name.casefold() and needle not in desktop_id.casefold():
+            if (\n                needle\n                and needle not in name.casefold()\n                and needle not in desktop_id.casefold()\n                and needle not in category.casefold()\n            ):
                 continue
             entries.append(LauncherEntry(desktop_id, name, category, desktop_id in favorites, icon))
         return entries

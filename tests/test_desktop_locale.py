@@ -47,6 +47,11 @@ class DesktopLocaleTests(unittest.TestCase):
         self.assertTrue(is_rtl_locale("en_AdLm_NG.UTF-8"))
         self.assertTrue(is_rtl_locale("zh_Thaa_TW@calendar=traditional"))
         self.assertFalse(is_rtl_locale("ar_Latn_EG"))
+    def test_posix_script_modifiers_override_language_direction(self):
+        self.assertFalse(is_rtl_locale("ar_EG.UTF-8@latin"))
+        self.assertTrue(is_rtl_locale("en_US.UTF-8@arabic"))
+        self.assertFalse(is_rtl_locale("fa_IR@latin"))
+        self.assertTrue(is_rtl_locale("en_US@cyrillic") is False)
     def test_explicit_locale_overrides_environment(self):
         env = {"LC_ALL": "ar_EG", "LC_MESSAGES": "fa_IR", "LANG": "en_US"}
         self.assertEqual(locale_language("de_DE.UTF-8", environ=env), "de")

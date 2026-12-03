@@ -31,6 +31,14 @@ class PackageOperationLockTests(unittest.TestCase):
         with lock.acquire(timeout_seconds=0.1):
             pass
 
+    def test_releases_lock_when_operation_raises(self):
+        lock = PackageOperationLock(self.lock_path)
+        with self.assertRaisesRegex(RuntimeError, "operation failed"):
+            with lock.acquire(timeout_seconds=0.1):
+                raise RuntimeError("operation failed")
+        self.assertTrue(self.lock_path.exists())
+        with lock.acquire(timeout_seconds=0.1):
+            pass
     def test_waits_for_other_thread_then_acquires(self):
         lock = PackageOperationLock(self.lock_path)
         entered = threading.Event()

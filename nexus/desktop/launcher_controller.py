@@ -131,6 +131,8 @@ class LauncherController:
     def clear_filters(self) -> tuple[LauncherEntry, ...]:
         """Clear search, category, and favorites filters as one state change."""
         previous = (self._query, self._category, self._favorites_only)
+        if previous == ("", self.ALL_CATEGORIES, False):
+            return self.entries
         self._query = ""
         self._category = self.ALL_CATEGORIES
         self._favorites_only = False

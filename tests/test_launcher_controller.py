@@ -50,7 +50,13 @@ class LauncherControllerTests(unittest.TestCase):
     def test_enter_returns_id_without_executing(self):
         self.assertEqual(self.controller.handle_key("Enter"), "org.nexus.CodeEditor")
 
-    def test_search_matches_application_category(self):\n        entries = self.controller.set_query("development")\n        self.assertEqual(\n            [entry.desktop_id for entry in entries],\n            ["org.nexus.CodeEditor"],\n        )\n\n    def test_search_and_category_filters_compose(self):
+    def test_search_matches_application_category(self):
+        entries = self.controller.set_query("development")
+        self.assertEqual(
+            [entry.desktop_id for entry in entries],
+            ["org.nexus.CodeEditor"],
+        )
+
         self.controller.set_category("System")
         self.assertEqual(
             [entry.desktop_id for entry in self.controller.entries],

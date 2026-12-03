@@ -107,6 +107,23 @@ class PackageServiceTests(unittest.TestCase):
                 response = json.loads(service.handle(message))
                 self.assertFalse(response["ok"])
 
+    def test_oversized_adapter_response_becomes_bounded_error(self):
+        class OversizedPreviewService:
+            def preview(self, operation, packages):
+                return TransactionPreview(
+                    operation=operation,
+                    requested=tuple(packages),
+                    changes=(),
+                    summary="x" * (64 * 1024),
+                )
+
+        response_text = PackageService(OversizedPreviewService()).handle(self.make_request())
+        self.assertLessEqual(len(response_text.encode("utf-8")), 64 * 1024)
+        response = json.loads(response_text)
+        self.assertFalse(response["ok"])
+        self.assertIsNone(response["preview"])
+        self.assertEqual(response["error"]["code"], "preview_failed")
+        self.assertNotIn("xxxxx", response_text)
     def test_response_is_versioned_and_has_stable_fields(self):
         response = json.loads(
             PackageService(FakePreviewService()).handle(self.make_request())

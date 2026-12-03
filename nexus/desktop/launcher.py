@@ -80,6 +80,7 @@ class LauncherService:
                 or before.st_mode & (stat.S_IRWXG | stat.S_IRWXO)):
             raise PreferenceError("Launcher config directory is not trusted")
         flags = os.O_RDONLY | getattr(os, "O_CLOEXEC", 0) | getattr(os, "O_DIRECTORY", 0) | getattr(os, "O_NOFOLLOW", 0)
+        descriptor = -1
         try:
             descriptor = os.open(self.directory, flags)
             opened = os.fstat(descriptor)
@@ -87,13 +88,17 @@ class LauncherService:
                     or (opened.st_dev, opened.st_ino) != (before.st_dev, before.st_ino)
                     or opened.st_uid != os.getuid()
                     or opened.st_mode & (stat.S_IRWXG | stat.S_IRWXO)):
-                os.close(descriptor)
                 raise PreferenceError("Launcher config directory changed or is not trusted")
-            return descriptor
+            result = descriptor
+            descriptor = -1
+            return result
         except PreferenceError:
             raise
         except OSError as exc:
             raise PreferenceError("Launcher config directory could not be opened safely") from exc
+        finally:
+            if descriptor >= 0:
+                os.close(descriptor)
 
     def _read_favorites(self) -> set[str]:
         directory_fd = self._open_favorites_directory(create=False)
@@ -163,10 +168,12 @@ class LauncherService:
             if descriptor >= 0:
                 os.close(descriptor)
             try:
-                os.unlink(temporary_name, dir_fd=directory_fd)
-            except FileNotFoundError:
-                pass
-            os.close(directory_fd)
+                try:
+                    os.unlink(temporary_name, dir_fd=directory_fd)
+                except FileNotFoundError:
+                    pass
+            finally:
+                os.close(directory_fd)
     def list_applications(
         self, query: str = "", *, favorites_only: bool = False
     ) -> list[LauncherEntry]:

@@ -137,6 +137,11 @@ class AptPreviewService:
             if fields[0] == "Inst":
                 version_index = 2
                 if len(fields) > 2 and fields[2].startswith("["):
+                    previous_version = fields[2][1:].removesuffix("]")
+                    if (not fields[2].endswith("]") or not previous_version
+                            or len(previous_version) > _MAX_VERSION_LENGTH
+                            or not _DEBIAN_VERSION.fullmatch(previous_version)):
+                        raise PackageManagerError("APT returned an invalid previous package version")
                     version_index = 3
                 version_token = fields[version_index] if len(fields) > version_index else None
                 if not version_token or not version_token.startswith("("):

@@ -120,6 +120,11 @@ class AptPreviewTests(unittest.TestCase):
         with self.assertRaisesRegex(PackageManagerError, "missing package version"):
             AptPreviewService(runner=misplaced_version_runner).preview("install", ["curl"])
 
+        def invalid_previous_version_runner(command, **kwargs):
+            return subprocess.CompletedProcess(command, 0, "Inst curl [old/invalid] (1.0)\\n", "")
+        with self.assertRaisesRegex(PackageManagerError, "invalid previous package version"):
+            AptPreviewService(runner=invalid_previous_version_runner).preview("install", ["curl"])
+
     def test_rejects_excessive_change_count_and_summary(self):
         def many_changes(command, **kwargs):
             output = "".join(f"Inst pkg{i} (1.0)\n" for i in range(257))

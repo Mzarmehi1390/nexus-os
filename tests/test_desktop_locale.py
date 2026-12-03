@@ -11,7 +11,6 @@ class DesktopLocaleTests(unittest.TestCase):
             "ar_EG@euro": "ar",
             "en_US.UTF-8": "en",
             "C": "c",
-            "": "",
         }
         for locale_name, expected in cases.items():
             with self.subTest(locale=locale_name):

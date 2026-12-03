@@ -194,6 +194,22 @@ class LauncherControllerTests(unittest.TestCase):
         self.assertIn("Utilities", self.controller.categories)
         self.assertEqual(self.controller.set_category("Utilities")[0].desktop_id, "org.nexus.Settings")
 
+    def test_refresh_keeps_previous_snapshot_when_catalog_read_fails(self):
+        self.controller.set_category("System")
+        self.controller.select_entry("org.nexus.Terminal")
+        before_state = self.controller.state
+        before_categories = self.controller.categories
+        self.service._applications["org.nexus.Settings"] = ("/usr/bin/true",)
+        self.service._categories["org.nexus.Settings"] = "Utilities"
+
+        with patch.object(
+            self.service, "list_applications", side_effect=RuntimeError("catalog unavailable")
+        ):
+            with self.assertRaises(RuntimeError):
+                self.controller.refresh()
+
+        self.assertEqual(self.controller.state, before_state)
+        self.assertEqual(self.controller.categories, before_categories)
     def test_refresh_resets_removed_category_to_all(self):
         self.controller.set_category("Development")
         self.service._applications.pop("org.nexus.CodeEditor")

@@ -76,32 +76,37 @@ class LauncherController:
         )
 
     def refresh(self) -> tuple[LauncherEntry, ...]:
+        """Refresh catalog and filters atomically after all reads succeed."""
         previous_id = self.selected_entry.desktop_id if self.selected_entry else None
-        category_values = self._service.list_categories()
-        categories = self._build_categories(category_values)
-        if self._category not in categories:
-            self._category = self.ALL_CATEGORIES
-        self._categories = categories
+        previous_index = self._selected_index
 
+        # Build the complete next snapshot locally. A storage/catalog failure
+        # must not leave categories, filters, or selection half-updated.
+        categories = self._build_categories(self._service.list_categories())
+        category = self._category if self._category in categories else self.ALL_CATEGORIES
         entries = self._service.list_applications(
             self._query, favorites_only=self._favorites_only
         )
-        if self._category != self.ALL_CATEGORIES:
-            selected_category = _normalize_search_text(self._category)
+        if category != self.ALL_CATEGORIES:
+            selected_category = _normalize_search_text(category)
             entries = [
                 entry for entry in entries
                 if _normalize_search_text(entry.category) == selected_category
             ]
-        self._entries = entries
 
         if previous_id is not None:
-            self._selected_index = next(
+            selected_index = next(
                 (index for index, entry in enumerate(entries)
                  if entry.desktop_id == previous_id),
-                min(self._selected_index, max(0, len(entries) - 1)),
+                min(previous_index, max(0, len(entries) - 1)),
             )
         else:
-            self._selected_index = 0
+            selected_index = 0
+
+        self._categories = categories
+        self._category = category
+        self._entries = entries
+        self._selected_index = selected_index
         return self.entries
 
     def set_query(self, query: str) -> tuple[LauncherEntry, ...]:

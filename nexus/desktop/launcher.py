@@ -14,6 +14,7 @@ from nexus.desktop.preferences import PreferenceError
 
 _SAFE_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,127}")
 _MAX_FAVORITES_BYTES = 32 * 1024
+_MAX_SEARCH_LENGTH = 256
 
 
 @dataclass(frozen=True)
@@ -163,6 +164,8 @@ class LauncherService:
     ) -> list[LauncherEntry]:
         if not isinstance(query, str):
             raise ValueError("Search query must be text")
+        if len(query) > _MAX_SEARCH_LENGTH:
+            raise ValueError("Search query is too long")
         favorites = self._read_favorites()
         tokens = query.casefold().split()
         entries: list[LauncherEntry] = []

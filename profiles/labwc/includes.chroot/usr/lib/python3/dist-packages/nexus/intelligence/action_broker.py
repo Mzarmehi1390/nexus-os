@@ -23,6 +23,7 @@ class Action:
 Handler = Callable[[Mapping[str, Any]], Mapping[str, Any]]
 ThemeSetter = Callable[[str], Mapping[str, Any]]
 _DESKTOP_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,127}")
+_MAX_PAYLOAD_BYTES = 64 * 1024
 
 
 def _unique_json_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
@@ -52,10 +53,18 @@ class ActionBroker:
 
     @staticmethod
     def parse(payload: str) -> Action:
+        if not isinstance(payload, str):
+            raise ActionError("Payload must be a JSON string")
+        try:
+            payload_size = len(payload.encode("utf-8"))
+        except UnicodeEncodeError as exc:
+            raise ActionError("Payload must contain valid Unicode text") from exc
+        if payload_size > _MAX_PAYLOAD_BYTES:
+            raise ActionError("Payload exceeds the maximum allowed size")
         try:
             data = json.loads(payload, object_pairs_hook=_unique_json_object, parse_constant=_reject_json_constant)
-        except (TypeError, json.JSONDecodeError) as exc:
-            raise ActionError("Payload must be valid JSON") from exc
+        except (RecursionError, json.JSONDecodeError) as exc:
+            raise ActionError("Payload must be valid, reasonably nested JSON") from exc
         if not isinstance(data, dict):
             raise ActionError("Payload must be a JSON object")
         if set(data) != {"version", "action", "arguments"}:

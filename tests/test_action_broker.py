@@ -41,6 +41,22 @@ class ActionBrokerTests(unittest.TestCase):
         with self.assertRaises(ActionError):
             broker.dispatch(payload)
 
+    def test_oversized_payload_is_rejected_before_dispatch(self):
+        broker = ActionBroker({"test.echo": lambda args: {"called": True}})
+        payload = '{"version":1,"action":"test.echo","arguments":{"value":"' + ("x" * (64 * 1024)) + '"}}'
+        with self.assertRaisesRegex(ActionError, "maximum allowed size"):
+            broker.dispatch(payload)
+
+    def test_non_string_payload_is_rejected(self):
+        with self.assertRaisesRegex(ActionError, "JSON string"):
+            ActionBroker.parse(None)
+
+    def test_excessively_nested_json_is_rejected(self):
+        payload = '{"version":1,"action":"test.echo","arguments":{"value":' + ("[" * 1500) + "0" + ("]" * 1500) + "}}"
+        broker = ActionBroker({"test.echo": lambda args: {}})
+        with self.assertRaises(ActionError):
+            broker.dispatch(payload)
+
     def test_wrong_protocol_version_is_rejected(self):
         with self.assertRaises(ActionError):
             create_default_broker().dispatch(self.payload(version=2))

@@ -59,6 +59,10 @@ class NexusLauncherProfileTests(unittest.TestCase):
         self.assertIn('self._category_values[label] = value', source)
         self.assertIn('self.controller.set_category(category_value)', source)
     def test_launcher_sets_direction_from_rtl_locale(self):
+        self.assertIn("def _desktop_text_alignment", source)
+        self.assertIn("Gtk.TextDirection.RTL else 0.0", source)
+        self.assertIn("name.set_xalign(_desktop_text_alignment())", source)
+        self.assertIn("detail.set_xalign(_desktop_text_alignment())", source)
         path = PROFILE / "usr/lib/nexus-shell/nexus-launcher.py"
         source = path.read_text(encoding="utf-8")
         self.assertIn("_RTL_LANGUAGES = frozenset", source)

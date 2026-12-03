@@ -206,12 +206,12 @@ class LauncherServiceTests(unittest.TestCase):
 
     def test_failed_replace_preserves_existing_favorites_and_cleans_temporary_file(self):
         self.launcher.directory.mkdir(mode=0o700)
-        self.launcher.favorites_path.write_text("[]\\n", encoding="utf-8")
+        self.launcher.favorites_path.write_text("[]\n", encoding="utf-8")
         self.launcher.favorites_path.chmod(0o600)
         with patch("nexus.desktop.launcher.os.replace", side_effect=OSError("replace failed")):
             with self.assertRaises(PreferenceError):
                 self.launcher.set_favorite("org.nexus.Terminal", True)
-        self.assertEqual(self.launcher.favorites_path.read_text(encoding="utf-8"), "[]\\n")
+        self.assertEqual(self.launcher.favorites_path.read_text(encoding="utf-8"), "[]\n")
         self.assertEqual(list(self.launcher.directory.glob(".launcher-favorites-*")), [])
     def test_successful_replace_does_not_run_temporary_file_cleanup(self):
         with patch("nexus.desktop.launcher.os.unlink", side_effect=OSError("cleanup should not run")) as unlink:

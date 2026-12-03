@@ -39,6 +39,8 @@ class NexusLauncherProfileTests(unittest.TestCase):
         self.assertIn("clear_filters_button.get_accessible().set_name(_ui_text(\"clear_filters\"))", source)
         self.assertIn("self.listbox.get_accessible().set_name(_ui_text(\"applications\"))", source)
         self.assertIn("self.favorite_button.get_accessible().set_name(_ui_text(\"favorite_tooltip\"))", source)
+        self.assertIn("self.favorite_button.get_accessible().set_name(_ui_text(\"favorite_remove\"))", source)
+        self.assertIn("self.favorite_button.get_accessible().set_name(_ui_text(\"favorite_add\"))", source)
         self.assertIn("launch_button.get_accessible().set_name(_ui_text(\"open\"))", source)
         self.assertIn('getattr(row, "desktop_id", None)', source)
         self.assertIn("self.listbox.unselect_all()", source)

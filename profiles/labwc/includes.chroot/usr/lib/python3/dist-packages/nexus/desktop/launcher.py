@@ -6,6 +6,7 @@ import os
 import re
 import stat
 import tempfile
+import unicodedata
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Mapping, Sequence
@@ -16,6 +17,13 @@ _SAFE_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,127}")
 _MAX_FAVORITES_BYTES = 32 * 1024
 _MAX_SEARCH_LENGTH = 256
 
+def _normalize_search_text(value: str) -> str:
+    """Normalize Unicode text for accent- and diacritic-insensitive search."""
+    normalized = unicodedata.normalize("NFKC", value).casefold()
+    return "".join(
+        character for character in normalized
+        if character != "ـ" and unicodedata.category(character) != "Mn"
+    )
 
 @dataclass(frozen=True)
 class LauncherEntry:
@@ -167,7 +175,7 @@ class LauncherService:
         if len(query) > _MAX_SEARCH_LENGTH:
             raise ValueError("Search query is too long")
         favorites = self._read_favorites()
-        tokens = query.casefold().split()
+        tokens = _normalize_search_text(query).split()
         entries: list[LauncherEntry] = []
         for desktop_id in sorted(self._applications, key=str.casefold):
             metadata = self._metadata.get(desktop_id)
@@ -180,7 +188,7 @@ class LauncherService:
             icon = getattr(metadata, "icon", None)
             if favorites_only and desktop_id not in favorites:
                 continue
-            searchable_fields = (name.casefold(), desktop_id.casefold(), category.casefold())
+            searchable_fields = tuple(_normalize_search_text(field) for field in (name, desktop_id, category))
             if tokens and not all(
                 any(token in field for field in searchable_fields) for token in tokens
             ):

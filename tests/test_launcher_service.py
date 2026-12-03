@@ -192,7 +192,7 @@ class LauncherServiceTests(unittest.TestCase):
 
         def swap_before_open(path, flags, *args, **kwargs):
             nonlocal swapped
-            if Path(path) == self.launcher.directory and not swapped:
+            if path == "nexus" and kwargs.get("dir_fd") is not None and not swapped:
                 self.launcher.directory.rename(moved)
                 self.launcher.directory.symlink_to(target, target_is_directory=True)
                 swapped = True
@@ -203,6 +203,15 @@ class LauncherServiceTests(unittest.TestCase):
                 self.launcher.list_applications()
         self.assertTrue(swapped)
         self.assertTrue(moved.is_dir())
+
+    def test_successful_replace_does_not_run_temporary_file_cleanup(self):
+        with patch("nexus.desktop.launcher.os.unlink", side_effect=OSError("cleanup should not run")) as unlink:
+            self.launcher.set_favorite("org.nexus.Terminal", True)
+        unlink.assert_not_called()
+        self.assertEqual(
+            self.launcher.favorites_path.read_text(encoding="utf-8"),
+            '["org.nexus.Terminal"]\\n',
+        )
 
     def test_favorites_file_swap_to_symlink_is_rejected(self):
         self.launcher.directory.mkdir(mode=0o700)

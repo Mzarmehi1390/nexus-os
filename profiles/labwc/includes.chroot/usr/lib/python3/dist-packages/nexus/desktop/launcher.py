@@ -146,6 +146,7 @@ class LauncherService:
             raise PreferenceError("Launcher config directory is unavailable")
         temporary_name = ".launcher-favorites-" + secrets.token_hex(12)
         descriptor = -1
+        replaced = False
         try:
             flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_CLOEXEC", 0) | getattr(os, "O_NOFOLLOW", 0)
             descriptor = os.open(temporary_name, flags, 0o600, dir_fd=directory_fd)
@@ -156,19 +157,24 @@ class LauncherService:
                 stream.flush()
                 os.fsync(stream.fileno())
             os.replace(temporary_name, "launcher-favorites.json", src_dir_fd=directory_fd, dst_dir_fd=directory_fd)
+            replaced = True
             os.fsync(directory_fd)
         except OSError as exc:
             raise PreferenceError("Launcher favorites could not be saved") from exc
         finally:
-            if descriptor >= 0:
-                os.close(descriptor)
             try:
-                try:
-                    os.unlink(temporary_name, dir_fd=directory_fd)
-                except FileNotFoundError:
-                    pass
+                if descriptor >= 0:
+                    os.close(descriptor)
             finally:
-                os.close(directory_fd)
+                try:
+                    if not replaced:
+                        try:
+                            os.unlink(temporary_name, dir_fd=directory_fd)
+                        except OSError:
+                            # Do not mask the original write failure during cleanup.
+                            pass
+                finally:
+                    os.close(directory_fd)
     def list_applications(
         self, query: str = "", *, favorites_only: bool = False
     ) -> list[LauncherEntry]:

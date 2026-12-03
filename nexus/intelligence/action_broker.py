@@ -72,11 +72,17 @@ class ActionBroker:
     """Dispatch only explicitly registered handlers; never execute model shell text."""
 
     def __init__(self, handlers: Mapping[str, Handler] | None = None) -> None:
-        self._handlers = dict(handlers or {})
+        self._handlers: dict[str, Handler] = {}
+        for name, handler in (handlers or {}).items():
+            self.register(name, handler)
 
     def register(self, name: str, handler: Handler) -> None:
-        if not name or name in self._handlers:
-            raise ActionError("Action name is empty or already registered")
+        if not isinstance(name, str) or not name:
+            raise ActionError("Action name must be a non-empty string")
+        if not callable(handler):
+            raise ActionError("Action handler must be callable")
+        if name in self._handlers:
+            raise ActionError("Action name is already registered")
         self._handlers[name] = handler
 
     @staticmethod

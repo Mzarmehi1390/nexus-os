@@ -66,6 +66,7 @@ class ActionBrokerTests(unittest.TestCase):
         payload = self.payload("test.echo", {"value": 'escaped quote: " and bracket: ['})
         broker = ActionBroker({"test.echo": lambda args: {"value": args["value"]}})
         self.assertEqual(broker.dispatch(payload)["result"]["value"], 'escaped quote: " and bracket: [')
+
     def test_backslash_parity_preserves_json_string_boundaries(self):
         value = "literal backslash: \\\\ followed by quote: " + chr(34) + " and closing bracket: ]"
         payload = self.payload("test.echo", {"value": value})
@@ -117,6 +118,21 @@ class ActionBrokerTests(unittest.TestCase):
     def test_handler_can_be_registered_explicitly(self):
         broker = ActionBroker({"test.echo": lambda args: {"value": args["value"]}})
         self.assertEqual(broker.dispatch(self.payload("test.echo", {"value": "ok"}))["result"]["value"], "ok")
+
+    def test_registration_rejects_empty_or_non_string_names(self):
+        broker = ActionBroker()
+        for name in ("", None, 7):
+            with self.subTest(name=name), self.assertRaises(ActionError):
+                broker.register(name, lambda args: {})
+
+    def test_registration_rejects_non_callable_handlers(self):
+        broker = ActionBroker()
+        with self.assertRaisesRegex(ActionError, "must be callable"):
+            broker.register("test.invalid", None)
+
+    def test_constructor_rejects_non_callable_handlers(self):
+        with self.assertRaisesRegex(ActionError, "must be callable"):
+            ActionBroker({"test.invalid": None})
 
     def test_launcher_uses_only_trusted_argv(self):
         executable = os.path.abspath("/bin/echo")

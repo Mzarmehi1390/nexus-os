@@ -236,13 +236,13 @@ class AptPreviewTests(unittest.TestCase):
             pid_file = os.path.join(directory, "child.pid")
             with open(executable, "w", encoding="utf-8") as script:
                 script.write(
-                    "#!/bin/sh\\n"
-                    "sleep 30 &\\n"
-                    "echo $! > " + repr(pid_file) + "\\n"
-                    "echo ready\\n"
-                    "sleep 0.1\\n"
-                    "echo trigger\\n"
-                    "wait\\n"
+                    "#!/bin/sh\n"
+                    "sleep 30 &\n"
+                    "echo $! > " + repr(pid_file) + "\n"
+                    "echo ready\n"
+                    "sleep 0.1\n"
+                    "echo trigger\n"
+                    "wait\n"
                 )
             os.chmod(executable, 0o700)
             original_read = os.read
@@ -252,6 +252,12 @@ class AptPreviewTests(unittest.TestCase):
                 nonlocal calls
                 calls += 1
                 if calls > 1:
+                    import time
+                    deadline = time.monotonic() + 2
+                    while not os.path.exists(pid_file) and time.monotonic() < deadline:
+                        time.sleep(0.01)
+                    if not os.path.exists(pid_file):
+                        raise AssertionError("child did not start before injected read failure")
                     raise OSError("injected pipe read failure")
                 return original_read(fd, size)
 
@@ -264,8 +270,6 @@ class AptPreviewTests(unittest.TestCase):
 
             with open(pid_file, encoding="utf-8") as child_file:
                 child_pid = int(child_file.read().strip())
-            # The child may briefly remain as a reaped-by-init zombie; it
-            # must not remain an executing process after group cleanup.
             stat_path = f"/proc/{child_pid}/stat"
             if os.path.exists(stat_path):
                 with open(stat_path, encoding="utf-8") as stat_file:

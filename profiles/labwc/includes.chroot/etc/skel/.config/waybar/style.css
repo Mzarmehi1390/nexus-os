@@ -45,6 +45,7 @@ window#waybar {
   color: #ffffff;
 }
 
+#workspaces button.active,
 #workspaces button.focused {
   background: #34465f;
   color: #ffffff;

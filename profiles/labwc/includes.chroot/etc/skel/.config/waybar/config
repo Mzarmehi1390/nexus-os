@@ -66,13 +66,15 @@
       "default": "○"
     },
     "on-click": "activate",
-    "sort-by-number": true
+    "sort-by-number": true,
+    "all-outputs": true
   },
   "wlr/taskbar": {
     "format": "{icon}",
     "icon-size": 16,
     "tooltip-format": "{title}",
     "on-click": "activate",
-    "active-first": true
+    "active-first": true,
+    "all-outputs": false
   }
 }

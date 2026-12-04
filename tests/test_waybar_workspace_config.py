@@ -30,6 +30,7 @@ class WaybarWorkspaceConfigTests(unittest.TestCase):
         self.assertEqual(workspaces["format-icons"]["default"], "○")
         self.assertEqual(workspaces["on-click"], "activate")
         self.assertTrue(workspaces["sort-by-number"])
+        self.assertTrue(workspaces["all-outputs"])
 
     def test_taskbar_exposes_window_titles_and_activates_clicked_windows(self):
         taskbar = self.config["wlr/taskbar"]
@@ -37,6 +38,7 @@ class WaybarWorkspaceConfigTests(unittest.TestCase):
         self.assertEqual(taskbar["tooltip-format"], "{title}")
         self.assertEqual(taskbar["on-click"], "activate")
         self.assertTrue(taskbar["active-first"])
+        self.assertFalse(taskbar["all-outputs"])
         self.assertEqual(taskbar["icon-size"], 16)
 
 

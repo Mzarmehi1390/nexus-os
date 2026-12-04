@@ -35,6 +35,9 @@ def session_info() -> int:
         "session_type": os.environ.get("XDG_SESSION_TYPE", ""),
         "wayland_display": bool(os.environ.get("WAYLAND_DISPLAY")),
         "display": bool(os.environ.get("DISPLAY")),
+        "desktop_session": os.environ.get("XDG_SESSION_DESKTOP", ""),
+        "session_bus": bool(os.environ.get("DBUS_SESSION_BUS_ADDRESS")),
+        "runtime_dir_available": os.path.isdir(os.environ.get("XDG_RUNTIME_DIR", "")),
     }
     print(json.dumps(fields, sort_keys=True))
     return 0

@@ -57,6 +57,9 @@ class NexusShellEntrypointTests(unittest.TestCase):
             "XDG_SESSION_TYPE": "wayland",
             "WAYLAND_DISPLAY": "wayland-7",
             "DISPLAY": ":8",
+            "XDG_SESSION_DESKTOP": "labwc",
+            "DBUS_SESSION_BUS_ADDRESS": "unix:path=/run/user/1000/bus",
+            "XDG_RUNTIME_DIR": "/run/user/1000",
         }
         with mock.patch.dict(os.environ, env, clear=True), contextlib.redirect_stdout(stdout):
             self.assertEqual(nexus_shell.session_info(), 0)
@@ -66,8 +69,13 @@ class NexusShellEntrypointTests(unittest.TestCase):
         self.assertEqual(result["session_type"], "wayland")
         self.assertTrue(result["wayland_display"])
         self.assertTrue(result["display"])
+        self.assertEqual(result["desktop_session"], "labwc")
+        self.assertTrue(result["session_bus"])
+        self.assertTrue(result["runtime_dir_available"])
         self.assertNotIn("wayland-7", stdout.getvalue())
         self.assertNotIn(":8", stdout.getvalue())
+        self.assertNotIn("/run/user/1000", stdout.getvalue())
+        self.assertNotIn("unix:path=", stdout.getvalue())
 
 
 if __name__ == "__main__":

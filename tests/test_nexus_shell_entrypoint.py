@@ -140,6 +140,42 @@ HDMI-1 "Another Monitor" (disabled)
         self.assertIn("failed in the active session", stderr.getvalue())
         self.assertNotIn("private diagnostic details", stderr.getvalue())
 
+
+    def test_display_info_rejects_duplicate_output_identifiers(self):
+        completed = subprocess.CompletedProcess(
+            args=[], returncode=0,
+            stdout='DP-1 "First" (enabled)\\n  Enabled: yes\\nDP-1 "Duplicate" (enabled)\\n  Enabled: yes\\n',
+            stderr="",
+        )
+        stdout = io.StringIO()
+        stderr = io.StringIO()
+        with (
+            mock.patch.object(nexus_shell.subprocess, "run", return_value=completed),
+            contextlib.redirect_stdout(stdout),
+            contextlib.redirect_stderr(stderr),
+        ):
+            self.assertEqual(nexus_shell.display_info(), 1)
+        self.assertEqual(stdout.getvalue(), "")
+        self.assertIn("duplicate output identifiers", stderr.getvalue())
+
+    def test_display_info_omits_zero_or_negative_scale_values(self):
+        completed = subprocess.CompletedProcess(
+            args=[], returncode=0,
+            stdout='DP-1 "Monitor" (enabled)\\n  Enabled: yes\\n  Scale: 0\\n',
+            stderr="",
+        )
+        stdout = io.StringIO()
+        with (
+            mock.patch.object(nexus_shell.subprocess, "run", return_value=completed),
+            contextlib.redirect_stdout(stdout),
+        ):
+            self.assertEqual(nexus_shell.display_info(), 0)
+        import json
+        self.assertEqual(json.loads(stdout.getvalue())["outputs"], [
+            {"name": "DP-1", "enabled": True}
+        ])
+
+
     def test_session_info_is_json_and_does_not_expose_display_values(self):
         stdout = io.StringIO()
         env = {

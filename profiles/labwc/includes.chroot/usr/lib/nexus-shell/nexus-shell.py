@@ -88,12 +88,17 @@ def display_info() -> int:
                 current["position"] = value
             elif key == "Transform" and re.fullmatch(r"[a-z-]+", value):
                 current["transform"] = value
-            elif key == "Scale" and re.fullmatch(r"\d+(?:\.\d+)?", value):
+            elif key == "Scale" and re.fullmatch(r"\d+(?:\.\d+)?", value) and float(value) > 0:
                 current["scale"] = float(value)
             continue
         mode = re.match(r"^\s+(\d+x\d+ px, [0-9.]+ Hz)\s+\(current\)\s*$", line)
         if mode:
             current["current_mode"] = mode.group(1)
+
+    output_names = [output["name"] for output in outputs]
+    if len(output_names) != len(set(output_names)):
+        print("Display diagnostics returned duplicate output identifiers.", file=sys.stderr)
+        return 1
 
     print(json.dumps({"outputs": outputs}, sort_keys=True))
     return 0

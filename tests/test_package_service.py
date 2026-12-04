@@ -102,7 +102,7 @@ class PackageServiceTests(unittest.TestCase):
     def test_error_message_bounds_scanning_of_discarded_characters(self):
         class LargeControlErrorPreviewService:
             def preview(self, operation, packages):
-                raise PackageManagerError(("\\x00" * 1000000) + "visible")
+                raise PackageManagerError(("\x00" * 1000000) + "visible")
 
         response = json.loads(
             PackageService(LargeControlErrorPreviewService()).handle(self.make_request())

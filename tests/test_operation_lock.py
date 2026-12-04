@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
+import subprocess
+import sys
 import tempfile
 import threading
 import time
@@ -30,6 +32,32 @@ class PackageOperationLockTests(unittest.TestCase):
                     self.fail("contended lock must not be acquired")
         with lock.acquire(timeout_seconds=0.1):
             pass
+
+    def test_excludes_a_separate_process(self):
+        lock = PackageOperationLock(self.lock_path)
+        child_code = (
+            "from nexus.system.operation_lock import PackageOperationLock, OperationLockError\\n"
+            "import sys\\n"
+            "try:\\n"
+            "    with PackageOperationLock(sys.argv[1]).acquire(timeout_seconds=0):\\n"
+            "        print('unexpectedly-acquired')\\n"
+            "except OperationLockError:\\n"
+            "    print('contended')\\n"
+        )
+        environment = os.environ.copy()
+        project_root = os.getcwd()
+        environment["PYTHONPATH"] = project_root + os.pathsep + environment.get("PYTHONPATH", "")
+        with lock.acquire(timeout_seconds=0.1):
+            result = subprocess.run(
+                [sys.executable, "-c", child_code, str(self.lock_path)],
+                cwd=project_root,
+                env=environment,
+                capture_output=True,
+                text=True,
+                timeout=5,
+                check=True,
+            )
+        self.assertEqual(result.stdout.strip(), "contended")
 
     def test_releases_lock_when_operation_raises(self):
         lock = PackageOperationLock(self.lock_path)

@@ -83,6 +83,8 @@ This script launches QEMU interactively. It does not automatically assert that t
 
 ## Nexus Shell command entry point
 
+- Run `python3 /usr/lib/nexus-shell/nexus-shell.py display-info`; confirm JSON reports output connector names, enabled state, current mode, position, transform, and scale where available. Confirm monitor make/model/serial fields are not exposed. This is read-only diagnostics; it does not change resolution, scale, or layout.
+
 - Run `python3 /usr/lib/nexus-shell/nexus-shell.py session-info`; confirm it prints valid JSON and identifies the active Wayland session without exposing user-specific paths.
 - Press Super+D and click the Nexus panel launcher; both must open the same first-party GTK application list through the Nexus Shell entry point. Search by name, switch categories, toggle favorites, navigate with arrow keys and Page Up/Down (when the app list has focus), and launch Firefox, Thunar, foot, htop, NetworkManager connection editor, and the audio mixer from the trusted catalog. Verify that unknown IDs cannot be launched.
 - Confirm the launcher reports a clear error if GTK or the trusted application catalog is unavailable, rather than silently failing.

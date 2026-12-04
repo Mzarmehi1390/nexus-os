@@ -50,6 +50,54 @@ class NexusShellEntrypointTests(unittest.TestCase):
             self.assertEqual(nexus_shell.run_launcher(), 126)
         self.assertIn("Unable to start Nexus launcher", stderr.getvalue())
 
+
+    def test_display_info_reports_only_sanitized_output_properties(self):
+        completed = subprocess.CompletedProcess(args=[], returncode=0, stdout="""DP-1 "Private Monitor Model" (enabled)
+  Make: Private Manufacturer
+  Model: Private Monitor Model
+  Serial: 123456
+  Enabled: yes
+  Modes:
+    1920x1080 px, 60.000000 Hz (current)
+  Position: 0, 0
+  Transform: normal
+  Scale: 1.250000
+""", stderr="")
+        stdout = io.StringIO()
+        with (
+            mock.patch.object(nexus_shell.subprocess, "run", return_value=completed) as run,
+            contextlib.redirect_stdout(stdout),
+        ):
+            self.assertEqual(nexus_shell.display_info(), 0)
+        run.assert_called_once_with(
+            ["/usr/bin/wlr-randr"], check=False, capture_output=True, text=True,
+            timeout=3, stdin=subprocess.DEVNULL,
+        )
+        import json
+        result = json.loads(stdout.getvalue())
+        self.assertEqual(result["outputs"], [{
+            "name": "DP-1", "enabled": True, "current_mode": "1920x1080 px, 60.000000 Hz",
+            "position": "0, 0", "transform": "normal", "scale": 1.25,
+        }])
+        self.assertNotIn("Private", stdout.getvalue())
+        self.assertNotIn("123456", stdout.getvalue())
+
+    def test_display_info_handles_missing_utility_and_timeout(self):
+        stderr = io.StringIO()
+        with (
+            mock.patch.object(nexus_shell.subprocess, "run", side_effect=FileNotFoundError),
+            contextlib.redirect_stderr(stderr),
+        ):
+            self.assertEqual(nexus_shell.display_info(), 127)
+        self.assertIn("not installed", stderr.getvalue())
+        stderr = io.StringIO()
+        with (
+            mock.patch.object(nexus_shell.subprocess, "run", side_effect=subprocess.TimeoutExpired("wlr-randr", 3)),
+            contextlib.redirect_stderr(stderr),
+        ):
+            self.assertEqual(nexus_shell.display_info(), 124)
+        self.assertIn("timed out", stderr.getvalue())
+
     def test_session_info_is_json_and_does_not_expose_display_values(self):
         stdout = io.StringIO()
         env = {

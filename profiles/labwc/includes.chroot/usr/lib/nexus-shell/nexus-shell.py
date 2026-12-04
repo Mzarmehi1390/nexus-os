@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import subprocess
 import sys
 
@@ -43,17 +44,75 @@ def session_info() -> int:
     return 0
 
 
+
+def display_info() -> int:
+    """Report sanitized, read-only output state from the active Wayland session."""
+    try:
+        completed = subprocess.run(
+            ["/usr/bin/wlr-randr"],
+            check=False, capture_output=True, text=True, timeout=3,
+            stdin=subprocess.DEVNULL,
+        )
+    except FileNotFoundError:
+        print("Display diagnostics unavailable: wlr-randr is not installed.", file=sys.stderr)
+        return 127
+    except subprocess.TimeoutExpired:
+        print("Display diagnostics timed out.", file=sys.stderr)
+        return 124
+    except OSError as exc:
+        print(f"Unable to inspect displays: {exc}", file=sys.stderr)
+        return 126
+    if completed.returncode != 0:
+        print("Display diagnostics failed in the active session.", file=sys.stderr)
+        return completed.returncode or 1
+
+    outputs = []
+    current = None
+    for line in completed.stdout.splitlines():
+        if line and not line[0].isspace():
+            name = line.split(maxsplit=1)[0]
+            if re.fullmatch(r"[A-Za-z0-9_.-]+", name):
+                current = {"name": name}
+                outputs.append(current)
+            else:
+                current = None
+            continue
+        if current is None:
+            continue
+        match = re.match(r"^\\s+(Enabled|Position|Transform|Scale):\\s*(.*?)\\s*$", line)
+        if match:
+            key, value = match.groups()
+            if key == "Enabled":
+                current["enabled"] = value.lower() == "yes"
+            elif key == "Position" and re.fullmatch(r"-?\\d+,\\s*-?\\d+", value):
+                current["position"] = value
+            elif key == "Transform" and re.fullmatch(r"[a-z-]+", value):
+                current["transform"] = value
+            elif key == "Scale" and re.fullmatch(r"\\d+(?:\\.\\d+)?", value):
+                current["scale"] = float(value)
+            continue
+        mode = re.match(r"^\\s+(\\d+x\\d+ px, [0-9.]+ Hz)\\s+\\(current\\)\\s*$", line)
+        if mode:
+            current["current_mode"] = mode.group(1)
+
+    print(json.dumps({"outputs": outputs}, sort_keys=True))
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(prog="nexus-shell")
     subparsers = parser.add_subparsers(dest="action", required=True)
     subparsers.add_parser("launcher", help="open the application launcher")
     subparsers.add_parser("session-info", help="print non-sensitive session diagnostics")
+    subparsers.add_parser("display-info", help="inspect connected display modes and layout (read-only)")
     args = parser.parse_args()
 
     if args.action == "launcher":
         return run_launcher()
     if args.action == "session-info":
         return session_info()
+    if args.action == "display-info":
+        return display_info()
     return 2
 
 

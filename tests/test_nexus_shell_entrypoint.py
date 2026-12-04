@@ -114,7 +114,7 @@ class NexusShellEntrypointTests(unittest.TestCase):
         stdout = io.StringIO()
         stderr = io.StringIO()
         with (
-            mock.patch.object(nexus_shell.subprocess, "run", return_value=completed),
+            mock.patch.object(nexus_shell, "_run_display_command", return_value=completed),
             contextlib.redirect_stdout(stdout),
             contextlib.redirect_stderr(stderr),
         ):
@@ -131,7 +131,7 @@ class NexusShellEntrypointTests(unittest.TestCase):
         stdout = io.StringIO()
         stderr = io.StringIO()
         with (
-            mock.patch.object(nexus_shell.subprocess, "run", return_value=completed),
+            mock.patch.object(nexus_shell, "_run_display_command", return_value=completed),
             contextlib.redirect_stdout(stdout),
             contextlib.redirect_stderr(stderr),
         ):
@@ -149,7 +149,7 @@ class NexusShellEntrypointTests(unittest.TestCase):
         stdout = io.StringIO()
         stderr = io.StringIO()
         with (
-            mock.patch.object(nexus_shell.subprocess, "run", return_value=completed),
+            mock.patch.object(nexus_shell, "_run_display_command", return_value=completed),
             contextlib.redirect_stdout(stdout),
             contextlib.redirect_stderr(stderr),
         ):
@@ -187,7 +187,7 @@ HDMI-1 "Another Monitor" (disabled)
         )
         stdout = io.StringIO()
         with (
-            mock.patch.object(nexus_shell.subprocess, "run", return_value=completed),
+            mock.patch.object(nexus_shell, "_run_display_command", return_value=completed),
             contextlib.redirect_stdout(stdout),
         ):
             self.assertEqual(nexus_shell.display_info(), 0)
@@ -206,7 +206,7 @@ HDMI-1 "Another Monitor" (disabled)
         stdout = io.StringIO()
         stderr = io.StringIO()
         with (
-            mock.patch.object(nexus_shell.subprocess, "run", return_value=completed),
+            mock.patch.object(nexus_shell, "_run_display_command", return_value=completed),
             contextlib.redirect_stdout(stdout),
             contextlib.redirect_stderr(stderr),
         ):
@@ -223,7 +223,7 @@ HDMI-1 "Another Monitor" (disabled)
         stdout = io.StringIO()
         stderr = io.StringIO()
         with (
-            mock.patch.object(nexus_shell.subprocess, "run", return_value=completed),
+            mock.patch.object(nexus_shell, "_run_display_command", return_value=completed),
             contextlib.redirect_stdout(stdout),
             contextlib.redirect_stderr(stderr),
         ):
@@ -240,7 +240,7 @@ HDMI-1 "Another Monitor" (disabled)
         stdout = io.StringIO()
         stderr = io.StringIO()
         with (
-            mock.patch.object(nexus_shell.subprocess, "run", return_value=completed),
+            mock.patch.object(nexus_shell, "_run_display_command", return_value=completed),
             contextlib.redirect_stdout(stdout),
             contextlib.redirect_stderr(stderr),
         ):
@@ -256,7 +256,7 @@ HDMI-1 "Another Monitor" (disabled)
         )
         stdout = io.StringIO()
         with (
-            mock.patch.object(nexus_shell.subprocess, "run", return_value=completed),
+            mock.patch.object(nexus_shell, "_run_display_command", return_value=completed),
             contextlib.redirect_stdout(stdout),
         ):
             self.assertEqual(nexus_shell.display_info(), 0)
@@ -274,7 +274,7 @@ HDMI-1 "Another Monitor" (disabled)
         )
         stdout = io.StringIO()
         with (
-            mock.patch.object(nexus_shell.subprocess, "run", return_value=completed),
+            mock.patch.object(nexus_shell, "_run_display_command", return_value=completed),
             contextlib.redirect_stdout(stdout),
         ):
             self.assertEqual(nexus_shell.display_info(), 0)

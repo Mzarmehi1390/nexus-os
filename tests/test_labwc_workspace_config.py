@@ -71,6 +71,16 @@ class LabwcWorkspaceConfigTests(unittest.TestCase):
                 self.assertEqual(action.attrib.get("direction"), direction)
                 self.assertEqual(action.attrib.get("wrap"), "yes")
 
+    def test_output_movement_shortcuts_are_documented(self):
+        docs = (ROOT / "docs/NEXUS_DESKTOP_UX.md").read_text(encoding="utf-8")
+        for shortcut in (
+            "`Super + Alt + Left/Right/Up/Down`",
+            "`Ctrl + Super + Left/Right`",
+            "`Super + Shift + 1` … `Super + Shift + 4`",
+        ):
+            with self.subTest(shortcut=shortcut):
+                self.assertIn(shortcut, docs)
+
     def test_control_super_arrows_cycle_workspaces(self):
         for key, direction in (("C-W-Left", "left"), ("C-W-Right", "right")):
             with self.subTest(key=key):

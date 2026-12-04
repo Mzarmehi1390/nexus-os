@@ -44,7 +44,7 @@ class DesktopEntryMetadataTests(unittest.TestCase):
     def test_display_name_is_single_line_without_damaging_rtl_joiners(self):
         self.write_entry(
             "org.example.Editor",
-            "[Desktop Entry]\nType=Application\nName=First\\nSecond\\tCode\n",
+            "[Desktop Entry]\nType=Application\nName=First\nSecond\\tCode\n",
         )
         metadata = load_desktop_metadata(
             self.apps, [self.directory], trusted_uid=os.getuid()
@@ -63,7 +63,7 @@ class DesktopEntryMetadataTests(unittest.TestCase):
     def test_icon_with_control_characters_is_ignored(self):
         self.write_entry(
             "org.example.Editor",
-            "[Desktop Entry]\nType=Application\nName=Code Editor\nIcon=bad\\nicon\n",
+            "[Desktop Entry]\nType=Application\nName=Code Editor\nIcon=bad\nicon\n",
         )
         metadata = load_desktop_metadata(
             self.apps, [self.directory], trusted_uid=os.getuid()
@@ -286,13 +286,13 @@ class DesktopEntryMetadataTests(unittest.TestCase):
         nested.chmod(0o755)
         nested_entry = nested / "bar.desktop"
         nested_entry.write_text(
-            "[Desktop Entry]\\nType=Application\\nName=Nested Editor\\n",
+            "[Desktop Entry]\nType=Application\nName=Nested Editor\n",
             encoding="utf-8",
         )
         nested_entry.chmod(0o644)
         self.write_entry(
             "foo-bar",
-            "[Desktop Entry]\\nType=Application\\nName=Flat Editor\\n",
+            "[Desktop Entry]\nType=Application\nName=Flat Editor\n",
         )
         applications = {
             **self.apps,
@@ -309,7 +309,7 @@ class DesktopEntryMetadataTests(unittest.TestCase):
         local.chmod(0o755)
         local_entry = local / "foo-bar.desktop"
         local_entry.write_text(
-            "[Desktop Entry]\\nType=Application\\nName=Local Editor\\n",
+            "[Desktop Entry]\nType=Application\nName=Local Editor\n",
             encoding="utf-8",
         )
         local_entry.chmod(0o644)
@@ -319,13 +319,13 @@ class DesktopEntryMetadataTests(unittest.TestCase):
         nested.chmod(0o755)
         nested_entry = nested / "bar.desktop"
         nested_entry.write_text(
-            "[Desktop Entry]\\nType=Application\\nName=Nested System Editor\\n",
+            "[Desktop Entry]\nType=Application\nName=Nested System Editor\n",
             encoding="utf-8",
         )
         nested_entry.chmod(0o644)
         self.write_entry(
             "foo-bar",
-            "[Desktop Entry]\\nType=Application\\nName=Flat System Editor\\n",
+            "[Desktop Entry]\nType=Application\nName=Flat System Editor\n",
         )
         applications = {
             **self.apps,

@@ -34,15 +34,15 @@ class DesktopBenchmarkTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             (root / "stat").write_text(
-                "cpu  10 2 3 40 5 6 7 8 900 1000\\n", encoding="ascii"
+                "cpu  10 2 3 40 5 6 7 8 900 1000\n", encoding="ascii"
             )
             self.assertEqual(read_cpu_ticks(root), (81, 45))
 
     def test_cpu_ticks_reject_malformed_or_negative_counters(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            for contents in ("", "cpu0 1 2 3 4\\n", "cpu 1 2 3\\n",
-                             "cpu 1 2 nope 4\\n", "cpu 1 2 3 -4\\n"):
+            for contents in ("", "cpu0 1 2 3 4\n", "cpu 1 2 3\n",
+                             "cpu 1 2 nope 4\n", "cpu 1 2 3 -4\n"):
                 with self.subTest(contents=contents):
                     (root / "stat").write_text(contents, encoding="ascii")
                     with self.assertRaises(ValueError):

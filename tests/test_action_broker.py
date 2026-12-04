@@ -132,6 +132,28 @@ class ActionBrokerTests(unittest.TestCase):
             with self.subTest(value=repr(value)), self.assertRaisesRegex(ActionError, "non-JSON"):
                 broker.dispatch(self.payload("test.echo"))
 
+    def test_handler_result_rejects_non_string_object_keys(self):
+        results = (
+            {1: "numeric key"},
+            {"nested": {1: "numeric nested key"}},
+            {1: "integer key", "1": "string key"},
+        )
+        for result in results:
+            broker = ActionBroker({"test.echo": lambda args, result=result: result})
+            with self.subTest(result=result), self.assertRaisesRegex(
+                ActionError, "object keys must be strings"
+            ):
+                broker.dispatch(self.payload("test.echo"))
+
+    def test_handler_result_accepts_shared_nested_objects(self):
+        shared = {"value": "ok"}
+        broker = ActionBroker({
+            "test.echo": lambda args: {"first": shared, "second": shared}
+        })
+        result = broker.dispatch(self.payload("test.echo"))
+        self.assertEqual(result["result"]["first"], {"value": "ok"})
+        self.assertEqual(result["result"]["second"], {"value": "ok"})
+
     def test_handler_result_rejects_invalid_unicode(self):
         broker = ActionBroker({"test.echo": lambda args: {"value": chr(0xD800)}})
         with self.assertRaisesRegex(ActionError, "non-JSON"):

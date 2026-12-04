@@ -45,6 +45,29 @@ def _reject_json_constant(value: str) -> None:
     raise ActionError(f"Non-standard JSON constant is not allowed: {value}")
 
 
+def _validate_json_object_keys(value: Any) -> None:
+    """Reject mapping keys that JSON would silently coerce to strings."""
+    pending = [value]
+    visited: set[int] = set()
+    while pending:
+        current = pending.pop()
+        if isinstance(current, Mapping):
+            identity = id(current)
+            if identity in visited:
+                continue
+            visited.add(identity)
+            for key, child in current.items():
+                if not isinstance(key, str):
+                    raise ActionError("Handler result object keys must be strings")
+                pending.append(child)
+        elif isinstance(current, (list, tuple)):
+            identity = id(current)
+            if identity in visited:
+                continue
+            visited.add(identity)
+            pending.extend(current)
+
+
 def _validate_json_nesting(payload: str) -> None:
     """Bound structural JSON nesting without counting delimiters inside strings."""
     stack: list[str] = []
@@ -129,14 +152,16 @@ class ActionBroker:
         if not isinstance(result, Mapping):
             raise ActionError("Action handler returned an invalid result")
         try:
-            response = {"ok": True, "action": action.name, "result": dict(result)}
+            normalized_result = dict(result)
+            _validate_json_object_keys(normalized_result)
+            response = {"ok": True, "action": action.name, "result": normalized_result}
             serialized = json.dumps(
                 response, allow_nan=False, ensure_ascii=False, separators=(",", ":")
             )
             if len(serialized.encode("utf-8")) > _MAX_PAYLOAD_BYTES:
                 raise ActionError("Action handler response exceeds the maximum allowed size")
             _validate_json_nesting(serialized)
-            safe_response = json.loads(serialized)
+            safe_response = json.loads(serialized, object_pairs_hook=_unique_json_object)
         except ActionError:
             raise
         except (TypeError, ValueError, UnicodeEncodeError, RecursionError) as exc:

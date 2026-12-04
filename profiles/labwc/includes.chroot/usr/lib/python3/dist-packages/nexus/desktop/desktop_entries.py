@@ -271,6 +271,7 @@ def load_desktop_metadata(
 
             visited = [0]
             seen_desktop_ids = set()
+            root_result: dict[str, DesktopApplicationMetadata] = {}
 
             def scan(directory_fd: int, prefix: str, depth: int) -> None:
                 if depth > _MAX_DIRECTORY_DEPTH:
@@ -337,7 +338,7 @@ def load_desktop_metadata(
                         # Different relative paths can collapse to the same
                         # freedesktop desktop ID (for example foo-bar.desktop
                         # and foo/bar.desktop). Ambiguous identities fail closed.
-                        result.pop(desktop_id, None)
+                        root_result.pop(desktop_id, None)
                         continue
                     seen_desktop_ids.add(desktop_id)
                     try:
@@ -346,9 +347,13 @@ def load_desktop_metadata(
                     except (OSError, PreferenceError):
                         continue
                     if metadata is not None:
-                        result[desktop_id] = metadata
+                        root_result[desktop_id] = metadata
 
             scan(root_fd, "", 0)
+            # Resolve collisions within this root before merging. A lower-
+            # priority root must never invalidate metadata from an earlier root.
+            for desktop_id, metadata in root_result.items():
+                result.setdefault(desktop_id, metadata)
         finally:
             os.close(root_fd)
     return result

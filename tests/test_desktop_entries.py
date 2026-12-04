@@ -303,6 +303,41 @@ class DesktopEntryMetadataTests(unittest.TestCase):
         )
         self.assertNotIn("foo-bar", metadata)
 
+    def test_lower_priority_root_collision_does_not_remove_higher_priority_metadata(self):
+        local = Path(self.temporary.name) / "local-applications"
+        local.mkdir(mode=0o755)
+        local.chmod(0o755)
+        local_entry = local / "foo-bar.desktop"
+        local_entry.write_text(
+            "[Desktop Entry]\\nType=Application\\nName=Local Editor\\n",
+            encoding="utf-8",
+        )
+        local_entry.chmod(0o644)
+
+        nested = self.directory / "foo"
+        nested.mkdir(mode=0o755)
+        nested.chmod(0o755)
+        nested_entry = nested / "bar.desktop"
+        nested_entry.write_text(
+            "[Desktop Entry]\\nType=Application\\nName=Nested System Editor\\n",
+            encoding="utf-8",
+        )
+        nested_entry.chmod(0o644)
+        self.write_entry(
+            "foo-bar",
+            "[Desktop Entry]\\nType=Application\\nName=Flat System Editor\\n",
+        )
+        applications = {
+            **self.apps,
+            "foo-bar": ("/usr/bin/editor",),
+        }
+
+        metadata = load_desktop_metadata(
+            applications, [local, self.directory], trusted_uid=os.getuid()
+        )
+
+        self.assertEqual(metadata["foo-bar"].name, "Local Editor")
+
     def test_untrusted_nested_application_directory_is_not_scanned(self):
         nested = self.directory / "untrusted"
         nested.mkdir(mode=0o777)

@@ -176,6 +176,24 @@ HDMI-1 "Another Monitor" (disabled)
         ])
 
 
+    def test_display_info_omits_non_finite_scale_values(self):
+        completed = subprocess.CompletedProcess(
+            args=[], returncode=0,
+            stdout='DP-1 "Monitor" (enabled)\\n  Enabled: yes\\n  Scale: ' + ('9' * 400) + '\\n',
+            stderr="",
+        )
+        stdout = io.StringIO()
+        with (
+            mock.patch.object(nexus_shell.subprocess, "run", return_value=completed),
+            contextlib.redirect_stdout(stdout),
+        ):
+            self.assertEqual(nexus_shell.display_info(), 0)
+        import json
+        self.assertEqual(json.loads(stdout.getvalue())["outputs"], [
+            {"name": "DP-1", "enabled": True}
+        ])
+
+
     def test_session_info_is_json_and_does_not_expose_display_values(self):
         stdout = io.StringIO()
         env = {

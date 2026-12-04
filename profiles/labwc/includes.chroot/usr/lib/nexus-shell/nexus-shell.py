@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
 import re
 import subprocess
@@ -88,8 +89,10 @@ def display_info() -> int:
                 current["position"] = value
             elif key == "Transform" and re.fullmatch(r"[a-z-]+", value):
                 current["transform"] = value
-            elif key == "Scale" and re.fullmatch(r"\d+(?:\.\d+)?", value) and float(value) > 0:
-                current["scale"] = float(value)
+            elif key == "Scale" and re.fullmatch(r"\d+(?:\.\d+)?", value):
+                scale = float(value)
+                if math.isfinite(scale) and scale > 0:
+                    current["scale"] = scale
             continue
         mode = re.match(r"^\s+(\d+x\d+ px, [0-9.]+ Hz)\s+\(current\)\s*$", line)
         if mode:

@@ -285,6 +285,27 @@ HDMI-1 "Another Monitor" (disabled)
 
 
 
+    def test_bounded_display_capture_rejects_invalid_limits_before_spawn(self):
+        invalid_calls = (
+            ({"timeout": 0}, "timeout"),
+            ({"timeout": -1}, "timeout"),
+            ({"timeout": float("inf")}, "timeout"),
+            ({"timeout": float("nan")}, "timeout"),
+            ({"max_bytes": -1}, "max_bytes"),
+        )
+        for kwargs, message in invalid_calls:
+            with self.subTest(kwargs=kwargs):
+                with mock.patch.object(nexus_shell.subprocess, "Popen") as popen:
+                    with self.assertRaisesRegex(ValueError, message):
+                        nexus_shell._run_display_command(["/bin/true"], **kwargs)
+                    popen.assert_not_called()
+
+    def test_bounded_display_capture_rejects_empty_command_before_spawn(self):
+        with mock.patch.object(nexus_shell.subprocess, "Popen") as popen:
+            with self.assertRaisesRegex(ValueError, "command"):
+                nexus_shell._run_display_command([])
+            popen.assert_not_called()
+
     def test_bounded_display_capture_stops_at_first_excess_byte(self):
         completed = nexus_shell._run_display_command(
             ["/usr/bin/python3", "-c", "import sys; sys.stdout.write('x' * 10000)"],

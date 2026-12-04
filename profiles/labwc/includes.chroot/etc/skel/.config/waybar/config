@@ -75,6 +75,8 @@
     "tooltip-format": "{title}",
     "on-click": "activate",
     "active-first": true,
-    "all-outputs": false
+    "all-outputs": false,
+    "bar-css-states": true,
+    "on-click-middle": "minimize-raise"
   }
 }

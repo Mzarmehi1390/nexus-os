@@ -39,6 +39,8 @@ class WaybarWorkspaceConfigTests(unittest.TestCase):
         self.assertEqual(taskbar["on-click"], "activate")
         self.assertTrue(taskbar["active-first"])
         self.assertFalse(taskbar["all-outputs"])
+        self.assertTrue(taskbar["bar-css-states"])
+        self.assertEqual(taskbar["on-click-middle"], "minimize-raise")
         self.assertEqual(taskbar["icon-size"], 16)
 
 

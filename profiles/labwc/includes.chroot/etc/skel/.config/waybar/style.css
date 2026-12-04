@@ -107,3 +107,11 @@ tooltip {
   border-radius: 7px;
   padding: 5px 8px;
 }
+
+window#waybar.toplevel-maximized {
+  border-bottom-color: #78a9e8;
+}
+
+window#waybar.toplevel-fullscreen {
+  border-bottom-color: #8bd5a6;
+}

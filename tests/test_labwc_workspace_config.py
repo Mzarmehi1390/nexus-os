@@ -46,7 +46,12 @@ class LabwcWorkspaceConfigTests(unittest.TestCase):
                 self.assertEqual(action.attrib.get("follow"), "no")
 
     def test_super_alt_arrows_move_active_window_between_outputs(self):
-        for key, direction in (("W-A-Left", "left"), ("W-A-Right", "right")):
+        for key, direction in (
+            ("W-A-Left", "left"),
+            ("W-A-Right", "right"),
+            ("W-A-Up", "up"),
+            ("W-A-Down", "down"),
+        ):
             with self.subTest(key=key):
                 action = self.root.find(
                     f"./keyboard/keybind[@key='{key}']/action"
@@ -55,6 +60,7 @@ class LabwcWorkspaceConfigTests(unittest.TestCase):
                 self.assertEqual(action.attrib.get("name"), "MoveToOutput")
                 self.assertEqual(action.attrib.get("direction"), direction)
                 self.assertEqual(action.attrib.get("wrap"), "yes")
+
     def test_control_super_arrows_cycle_workspaces(self):
         for key, direction in (("C-W-Left", "left"), ("C-W-Right", "right")):
             with self.subTest(key=key):

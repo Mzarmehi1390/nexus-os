@@ -46,6 +46,12 @@
     <keybind key="W-A-Right">
       <action name="MoveToOutput" direction="right" wrap="yes"/>
     </keybind>
+    <keybind key="W-A-Up">
+      <action name="MoveToOutput" direction="up" wrap="yes"/>
+    </keybind>
+    <keybind key="W-A-Down">
+      <action name="MoveToOutput" direction="down" wrap="yes"/>
+    </keybind>
     <keybind key="W-Return">
       <action name="Execute" command="foot"/>
     </keybind>

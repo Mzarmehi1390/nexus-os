@@ -79,3 +79,6 @@ The prototype profile currently exposes these shortcuts. They are configuration-
 | `Super + Escape` | Exit the Labwc session |
 
 These are prototype defaults, not a promise that every action works on every hardware layout. In particular, directional output movement requires a corresponding output in that direction. Keep this table synchronized with `profiles/labwc/includes.chroot/etc/skel/.config/labwc/rc.xml`; regression tests reject duplicate keyboard bindings.
+## Current multi-output panel policy
+
+The transitional Waybar profile intentionally uses one Waybar session process and lets Waybar manage bars for active outputs. Workspace controls are configured with `all-outputs: true` so workspace navigation is available on each output; the taskbar uses `all-outputs: false` to avoid mirroring every window onto every display. This is a configuration policy, not proof of correct hotplug, output ordering, or per-monitor scaling. Those behaviors remain manual acceptance checks in `docs/VM_SMOKE_TEST.md`. Per-output panel placement, independent scale-aware sizing, and display-layout editing are not yet implemented as Nexus settings.

@@ -37,6 +37,10 @@ class WaybarWorkspaceConfigTests(unittest.TestCase):
         self.assertIn("wlr/taskbar", modules)
         self.assertLess(modules.index("wlr/workspaces"), modules.index("wlr/taskbar"))
 
+    def test_workspace_and_taskbar_use_distinct_output_policies(self):
+        self.assertTrue(self.config["wlr/workspaces"]["all-outputs"])
+        self.assertFalse(self.config["wlr/taskbar"]["all-outputs"])
+
     def test_workspace_module_matches_labwc_named_workspaces(self):
         workspaces = self.config["wlr/workspaces"]
         self.assertEqual(workspaces["format"], "{icon} {name}")

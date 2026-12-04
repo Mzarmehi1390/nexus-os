@@ -68,11 +68,14 @@ def _run_bounded(
         start_new_session=True,
     )
     assert process.stdout is not None and process.stderr is not None
-    selector = selectors.DefaultSelector()
     streams = {process.stdout: bytearray(), process.stderr: bytearray()}
+    selector: selectors.BaseSelector | None = None
     total = 0
     deadline = time.monotonic() + timeout
     try:
+        # Selector creation and pipe registration are fallible too: keep them
+        # inside the process-group cleanup boundary.
+        selector = selectors.DefaultSelector()
         for stream in streams:
             os.set_blocking(stream.fileno(), False)
             selector.register(stream, selectors.EVENT_READ)
@@ -101,7 +104,8 @@ def _run_bounded(
         process.wait()
         raise
     finally:
-        selector.close()
+        if selector is not None:
+            selector.close()
         for stream in streams:
             if not stream.closed:
                 stream.close()

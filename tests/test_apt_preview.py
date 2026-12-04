@@ -253,6 +253,46 @@ class AptPreviewTests(unittest.TestCase):
                     state = stat_file.read().split()[2]
                 self.assertEqual(state, "Z")
 
+    def test_selector_creation_failure_kills_descendants(self):
+        with tempfile.TemporaryDirectory() as directory:
+            executable = os.path.join(directory, "fake-apt-get")
+            pid_file = os.path.join(directory, "child.pid")
+            with open(executable, "w", encoding="utf-8") as script:
+                script.write(
+                    "#!/bin/sh\\n"
+                    "sleep 30 &\\n"
+                    "echo $! > " + repr(pid_file) + "\\n"
+                    "wait\\n"
+                )
+            os.chmod(executable, 0o700)
+
+            def failing_selector():
+                import time
+                deadline = time.monotonic() + 2
+                while not os.path.exists(pid_file) and time.monotonic() < deadline:
+                    time.sleep(0.01)
+                if not os.path.exists(pid_file):
+                    raise AssertionError("child did not start before selector failure")
+                raise OSError("injected selector creation failure")
+
+            with mock.patch.object(
+                apt_preview.selectors, "DefaultSelector",
+                side_effect=failing_selector,
+            ):
+                with self.assertRaisesRegex(OSError, "injected selector creation failure"):
+                    apt_preview._run_bounded(
+                        [executable], timeout=5,
+                        environment={"PATH": "/usr/bin:/bin"},
+                    )
+
+            with open(pid_file, encoding="utf-8") as child_file:
+                child_pid = int(child_file.read().strip())
+            stat_path = f"/proc/{child_pid}/stat"
+            if os.path.exists(stat_path):
+                with open(stat_path, encoding="utf-8") as stat_file:
+                    state = stat_file.read().split()[2]
+                self.assertEqual(state, "Z")
+
     def test_pipe_read_failure_kills_descendants_holding_capture_pipes(self):
         with tempfile.TemporaryDirectory() as directory:
             executable = os.path.join(directory, "fake-apt-get")

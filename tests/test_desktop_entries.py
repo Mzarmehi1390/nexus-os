@@ -329,6 +329,42 @@ class DesktopEntryMetadataTests(unittest.TestCase):
         self.assertNotIn("vendor-Editor", metadata)
         self.assertTrue((moved / "Editor.desktop").is_file())
 
+    def test_desktop_file_swap_to_symlink_is_not_read(self):
+        original = self.write_entry(
+            "org.example.Editor",
+            "[Desktop Entry]\nType=Application\nName=Trusted Editor\n",
+        )
+        outside = Path(self.temporary.name) / "outside.desktop"
+        outside.write_text(
+            "[Desktop Entry]\nType=Application\nName=Redirected Editor\n",
+            encoding="utf-8",
+        )
+        outside.chmod(0o644)
+        moved = Path(self.temporary.name) / "moved-editor.desktop"
+        real_open = os.open
+        swapped = False
+
+        def swap_before_open(path, flags, *args, **kwargs):
+            nonlocal swapped
+            if (
+                path == "org.example.Editor.desktop"
+                and kwargs.get("dir_fd") is not None
+                and not swapped
+            ):
+                original.rename(moved)
+                original.symlink_to(outside)
+                swapped = True
+            return real_open(path, flags, *args, **kwargs)
+
+        with patch("nexus.desktop.desktop_entries.os.open", side_effect=swap_before_open):
+            metadata = load_desktop_metadata(
+                self.apps, [self.directory], trusted_uid=os.getuid()
+            )
+
+        self.assertTrue(swapped)
+        self.assertNotIn("org.example.Editor", metadata)
+        self.assertTrue(moved.is_file())
+
     def test_symlinked_nested_application_directory_is_not_scanned(self):
         outside = Path(self.temporary.name) / "outside"
         outside.mkdir(mode=0o755)

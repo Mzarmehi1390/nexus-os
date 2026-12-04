@@ -44,7 +44,7 @@ class DesktopEntryMetadataTests(unittest.TestCase):
     def test_display_name_is_single_line_without_damaging_rtl_joiners(self):
         self.write_entry(
             "org.example.Editor",
-            "[Desktop Entry]\nType=Application\nName=First\nSecond\\tCode\n",
+            "[Desktop Entry]\nType=Application\nName=First\\nSecond\\tCode\n",
         )
         metadata = load_desktop_metadata(
             self.apps, [self.directory], trusted_uid=os.getuid()
@@ -63,7 +63,7 @@ class DesktopEntryMetadataTests(unittest.TestCase):
     def test_icon_with_control_characters_is_ignored(self):
         self.write_entry(
             "org.example.Editor",
-            "[Desktop Entry]\nType=Application\nName=Code Editor\nIcon=bad\nicon\n",
+            "[Desktop Entry]\nType=Application\nName=Code Editor\nIcon=bad\\nicon\n",
         )
         metadata = load_desktop_metadata(
             self.apps, [self.directory], trusted_uid=os.getuid()

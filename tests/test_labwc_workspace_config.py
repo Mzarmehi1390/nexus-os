@@ -16,6 +16,10 @@ class LabwcWorkspaceConfigTests(unittest.TestCase):
     def setUpClass(cls):
         cls.root = ET.parse(RC_PATH).getroot()
 
+    def test_keyboard_bindings_do_not_reuse_a_shortcut(self):
+        keys = [node.attrib["key"] for node in self.root.findall("./keyboard/keybind")]
+        self.assertEqual(len(keys), len(set(keys)))
+
     def test_four_named_workspaces_are_declared_in_order(self):
         names = [node.text for node in self.root.findall("./desktops/names/name")]
         self.assertEqual(

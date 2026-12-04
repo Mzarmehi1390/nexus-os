@@ -57,3 +57,25 @@ The current XFCE package set is only a temporary bootable-image baseline. It is 
 4. Integrate the file manager and settings experience.
 5. Add polish only after performance and accessibility budgets are met.
 6. Keep the existing live-image path bootable throughout the transition.
+
+## Current Labwc keyboard map
+
+The prototype profile currently exposes these shortcuts. They are configuration-level bindings; availability can still depend on the focused surface, connected outputs, and the running session.
+
+| Shortcut | Action |
+| --- | --- |
+| `Super + 1` … `Super + 4` | Switch to Workspace 1 … 4 |
+| `Super + Shift + 1` … `Super + Shift + 4` | Move the active window to the matching workspace without switching |
+| `Ctrl + Super + Left/Right` | Switch to the adjacent workspace, wrapping at the ends |
+| `Super + Alt + Left/Right/Up/Down` | Move the active window to the output in that direction |
+| `Super + Enter` | Open the terminal (`foot`) |
+| `Super + D` | Open the application launcher |
+| `Super + E` | Open the file manager (`thunar`) |
+| `Super + Q` | Close the focused window |
+| `Super + F` | Toggle fullscreen |
+| `Super + M` | Toggle maximize |
+| `Print` | Save a full-screen screenshot |
+| `Super + Shift + S` | Select an area for a screenshot |
+| `Super + Escape` | Exit the Labwc session |
+
+These are prototype defaults, not a promise that every action works on every hardware layout. In particular, directional output movement requires a corresponding output in that direction. Keep this table synchronized with `profiles/labwc/includes.chroot/etc/skel/.config/labwc/rc.xml`; regression tests reject duplicate keyboard bindings.

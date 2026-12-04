@@ -111,11 +111,16 @@ def _parse_metadata(data: bytes, locale_name: str | None = None) -> DesktopAppli
     section = parser["Desktop Entry"]
     if section.get("Type", "") != "Application":
         return None
-    try:
-        hidden = section.getboolean("Hidden", fallback=False)
-        no_display = section.getboolean("NoDisplay", fallback=False)
-    except ValueError as exc:
-        raise PreferenceError("Desktop entry has an invalid visibility flag") from exc
+    def visibility_flag(key: str) -> bool:
+        # The Desktop Entry specification defines booleans as true/false;
+        # ConfigParser.getboolean() also accepts yes/no, on/off and 1/0.
+        value = section.get(key, "false").strip().lower()
+        if value not in ("true", "false"):
+            raise PreferenceError("Desktop entry has an invalid visibility flag")
+        return value == "true"
+
+    hidden = visibility_flag("Hidden")
+    no_display = visibility_flag("NoDisplay")
     if hidden or no_display:
         # Keep a tombstone so a higher-priority hidden entry suppresses lower
         # priority system entries and the launcher does not expose a fallback.

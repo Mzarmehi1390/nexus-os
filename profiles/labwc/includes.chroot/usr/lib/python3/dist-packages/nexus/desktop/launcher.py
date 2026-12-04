@@ -135,7 +135,7 @@ class LauncherService:
             return set(values)
         except PreferenceError:
             raise
-        except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+        except (OSError, UnicodeError, json.JSONDecodeError, RecursionError) as exc:
             raise PreferenceError("Launcher favorites file is invalid") from exc
         finally:
             os.close(directory_fd)

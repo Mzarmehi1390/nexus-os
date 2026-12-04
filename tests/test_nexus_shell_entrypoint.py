@@ -61,7 +61,11 @@ class NexusShellEntrypointTests(unittest.TestCase):
             "DBUS_SESSION_BUS_ADDRESS": "unix:path=/run/user/1000/bus",
             "XDG_RUNTIME_DIR": "/run/user/1000",
         }
-        with mock.patch.dict(os.environ, env, clear=True), contextlib.redirect_stdout(stdout):
+        with (
+            mock.patch.dict(os.environ, env, clear=True),
+            mock.patch.object(nexus_shell.os.path, "isdir", return_value=True),
+            contextlib.redirect_stdout(stdout),
+        ):
             self.assertEqual(nexus_shell.session_info(), 0)
         import json
         result = json.loads(stdout.getvalue())

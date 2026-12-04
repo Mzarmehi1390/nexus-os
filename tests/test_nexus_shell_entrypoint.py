@@ -98,6 +98,48 @@ class NexusShellEntrypointTests(unittest.TestCase):
             self.assertEqual(nexus_shell.display_info(), 124)
         self.assertIn("timed out", stderr.getvalue())
 
+    def test_display_info_ignores_invalid_enabled_values_and_unrecognized_output_names(self):
+        completed = subprocess.CompletedProcess(
+            args=[], returncode=0,
+            stdout="""DP-1 "Monitor" (enabled)
+  Enabled: maybe
+  Position: invalid
+HDMI-1 "Another Monitor" (disabled)
+  Enabled: no
+  Position: 1920, 0
+""",
+            stderr="",
+        )
+        stdout = io.StringIO()
+        with (
+            mock.patch.object(nexus_shell.subprocess, "run", return_value=completed),
+            contextlib.redirect_stdout(stdout),
+        ):
+            self.assertEqual(nexus_shell.display_info(), 0)
+        import json
+        self.assertEqual(json.loads(stdout.getvalue())["outputs"], [
+            {"name": "DP-1"},
+            {"name": "HDMI-1", "enabled": False, "position": "1920, 0"},
+        ])
+
+    def test_display_info_reports_nonzero_command_exit_without_parsing_partial_output(self):
+        completed = subprocess.CompletedProcess(
+            args=[], returncode=1,
+            stdout='DP-1 (enabled)\\n  Enabled: yes\\n',
+            stderr="private diagnostic details",
+        )
+        stdout = io.StringIO()
+        stderr = io.StringIO()
+        with (
+            mock.patch.object(nexus_shell.subprocess, "run", return_value=completed),
+            contextlib.redirect_stdout(stdout),
+            contextlib.redirect_stderr(stderr),
+        ):
+            self.assertEqual(nexus_shell.display_info(), 1)
+        self.assertEqual(stdout.getvalue(), "")
+        self.assertIn("failed in the active session", stderr.getvalue())
+        self.assertNotIn("private diagnostic details", stderr.getvalue())
+
     def test_session_info_is_json_and_does_not_expose_display_values(self):
         stdout = io.StringIO()
         env = {

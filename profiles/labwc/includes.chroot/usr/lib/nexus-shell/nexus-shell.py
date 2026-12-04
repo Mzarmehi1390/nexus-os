@@ -82,7 +82,7 @@ def display_info() -> int:
         match = re.match(r"^\s+(Enabled|Position|Transform|Scale):\s*(.*?)\s*$", line)
         if match:
             key, value = match.groups()
-            if key == "Enabled":
+            if key == "Enabled" and value.lower() in ("yes", "no"):
                 current["enabled"] = value.lower() == "yes"
             elif key == "Position" and re.fullmatch(r"-?\d+,\s*-?\d+", value):
                 current["position"] = value

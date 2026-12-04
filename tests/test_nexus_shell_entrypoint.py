@@ -110,6 +110,56 @@ class NexusShellEntrypointTests(unittest.TestCase):
             "current_mode": "1920x1080 px, 60.000000 Hz",
         }])
 
+    def test_display_info_rejects_excessive_output(self):
+        completed = subprocess.CompletedProcess(
+            args=[], returncode=0, stdout="x" * 262145, stderr=""
+        )
+        stdout = io.StringIO()
+        stderr = io.StringIO()
+        with (
+            mock.patch.object(nexus_shell.subprocess, "run", return_value=completed),
+            contextlib.redirect_stdout(stdout),
+            contextlib.redirect_stderr(stderr),
+        ):
+            self.assertEqual(nexus_shell.display_info(), 1)
+        self.assertEqual(stdout.getvalue(), "")
+        self.assertIn("excessive output", stderr.getvalue())
+
+    def test_display_info_rejects_oversized_lines(self):
+        completed = subprocess.CompletedProcess(
+            args=[], returncode=0,
+            stdout='DP-1 "Monitor" (enabled)\\n  ' + ("x" * 4097) + "\\n",
+            stderr="",
+        )
+        stdout = io.StringIO()
+        stderr = io.StringIO()
+        with (
+            mock.patch.object(nexus_shell.subprocess, "run", return_value=completed),
+            contextlib.redirect_stdout(stdout),
+            contextlib.redirect_stderr(stderr),
+        ):
+            self.assertEqual(nexus_shell.display_info(), 1)
+        self.assertEqual(stdout.getvalue(), "")
+        self.assertIn("oversized line", stderr.getvalue())
+
+    def test_display_info_rejects_more_than_64_outputs(self):
+        output = "".join(
+            f"DP-{index} \"Monitor\" (enabled)\\n" for index in range(65)
+        )
+        completed = subprocess.CompletedProcess(
+            args=[], returncode=0, stdout=output, stderr=""
+        )
+        stdout = io.StringIO()
+        stderr = io.StringIO()
+        with (
+            mock.patch.object(nexus_shell.subprocess, "run", return_value=completed),
+            contextlib.redirect_stdout(stdout),
+            contextlib.redirect_stderr(stderr),
+        ):
+            self.assertEqual(nexus_shell.display_info(), 1)
+        self.assertEqual(stdout.getvalue(), "")
+        self.assertIn("too many outputs", stderr.getvalue())
+
     def test_display_info_handles_missing_utility_and_timeout(self):
         stderr = io.StringIO()
         with (

@@ -67,14 +67,24 @@ def display_info() -> int:
         print("Display diagnostics failed in the active session.", file=sys.stderr)
         return completed.returncode or 1
 
+    if len(completed.stdout) > 262144:
+        print("Display diagnostics returned excessive output.", file=sys.stderr)
+        return 1
+
     outputs = []
     current = None
     for line in completed.stdout.splitlines():
+        if len(line) > 4096:
+            print("Display diagnostics returned an oversized line.", file=sys.stderr)
+            return 1
         if line and not line[0].isspace():
             name = line.split(maxsplit=1)[0]
             if re.fullmatch(r"[A-Za-z0-9_.-]+", name):
                 current = {"name": name}
                 outputs.append(current)
+                if len(outputs) > 64:
+                    print("Display diagnostics returned too many outputs.", file=sys.stderr)
+                    return 1
             else:
                 current = None
             continue

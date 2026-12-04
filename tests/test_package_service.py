@@ -87,6 +87,19 @@ class PackageServiceTests(unittest.TestCase):
         self.assertNotIn("\u2028", message)
         self.assertNotIn("\u2029", message)
 
+    def test_error_message_removes_bidi_controls_but_preserves_persian_joiners(self):
+        class UnicodeControlErrorPreviewService:
+            def preview(self, operation, packages):
+                raise PackageManagerError(
+                    "متن\\u202e\\u2066پنهان\\u2069\\u200cواژه\\u200dپیوسته"
+                )
+
+        response = json.loads(
+            PackageService(UnicodeControlErrorPreviewService()).handle(self.make_request())
+        )
+        self.assertEqual(
+            response["error"]["message"], "متنپنهان\\u200cواژه\\u200dپیوسته"
+        )
     def test_error_message_is_bounded_before_full_input_is_scanned(self):
         class LargeErrorPreviewService:
             def preview(self, operation, packages):

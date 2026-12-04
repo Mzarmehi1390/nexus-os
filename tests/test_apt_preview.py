@@ -259,10 +259,10 @@ class AptPreviewTests(unittest.TestCase):
             pid_file = os.path.join(directory, "child.pid")
             with open(executable, "w", encoding="utf-8") as script:
                 script.write(
-                    "#!/bin/sh\\n"
-                    "sleep 30 &\\n"
-                    "echo $! > " + repr(pid_file) + "\\n"
-                    "wait\\n"
+                    "#!/bin/sh\n"
+                    "sleep 30 &\n"
+                    "echo $! > " + repr(pid_file) + "\n"
+                    "wait\n"
                 )
             os.chmod(executable, 0o700)
 

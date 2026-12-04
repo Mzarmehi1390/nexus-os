@@ -179,7 +179,7 @@ HDMI-1 "Another Monitor" (disabled)
     def test_display_info_omits_non_finite_scale_values(self):
         completed = subprocess.CompletedProcess(
             args=[], returncode=0,
-            stdout='DP-1 "Monitor" (enabled)\\n  Enabled: yes\\n  Scale: ' + ('9' * 400) + '\\n',
+            stdout='DP-1 "Monitor" (enabled)\n  Enabled: yes\n  Scale: ' + ('9' * 400) + '\n',
             stderr="",
         )
         stdout = io.StringIO()

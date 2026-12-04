@@ -22,6 +22,16 @@ from nexus.system.package_protocol import (
 MAX_RESPONSE_BYTES = 64 * 1024
 
 
+def _unique_json_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    """Reject duplicate keys while extracting IDs from untrusted requests."""
+    result: dict[str, Any] = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError("duplicate JSON object key")
+        result[key] = value
+    return result
+
+
 class PackageService:
     """Validate preview requests and return bounded, structured responses."""
 
@@ -62,7 +72,7 @@ class PackageService:
 
             # Extract only a syntactically valid correlation ID for error replies.
             try:
-                raw = json.loads(decoded)
+                raw = json.loads(decoded, object_pairs_hook=_unique_json_object)
                 candidate = raw.get("request_id") if isinstance(raw, dict) else None
                 if isinstance(candidate, str):
                     try:

@@ -74,6 +74,16 @@ class PackageServiceTests(unittest.TestCase):
             self.assertIsNone(response["request_id"])
             self.assertFalse(response["ok"])
 
+    def test_duplicate_request_id_keys_are_not_reflected(self):
+        message = (
+            '{"schema_version":1,"request_id":"' + REQUEST_ID
+            + '","request_id":"123e4567-e89b-12d3-a456-426614174001",'
+            + '"action":"preview","operation":"install","packages":["curl"]}'
+        )
+        response = json.loads(PackageService(FakePreviewService()).handle(message))
+        self.assertIsNone(response["request_id"])
+        self.assertFalse(response["ok"])
+
     def test_unexpected_preview_exception_is_sanitized(self):
         class BrokenPreviewService:
             def preview(self, operation, packages):

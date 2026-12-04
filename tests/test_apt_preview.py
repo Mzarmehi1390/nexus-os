@@ -197,6 +197,37 @@ class AptPreviewTests(unittest.TestCase):
                 AptPreviewService(apt_get=executable).preview("install", ["curl"])
 
 
+    def test_accepts_output_at_exact_combined_capture_limit(self):
+        with tempfile.TemporaryDirectory() as directory:
+            executable = os.path.join(directory, "fake-apt-get")
+            with open(executable, "w", encoding="utf-8") as script:
+                script.write(
+                    "#!/bin/sh\n"
+                    "head -c 1048576 /dev/zero\n"
+                    "head -c 1048576 /dev/zero >&2\n"
+                )
+            os.chmod(executable, 0o700)
+            preview = AptPreviewService(apt_get=executable).preview(
+                "install", ["curl"]
+            )
+            self.assertEqual(preview.changes, ())
+            self.assertEqual(preview.summary, "")
+
+    def test_bounds_combined_stdout_and_stderr_while_draining_both(self):
+        with tempfile.TemporaryDirectory() as directory:
+            executable = os.path.join(directory, "fake-apt-get")
+            with open(executable, "w", encoding="utf-8") as script:
+                script.write(
+                    "#!/bin/sh\n"
+                    "head -c 1048577 /dev/zero\n"
+                    "head -c 1048577 /dev/zero >&2\n"
+                )
+            os.chmod(executable, 0o700)
+            with self.assertRaisesRegex(PackageManagerError, "output exceeded"):
+                AptPreviewService(apt_get=executable).preview(
+                    "install", ["curl"]
+                )
+
     def test_timeout_kills_descendants_holding_capture_pipes(self):
         with tempfile.TemporaryDirectory() as directory:
             executable = os.path.join(directory, "fake-apt-get")

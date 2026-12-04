@@ -8,7 +8,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 import os
 import re
+import selectors
 import subprocess
+import time
 import unicodedata
 from typing import Callable, Mapping, Sequence
 
@@ -51,6 +53,63 @@ class TransactionPreview:
 Runner = Callable[..., subprocess.CompletedProcess[str]]
 
 
+def _run_bounded(
+    command: list[str], *, timeout: int, environment: Mapping[str, str]
+) -> subprocess.CompletedProcess[str]:
+    """Run APT while bounding captured stdout and stderr in memory.
+
+    Pipes are drained concurrently to avoid deadlocks. On timeout or output
+    overflow the child is killed and reaped before returning an error.
+    """
+    process = subprocess.Popen(
+        command, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+        env=dict(environment), shell=False, close_fds=True,
+    )
+    assert process.stdout is not None and process.stderr is not None
+    selector = selectors.DefaultSelector()
+    streams = {process.stdout: bytearray(), process.stderr: bytearray()}
+    total = 0
+    deadline = time.monotonic() + timeout
+    try:
+        for stream in streams:
+            os.set_blocking(stream.fileno(), False)
+            selector.register(stream, selectors.EVENT_READ)
+        while selector.get_map():
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise PackageManagerError("APT preview timed out")
+            for key, _ in selector.select(remaining):
+                chunk = os.read(key.fd, min(65536, _MAX_OUTPUT + 1 - total))
+                if not chunk:
+                    selector.unregister(key.fileobj)
+                    key.fileobj.close()
+                    continue
+                total += len(chunk)
+                if total > _MAX_OUTPUT:
+                    raise PackageManagerError("APT preview output exceeded the safety limit")
+                streams[key.fileobj].extend(chunk)
+        returncode = process.wait(timeout=max(0.0, deadline - time.monotonic()))
+    except (subprocess.TimeoutExpired, PackageManagerError):
+        process.kill()
+        process.wait()
+        raise
+    finally:
+        selector.close()
+        for stream in streams:
+            if not stream.closed:
+                stream.close()
+        if process.poll() is None:
+            process.kill()
+            process.wait()
+    return subprocess.CompletedProcess(
+        command, returncode,
+        streams[process.stdout].decode("utf-8", errors="replace"),
+        streams[process.stderr].decode("utf-8", errors="replace"),
+    )
+
+
+
+
 class AptPreviewService:
     """Generate APT simulations without modifying the host system."""
 
@@ -59,7 +118,7 @@ class AptPreviewService:
         *,
         apt_get: str = "/usr/bin/apt-get",
         timeout_seconds: int = 45,
-        runner: Runner = subprocess.run,
+        runner: Runner | None = None,
     ) -> None:
         if not os.path.isabs(apt_get):
             raise ValueError("apt-get path must be absolute")
@@ -101,11 +160,16 @@ class AptPreviewService:
             "DEBIAN_FRONTEND": "noninteractive",
         }
         try:
-            completed = self._runner(
-                command, check=False, capture_output=True, text=True,
-                encoding="utf-8", errors="replace", timeout=self._timeout,
-                env=dict(environment), shell=False,
-            )
+            if self._runner is None:
+                completed = _run_bounded(
+                    command, timeout=self._timeout, environment=environment
+                )
+            else:
+                completed = self._runner(
+                    command, check=False, capture_output=True, text=True,
+                    encoding="utf-8", errors="replace", timeout=self._timeout,
+                    env=dict(environment), shell=False,
+                )
         except subprocess.TimeoutExpired as exc:
             raise PackageManagerError("APT preview timed out") from exc
         except OSError as exc:

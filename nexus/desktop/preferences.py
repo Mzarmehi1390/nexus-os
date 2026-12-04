@@ -27,6 +27,10 @@ class PreferenceError(ValueError):
     """A preference is invalid or cannot be safely persisted."""
 
 
+class ConfigHomeMissing(PreferenceError):
+    """The XDG config path was absent when first inspected."""
+
+
 class ThemePreferences:
     """Persist the user's requested theme in their XDG config directory."""
 
@@ -79,7 +83,7 @@ class ThemePreferences:
                     before = os.stat(component, dir_fd=descriptor, follow_symlinks=False)
                 except FileNotFoundError:
                     if not create:
-                        raise PreferenceError("XDG configuration directory does not exist")
+                        raise ConfigHomeMissing("XDG configuration directory does not exist")
                     try:
                         os.mkdir(component, mode=0o700, dir_fd=descriptor)
                     except FileExistsError:

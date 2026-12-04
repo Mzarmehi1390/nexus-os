@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Mapping, Sequence
 
-from nexus.desktop.preferences import PreferenceError, ThemePreferences
+from nexus.desktop.preferences import ConfigHomeMissing, PreferenceError, ThemePreferences
 from nexus.desktop.search import normalize_search_text
 
 _SAFE_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,127}")
@@ -72,8 +72,8 @@ class LauncherService:
         preferences = ThemePreferences(self.config_home)
         try:
             config_fd = preferences._open_config_home(create=create)
-        except PreferenceError as exc:
-            if not create and str(exc) == "XDG configuration directory does not exist":
+        except ConfigHomeMissing:
+            if not create:
                 return None
             raise
         try:

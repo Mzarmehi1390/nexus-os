@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from unittest import mock
 
-from nexus.desktop.preferences import PreferenceError, ThemePreferences
+from nexus.desktop.preferences import ConfigHomeMissing, PreferenceError, ThemePreferences
 
 
 class ThemePreferencesTests(unittest.TestCase):
@@ -35,6 +35,33 @@ class ThemePreferencesTests(unittest.TestCase):
                 result = preferences.set_theme("dark")
             self.assertEqual(result["stored"], "true")
             self.assertEqual(preferences.get_theme(), "dark")
+
+    def test_missing_config_home_has_a_distinct_error(self):
+        with tempfile.TemporaryDirectory() as directory:
+            preferences = ThemePreferences(Path(directory) / "missing")
+            with self.assertRaises(ConfigHomeMissing):
+                preferences._open_config_home(create=False)
+
+    def test_config_home_removed_after_stat_is_not_reported_as_initially_missing(self):
+        with tempfile.TemporaryDirectory() as directory:
+            config_home = Path(directory) / "config"
+            config_home.mkdir()
+            preferences = ThemePreferences(config_home)
+            original_open = os.open
+            removed = False
+
+            def remove_before_open(path, flags, *args, **kwargs):
+                nonlocal removed
+                if path == "config" and kwargs.get("dir_fd") is not None and not removed:
+                    config_home.rmdir()
+                    removed = True
+                return original_open(path, flags, *args, **kwargs)
+
+            with mock.patch("nexus.desktop.preferences.os.open", side_effect=remove_before_open):
+                with self.assertRaises(PreferenceError) as raised:
+                    preferences._open_config_home(create=False)
+            self.assertTrue(removed)
+            self.assertNotIsInstance(raised.exception, ConfigHomeMissing)
 
     def test_relative_config_home_is_rejected(self):
         with self.assertRaises(PreferenceError):

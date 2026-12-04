@@ -98,6 +98,8 @@ class PackageService:
                 decoded = message
             else:
                 raise PackageProtocolError("request must be text or UTF-8 bytes")
+            if len(decoded) > MAX_REQUEST_BYTES:
+                raise PackageProtocolError("request exceeds the size limit")
             try:
                 encoded_size = len(decoded.encode("utf-8"))
             except UnicodeEncodeError as exc:

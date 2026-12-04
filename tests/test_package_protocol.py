@@ -115,5 +115,15 @@ class PackageProtocolTests(unittest.TestCase):
             PackagePreviewRequest(REQUEST_ID, "install", ("curl" + chr(10),))
 
 
+    def test_rejects_oversized_text_before_utf8_encoding(self):
+        class OversizedText(str):
+            def encode(self, *args, **kwargs):
+                raise AssertionError("oversized input must be rejected before encoding")
+
+        with self.assertRaisesRegex(PackageProtocolError, "size limit"):
+            PackagePreviewRequest.from_json(OversizedText("x" * (MAX_REQUEST_BYTES + 1)))
+
+
+
 if __name__ == "__main__":
     unittest.main()

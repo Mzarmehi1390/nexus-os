@@ -237,5 +237,20 @@ class PackageServiceTests(unittest.TestCase):
         self.assertEqual(response["error"]["message"], "package preview failed")
         self.assertNotIn("string conversion failed", response_text)
 
+    def test_rejects_oversized_text_before_utf8_encoding(self):
+        class OversizedText(str):
+            def encode(self, *args, **kwargs):
+                raise AssertionError("oversized input must be rejected before encoding")
+
+        response = json.loads(
+            PackageService(FakePreviewService()).handle(
+                OversizedText("x" * (16 * 1024 + 1))
+            )
+        )
+        self.assertFalse(response["ok"])
+        self.assertEqual(response["error"]["code"], "invalid_request")
+
+
+
 if __name__ == "__main__":
     unittest.main()

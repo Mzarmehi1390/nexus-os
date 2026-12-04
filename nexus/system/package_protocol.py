@@ -83,6 +83,8 @@ class PackagePreviewRequest:
                 raise PackageProtocolError("request must be UTF-8") from exc
         elif not isinstance(message, str):
             raise PackageProtocolError("request must be text or UTF-8 bytes")
+        if len(message) > MAX_REQUEST_BYTES:
+            raise PackageProtocolError("request exceeds the size limit")
         try:
             encoded_size = len(message.encode("utf-8"))
         except UnicodeEncodeError as exc:

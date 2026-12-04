@@ -48,6 +48,15 @@ def _safe_error_message(message: str) -> str:
     return "".join(safe_chars).strip()[:MAX_ERROR_MESSAGE_CHARS]
 
 
+def _safe_exception_message(exc: BaseException) -> str:
+    """Format adapter exceptions without trusting custom __str__ methods."""
+    try:
+        message = str(exc)
+    except Exception:
+        return "package preview failed"
+    return _safe_error_message(message)
+
+
 def _unique_json_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
     """Reject duplicate keys while extracting IDs from untrusted requests."""
     result: dict[str, Any] = {}
@@ -132,7 +141,7 @@ class PackageService:
                 "ok": False,
                 "preview": None,
                 "error": {"code": "invalid_request" if isinstance(exc, PackageProtocolError)
-                          else "preview_failed", "message": _safe_error_message(str(exc))},
+                          else "preview_failed", "message": _safe_exception_message(exc)},
             })
         except Exception:
             # Do not leak adapter, subprocess, or implementation details to clients.

@@ -221,5 +221,21 @@ class PackageServiceTests(unittest.TestCase):
         self.assertEqual(response["schema_version"], 1)
 
 
+    def test_exception_with_broken_string_conversion_returns_safe_error(self):
+        class BrokenStringError(PackageManagerError):
+            def __str__(self):
+                raise RuntimeError("string conversion failed")
+
+        class BrokenPreviewService:
+            def preview(self, operation, packages):
+                raise BrokenStringError()
+
+        response_text = PackageService(BrokenPreviewService()).handle(self.make_request())
+        response = json.loads(response_text)
+        self.assertFalse(response["ok"])
+        self.assertEqual(response["error"]["code"], "preview_failed")
+        self.assertEqual(response["error"]["message"], "package preview failed")
+        self.assertNotIn("string conversion failed", response_text)
+
 if __name__ == "__main__":
     unittest.main()

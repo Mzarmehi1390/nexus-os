@@ -50,7 +50,13 @@ def session_info() -> int:
 
 def _run_display_command(command: list[str], timeout: float = 3, max_bytes: int = 262144) -> subprocess.CompletedProcess:
     """Capture a command's stdout without ever buffering more than max_bytes + 1."""
-    if isinstance(timeout, bool) or not isinstance(timeout, (int, float)) or not math.isfinite(timeout) or timeout <= 0:
+    if isinstance(timeout, bool) or not isinstance(timeout, (int, float)):
+        raise ValueError("timeout must be a finite positive number")
+    try:
+        timeout_seconds = float(timeout)
+    except (OverflowError, ValueError):
+        raise ValueError("timeout must be a finite positive number") from None
+    if not math.isfinite(timeout_seconds) or timeout_seconds <= 0:
         raise ValueError("timeout must be a finite positive number")
     if isinstance(max_bytes, bool) or not isinstance(max_bytes, int) or max_bytes < 0:
         raise ValueError("max_bytes must be a non-negative integer")
@@ -62,7 +68,7 @@ def _run_display_command(command: list[str], timeout: float = 3, max_bytes: int 
     )
     assert process.stdout is not None
     output = bytearray()
-    deadline = time.monotonic() + timeout
+    deadline = time.monotonic() + timeout_seconds
     selector = selectors.DefaultSelector()
     selector.register(process.stdout, selectors.EVENT_READ)
     timed_out = False
@@ -112,7 +118,7 @@ def _run_display_command(command: list[str], timeout: float = 3, max_bytes: int 
         selector.close()
         process.stdout.close()
     if timed_out:
-        raise subprocess.TimeoutExpired(command, timeout)
+        raise subprocess.TimeoutExpired(command, timeout_seconds)
     if excessive:
         return subprocess.CompletedProcess(command, 0, stdout="x" * (max_bytes + 1), stderr="")
     return subprocess.CompletedProcess(

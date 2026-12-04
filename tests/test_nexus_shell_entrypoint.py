@@ -291,6 +291,7 @@ HDMI-1 "Another Monitor" (disabled)
             ({"timeout": -1}, "timeout"),
             ({"timeout": float("inf")}, "timeout"),
             ({"timeout": float("nan")}, "timeout"),
+            ({"timeout": 10 ** 1000}, "timeout"),
             ({"max_bytes": -1}, "max_bytes"),
         )
         for kwargs, message in invalid_calls:

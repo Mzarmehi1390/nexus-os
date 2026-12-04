@@ -79,19 +79,19 @@ def display_info() -> int:
             continue
         if current is None:
             continue
-        match = re.match(r"^\\s+(Enabled|Position|Transform|Scale):\\s*(.*?)\\s*$", line)
+        match = re.match(r"^\s+(Enabled|Position|Transform|Scale):\s*(.*?)\s*$", line)
         if match:
             key, value = match.groups()
             if key == "Enabled":
                 current["enabled"] = value.lower() == "yes"
-            elif key == "Position" and re.fullmatch(r"-?\\d+,\\s*-?\\d+", value):
+            elif key == "Position" and re.fullmatch(r"-?\d+,\s*-?\d+", value):
                 current["position"] = value
             elif key == "Transform" and re.fullmatch(r"[a-z-]+", value):
                 current["transform"] = value
-            elif key == "Scale" and re.fullmatch(r"\\d+(?:\\.\\d+)?", value):
+            elif key == "Scale" and re.fullmatch(r"\d+(?:\.\d+)?", value):
                 current["scale"] = float(value)
             continue
-        mode = re.match(r"^\\s+(\\d+x\\d+ px, [0-9.]+ Hz)\\s+\\(current\\)\\s*$", line)
+        mode = re.match(r"^\s+(\d+x\d+ px, [0-9.]+ Hz)\s+\(current\)\s*$", line)
         if mode:
             current["current_mode"] = mode.group(1)
 

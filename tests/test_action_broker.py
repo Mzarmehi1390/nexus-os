@@ -154,6 +154,30 @@ class ActionBrokerTests(unittest.TestCase):
         self.assertEqual(result["result"]["first"], {"value": "ok"})
         self.assertEqual(result["result"]["second"], {"value": "ok"})
 
+    def test_handler_result_wraps_mapping_iteration_errors(self):
+        from collections.abc import Mapping
+
+        class BrokenMapping(Mapping):
+            def __getitem__(self, key):
+                raise KeyError(key)
+
+            def __iter__(self):
+                return iter(())
+
+            def __len__(self):
+                return 0
+
+            def items(self):
+                raise RuntimeError("private mapping detail")
+
+        broker = ActionBroker({
+            "test.echo": lambda args: {"nested": BrokenMapping()}
+        })
+        with self.assertRaisesRegex(ActionError, "non-JSON") as caught:
+            broker.dispatch(self.payload("test.echo"))
+        self.assertIsInstance(caught.exception.__cause__, RuntimeError)
+        self.assertNotIn("private mapping detail", str(caught.exception))
+
     def test_handler_result_rejects_invalid_unicode(self):
         broker = ActionBroker({"test.echo": lambda args: {"value": chr(0xD800)}})
         with self.assertRaisesRegex(ActionError, "non-JSON"):

@@ -164,7 +164,7 @@ class ActionBroker:
             safe_response = json.loads(serialized, object_pairs_hook=_unique_json_object)
         except ActionError:
             raise
-        except (TypeError, ValueError, UnicodeEncodeError, RecursionError) as exc:
+        except Exception as exc:
             raise ActionError("Action handler returned a non-JSON result") from exc
         return safe_response
 

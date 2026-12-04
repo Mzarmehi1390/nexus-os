@@ -339,5 +339,30 @@ HDMI-1 "Another Monitor" (disabled)
         self.assertNotIn("unix:path=", stdout.getvalue())
 
 
+    def test_bounded_display_capture_accepts_exact_byte_limit(self):
+        completed = nexus_shell._run_display_command(
+            ["/usr/bin/python3", "-c", "import sys; sys.stdout.buffer.write(b'x' * 128)"],
+            timeout=2, max_bytes=128,
+        )
+        self.assertEqual(completed.returncode, 0)
+        self.assertEqual(completed.stdout, "x" * 128)
+
+    def test_bounded_display_capture_preserves_nonzero_exit_and_partial_output(self):
+        completed = nexus_shell._run_display_command(
+            ["/usr/bin/python3", "-c", "import sys; sys.stdout.write('partial'); sys.exit(7)"],
+            timeout=2, max_bytes=128,
+        )
+        self.assertEqual(completed.returncode, 7)
+        self.assertEqual(completed.stdout, "partial")
+
+    def test_bounded_display_capture_preserves_signal_termination(self):
+        completed = nexus_shell._run_display_command(
+            ["/usr/bin/python3", "-c", "import os, signal; os.kill(os.getpid(), signal.SIGTERM)"],
+            timeout=2, max_bytes=128,
+        )
+        self.assertEqual(completed.returncode, -15)
+        self.assertEqual(completed.stdout, "")
+
+
 if __name__ == "__main__":
     unittest.main()

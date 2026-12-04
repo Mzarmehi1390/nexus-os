@@ -91,7 +91,7 @@ class PackageServiceTests(unittest.TestCase):
         class UnicodeControlErrorPreviewService:
             def preview(self, operation, packages):
                 raise PackageManagerError(
-                    "متن\u202e\u2066پنهان\u2069\\u200cواژه\\u200dپیوسته"
+                    "متن\u202e\u2066پنهان\u2069\u200cواژه\u200dپیوسته"
                 )
 
         response = json.loads(

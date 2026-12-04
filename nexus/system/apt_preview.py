@@ -9,6 +9,7 @@ from dataclasses import dataclass
 import os
 import re
 import selectors
+import signal
 import subprocess
 import time
 import unicodedata
@@ -64,6 +65,7 @@ def _run_bounded(
     process = subprocess.Popen(
         command, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
         env=dict(environment), shell=False, close_fds=True,
+        start_new_session=True,
     )
     assert process.stdout is not None and process.stderr is not None
     selector = selectors.DefaultSelector()
@@ -90,7 +92,12 @@ def _run_bounded(
                 streams[key.fileobj].extend(chunk)
         returncode = process.wait(timeout=max(0.0, deadline - time.monotonic()))
     except (subprocess.TimeoutExpired, PackageManagerError):
-        process.kill()
+        # APT may launch helpers that inherit the capture pipes. Kill the
+        # dedicated process group so descendants cannot outlive the preview.
+        try:
+            os.killpg(process.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
         process.wait()
         raise
     finally:

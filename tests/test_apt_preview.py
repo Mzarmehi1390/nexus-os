@@ -196,6 +196,18 @@ class AptPreviewTests(unittest.TestCase):
             with self.assertRaisesRegex(PackageManagerError, "output exceeded"):
                 AptPreviewService(apt_get=executable).preview("install", ["curl"])
 
+
+    def test_timeout_kills_descendants_holding_capture_pipes(self):
+        with tempfile.TemporaryDirectory() as directory:
+            executable = os.path.join(directory, "fake-apt-get")
+            with open(executable, "w", encoding="utf-8") as script:
+                script.write("#!/bin/sh\nsleep 30 &\nwait\n")
+            os.chmod(executable, 0o700)
+            with self.assertRaisesRegex(PackageManagerError, "timed out"):
+                AptPreviewService(
+                    apt_get=executable, timeout_seconds=1
+                ).preview("install", ["curl"])
+
     def test_translates_timeout_and_spawn_errors(self):
         def timeout_runner(command, **kwargs):
             raise subprocess.TimeoutExpired(command, 45)

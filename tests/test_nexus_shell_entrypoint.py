@@ -70,8 +70,9 @@ class NexusShellEntrypointTests(unittest.TestCase):
         ):
             self.assertEqual(nexus_shell.display_info(), 0)
         run.assert_called_once_with(
-            ["/usr/bin/wlr-randr"], check=False, capture_output=True, text=True,
-            timeout=3, stdin=subprocess.DEVNULL,
+            ["/usr/bin/wlr-randr"], check=False, stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL, text=True, timeout=3,
+            stdin=subprocess.DEVNULL,
         )
         import json
         result = json.loads(stdout.getvalue())

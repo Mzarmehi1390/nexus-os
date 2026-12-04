@@ -51,8 +51,8 @@ def display_info() -> int:
     try:
         completed = subprocess.run(
             ["/usr/bin/wlr-randr"],
-            check=False, capture_output=True, text=True, timeout=3,
-            stdin=subprocess.DEVNULL,
+            check=False, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+            text=True, timeout=3, stdin=subprocess.DEVNULL,
         )
     except FileNotFoundError:
         print("Display diagnostics unavailable: wlr-randr is not installed.", file=sys.stderr)

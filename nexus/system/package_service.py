@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from dataclasses import asdict
 import json
+import unicodedata
 import uuid
 from typing import Any
 
@@ -20,6 +21,16 @@ from nexus.system.package_protocol import (
 
 
 MAX_RESPONSE_BYTES = 64 * 1024
+MAX_ERROR_MESSAGE_CHARS = 240
+
+
+def _safe_error_message(message: str) -> str:
+    """Keep untrusted protocol details from injecting terminal/UI controls."""
+    sanitized = "".join(
+        char for char in message
+        if unicodedata.category(char) not in {"Cc", "Cf", "Cs"}
+    )
+    return sanitized[:MAX_ERROR_MESSAGE_CHARS]
 
 
 def _unique_json_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
@@ -106,7 +117,7 @@ class PackageService:
                 "ok": False,
                 "preview": None,
                 "error": {"code": "invalid_request" if isinstance(exc, PackageProtocolError)
-                          else "preview_failed", "message": str(exc)[:240]},
+                          else "preview_failed", "message": _safe_error_message(str(exc))},
             })
         except Exception:
             # Do not leak adapter, subprocess, or implementation details to clients.

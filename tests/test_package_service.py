@@ -61,6 +61,19 @@ class PackageServiceTests(unittest.TestCase):
         self.assertEqual(response["request_id"], REQUEST_ID)
         self.assertFalse(response["ok"])
 
+    def test_error_message_strips_control_and_format_characters(self):
+        message = (
+            '{"schema_version":1,"request_id":"' + REQUEST_ID
+            + '","action":"preview","operation":"install",'
+            + '"packages":["curl"],"bad\\nkey":1,"bad\\nkey":2}'
+        )
+        response = json.loads(PackageService(FakePreviewService()).handle(message))
+        error_message = response["error"]["message"]
+        self.assertNotIn("\\n", error_message)
+        self.assertNotIn("\n", error_message)
+        self.assertNotIn("\r", error_message)
+        self.assertFalse(any(ord(char) < 32 for char in error_message))
+
     def test_invalid_request_id_is_not_reflected(self):
         for candidate in ("not-a-uuid", "A" * 10000, "123e4567-e89b-12d3-a456-426614174000\\n"):
             message = json.dumps({

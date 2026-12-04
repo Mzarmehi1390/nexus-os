@@ -280,6 +280,29 @@ class DesktopEntryMetadataTests(unittest.TestCase):
         )
         self.assertEqual(metadata["vendor-Editor"].name, "Nested Editor")
 
+    def test_colliding_flat_and_nested_desktop_ids_are_rejected(self):
+        nested = self.directory / "foo"
+        nested.mkdir(mode=0o755)
+        nested.chmod(0o755)
+        nested_entry = nested / "bar.desktop"
+        nested_entry.write_text(
+            "[Desktop Entry]\\nType=Application\\nName=Nested Editor\\n",
+            encoding="utf-8",
+        )
+        nested_entry.chmod(0o644)
+        self.write_entry(
+            "foo-bar",
+            "[Desktop Entry]\\nType=Application\\nName=Flat Editor\\n",
+        )
+        applications = {
+            **self.apps,
+            "foo-bar": ("/usr/bin/editor",),
+        }
+        metadata = load_desktop_metadata(
+            applications, [self.directory], trusted_uid=os.getuid()
+        )
+        self.assertNotIn("foo-bar", metadata)
+
     def test_untrusted_nested_application_directory_is_not_scanned(self):
         nested = self.directory / "untrusted"
         nested.mkdir(mode=0o777)

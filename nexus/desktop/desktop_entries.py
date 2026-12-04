@@ -270,6 +270,7 @@ def load_desktop_metadata(
                 raise PreferenceError("Application directory changed or is not trusted")
 
             visited = [0]
+            seen_desktop_ids = set()
 
             def scan(directory_fd: int, prefix: str, depth: int) -> None:
                 if depth > _MAX_DIRECTORY_DEPTH:
@@ -330,9 +331,15 @@ def load_desktop_metadata(
                     if (
                         desktop_id not in applications
                         or not _SAFE_DESKTOP_ID.fullmatch(desktop_id)
-                        or desktop_id in result
                     ):
                         continue
+                    if desktop_id in seen_desktop_ids:
+                        # Different relative paths can collapse to the same
+                        # freedesktop desktop ID (for example foo-bar.desktop
+                        # and foo/bar.desktop). Ambiguous identities fail closed.
+                        result.pop(desktop_id, None)
+                        continue
+                    seen_desktop_ids.add(desktop_id)
                     try:
                         data = _read_desktop_file_at(directory_fd, name, trusted_uid)
                         metadata = _parse_metadata(data, locale_name)

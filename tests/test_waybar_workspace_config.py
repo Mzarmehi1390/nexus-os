@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import unittest
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 
@@ -43,6 +44,20 @@ class WaybarWorkspaceConfigTests(unittest.TestCase):
         self.assertEqual(taskbar["on-click-middle"], "minimize-raise")
         self.assertEqual(taskbar["icon-size"], 16)
 
+    def test_labwc_workspace_names_match_waybar_workspace_support(self):
+        labwc_path = ROOT / "profiles/labwc/includes.chroot/etc/skel/.config/labwc/rc.xml"
+        root = ET.fromstring(labwc_path.read_text(encoding="utf-8"))
+        names = [node.text for node in root.findall("./desktops/names/name")]
+        self.assertEqual(names, [f"Workspace {number}" for number in range(1, 5)])
+        keybinds = {node.attrib["key"]: node for node in root.findall("./keyboard/keybind")}
+        for number in range(1, 5):
+            self.assertEqual(
+                keybinds[f"W-{number}"].find("action").attrib["name"],
+                "GoToDesktop",
+            )
+            send_action = keybinds[f"W-S-{number}"].find("action")
+            self.assertEqual(send_action.attrib["name"], "SendToDesktop")
+            self.assertEqual(send_action.attrib["follow"], "no")
     def test_minimized_windows_have_a_distinct_visual_state(self):
         css = (ROOT / "profiles/labwc/includes.chroot/etc/skel/.config/waybar/style.css").read_text(encoding="utf-8")
         self.assertIn("#taskbar button.minimized", css)

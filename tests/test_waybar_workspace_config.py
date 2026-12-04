@@ -43,6 +43,14 @@ class WaybarWorkspaceConfigTests(unittest.TestCase):
         self.assertEqual(taskbar["on-click-middle"], "minimize-raise")
         self.assertEqual(taskbar["icon-size"], 16)
 
+    def test_minimized_windows_have_a_distinct_visual_state(self):
+        css = (ROOT / "profiles/labwc/includes.chroot/etc/skel/.config/waybar/style.css").read_text(encoding="utf-8")
+        self.assertIn("#taskbar button.minimized", css)
+        self.assertIn("opacity: 0.55", css)
+        self.assertIn("#taskbar button.minimized:hover", css)
+        self.assertIn("opacity: 1", css)
+        self.assertIn("window#waybar.toplevel-minimized", css)
+
 
 if __name__ == "__main__":
     unittest.main()

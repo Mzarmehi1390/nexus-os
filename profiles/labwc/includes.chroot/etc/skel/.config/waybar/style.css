@@ -66,6 +66,14 @@ window#waybar {
   border-bottom: 2px solid #78a9e8;
 }
 
+#taskbar button.minimized {
+  opacity: 0.55;
+}
+
+#taskbar button.minimized:hover {
+  opacity: 1;
+}
+
 #clock,
 #network,
 #pulseaudio,
@@ -114,4 +122,8 @@ window#waybar.toplevel-maximized {
 
 window#waybar.toplevel-fullscreen {
   border-bottom-color: #8bd5a6;
+}
+
+window#waybar.toplevel-minimized {
+  border-bottom-color: rgba(148, 163, 184, 0.42);
 }

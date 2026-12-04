@@ -86,3 +86,17 @@ This script launches QEMU interactively. It does not automatically assert that t
 - Run `python3 /usr/lib/nexus-shell/nexus-shell.py session-info`; confirm it prints valid JSON and identifies the active Wayland session without exposing user-specific paths.
 - Press Super+D and click the Nexus panel launcher; both must open the same first-party GTK application list through the Nexus Shell entry point. Search by name, switch categories, toggle favorites, navigate with arrow keys and Page Up/Down (when the app list has focus), and launch Firefox, Thunar, foot, htop, NetworkManager connection editor, and the audio mixer from the trusted catalog. Verify that unknown IDs cannot be launched.
 - Confirm the launcher reports a clear error if GTK or the trusted application catalog is unavailable, rather than silently failing.
+
+### Multi-monitor candidate checks
+
+Perform these checks with two displays connected and with their arrangement changed in the desktop display settings:
+
+- [ ] Waybar appears on each active output without duplicate panels on one output.
+- [ ] Workspace navigation remains usable from each output; verify the active workspace indicator follows the compositor state.
+- [ ] The taskbar on each output shows only the windows intended for that output.
+- [ ] Move a normal window between outputs with `Super+Alt+Left/Right/Up/Down` where a neighboring output exists; verify the destination visually.
+- [ ] Repeat after changing the display arrangement so the directional mapping is checked against the new layout.
+- [ ] Disconnect or disable one output and confirm the remaining desktop stays usable; do not treat a shortcut toward a missing output as a successful move.
+- [ ] Reconnect the output and confirm panels and workspace controls recover without restarting the session.
+
+Record output layout, resolution, scale factor, and which checks passed. These are manual runtime checks: XML/JSON regression tests do not establish compositor behavior or hotplug reliability.

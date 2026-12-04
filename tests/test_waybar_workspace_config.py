@@ -26,6 +26,11 @@ class WaybarWorkspaceConfigTests(unittest.TestCase):
         ]
         self.assertEqual(len(positions), len(set(positions)))
 
+    def test_one_waybar_session_process_is_configured_for_output_managed_bars(self):
+        autostart = (ROOT / "profiles/labwc/includes.chroot/etc/skel/.config/labwc/autostart").read_text(encoding="utf-8")
+        launches = [line.strip() for line in autostart.splitlines() if line.strip() == "waybar &"]
+        self.assertEqual(len(launches), 1)
+
     def test_workspace_and_taskbar_modules_are_enabled_together(self):
         modules = self.config["modules-left"]
         self.assertIn("wlr/workspaces", modules)
@@ -66,6 +71,18 @@ class WaybarWorkspaceConfigTests(unittest.TestCase):
             send_action = keybinds[f"W-S-{number}"].find("action")
             self.assertEqual(send_action.attrib["name"], "SendToDesktop")
             self.assertEqual(send_action.attrib["follow"], "no")
+    def test_multi_monitor_manual_acceptance_covers_output_and_hotplug_behavior(self):
+        smoke = (ROOT / "docs/VM_SMOKE_TEST.md").read_text(encoding="utf-8")
+        for requirement in (
+            "Waybar appears on each active output",
+            "taskbar on each output",
+            "`Super+Alt+Left/Right/Up/Down`",
+            "Disconnect or disable one output",
+            "Reconnect the output",
+        ):
+            with self.subTest(requirement=requirement):
+                self.assertIn(requirement, smoke)
+
     def test_minimized_windows_have_a_distinct_visual_state(self):
         css = (ROOT / "profiles/labwc/includes.chroot/etc/skel/.config/waybar/style.css").read_text(encoding="utf-8")
         self.assertIn("#taskbar button.minimized", css)

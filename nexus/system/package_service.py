@@ -33,7 +33,7 @@ def _safe_error_message(message: str) -> str:
             safe_chars.append(" ")
         elif category in {"Cc", "Cs"}:
             continue
-        elif category == "Cf" and char not in {"\\u200c", "\\u200d"}:
+        elif category == "Cf" and char not in {"\u200c", "\u200d"}:
             continue
         else:
             safe_chars.append(char)

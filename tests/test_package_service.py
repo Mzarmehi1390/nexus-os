@@ -77,15 +77,15 @@ class PackageServiceTests(unittest.TestCase):
     def test_error_message_normalizes_unicode_separators_and_preserves_joiners(self):
         class UnicodeErrorPreviewService:
             def preview(self, operation, packages):
-                raise PackageManagerError("bad\\u2028line\\u2029break\\u200cword\\u200djoin")
+                raise PackageManagerError("bad\u2028line\u2029break\u200cword\u200djoin")
 
         response = json.loads(
             PackageService(UnicodeErrorPreviewService()).handle(self.make_request())
         )
         message = response["error"]["message"]
-        self.assertEqual(message, "bad line break\\u200cword\\u200djoin")
-        self.assertNotIn("\\u2028", message)
-        self.assertNotIn("\\u2029", message)
+        self.assertEqual(message, "bad line break\u200cword\u200djoin")
+        self.assertNotIn("\u2028", message)
+        self.assertNotIn("\u2029", message)
 
     def test_invalid_request_id_is_not_reflected(self):
         for candidate in ("not-a-uuid", "A" * 10000, "123e4567-e89b-12d3-a456-426614174000\\n"):

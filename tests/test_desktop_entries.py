@@ -720,7 +720,7 @@ class DesktopEntryMetadataTests(unittest.TestCase):
         self.write_entry(
             "org.example.Editor",
             "[Desktop Entry]\nType=Application\nName=Default Editor\n"
-            "Name[fa]=ویرایشگر\nName[fa_IR]=Bad\\\\qName\n",
+            "Name[fa]=ویرایشگر\nName[fa_IR]=Bad\\qName\n",
         )
         metadata = load_desktop_metadata(
             self.apps, [self.directory], trusted_uid=os.getuid(),
@@ -732,7 +732,7 @@ class DesktopEntryMetadataTests(unittest.TestCase):
         self.write_entry(
             "org.example.Editor",
             "[Desktop Entry]\nType=Application\nName=Default Editor\n"
-            "Name[fa_IR]=Bad\\\\qName\n",
+            "Name[fa_IR]=Bad\\qName\n",
         )
         metadata = load_desktop_metadata(
             self.apps, [self.directory], trusted_uid=os.getuid(),

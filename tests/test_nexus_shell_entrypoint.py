@@ -321,6 +321,15 @@ HDMI-1 "Another Monitor" (disabled)
                 nexus_shell._run_display_command([])
             popen.assert_not_called()
 
+    def test_bounded_display_capture_rejects_malformed_commands_before_spawn(self):
+        invalid_commands = (None, "echo hello", ["echo", 1], [""])
+        for command in invalid_commands:
+            with self.subTest(command=command):
+                with mock.patch.object(nexus_shell.subprocess, "Popen") as popen:
+                    with self.assertRaisesRegex(ValueError, "command"):
+                        nexus_shell._run_display_command(command)
+                    popen.assert_not_called()
+
     def test_bounded_display_capture_stops_at_first_excess_byte(self):
         completed = nexus_shell._run_display_command(
             ["/usr/bin/python3", "-c", "import sys; sys.stdout.write('x' * 10000)"],

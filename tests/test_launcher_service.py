@@ -171,6 +171,20 @@ class LauncherServiceTests(unittest.TestCase):
         with self.assertRaises(PreferenceError):
             self.launcher.set_favorite("org.nexus.Terminal", True)
 
+    def test_missing_config_home_has_no_favorites(self):
+        missing_home = Path(self.temporary.name) / "not-created"
+        launcher = LauncherService(self.apps, missing_home)
+        self.assertEqual(launcher.list_applications()[0].favorite, False)
+        self.assertFalse(missing_home.exists())
+
+    def test_broken_symlink_config_home_is_rejected(self):
+        target = Path(self.temporary.name) / "missing-target"
+        linked_home = Path(self.temporary.name) / "linked-config"
+        linked_home.symlink_to(target, target_is_directory=True)
+        launcher = LauncherService(self.apps, linked_home)
+        with self.assertRaises(PreferenceError):
+            launcher.list_applications()
+
     def test_symlinked_config_home_ancestor_is_rejected(self):
         root = Path(self.temporary.name)
         real_parent = root / "real-parent"

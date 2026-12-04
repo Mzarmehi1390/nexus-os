@@ -36,13 +36,13 @@ class PackageOperationLockTests(unittest.TestCase):
     def test_excludes_a_separate_process(self):
         lock = PackageOperationLock(self.lock_path)
         child_code = (
-            "from nexus.system.operation_lock import PackageOperationLock, OperationLockError\\n"
-            "import sys\\n"
-            "try:\\n"
-            "    with PackageOperationLock(sys.argv[1]).acquire(timeout_seconds=0):\\n"
-            "        print('unexpectedly-acquired')\\n"
-            "except OperationLockError:\\n"
-            "    print('contended')\\n"
+            "from nexus.system.operation_lock import PackageOperationLock, OperationLockError\n"
+            "import sys\n"
+            "try:\n"
+            "    with PackageOperationLock(sys.argv[1]).acquire(timeout_seconds=0):\n"
+            "        print('unexpectedly-acquired')\n"
+            "except OperationLockError:\n"
+            "    print('contended')\n"
         )
         environment = os.environ.copy()
         project_root = os.getcwd()
@@ -55,8 +55,12 @@ class PackageOperationLockTests(unittest.TestCase):
                 capture_output=True,
                 text=True,
                 timeout=5,
-                check=True,
+                check=False,
             )
+        self.assertEqual(
+            result.returncode, 0,
+            msg=f"child process failed: {result.stderr}",
+        )
         self.assertEqual(result.stdout.strip(), "contended")
 
     def test_releases_lock_when_operation_raises(self):

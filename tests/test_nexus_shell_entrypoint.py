@@ -82,6 +82,34 @@ class NexusShellEntrypointTests(unittest.TestCase):
         self.assertNotIn("Private", stdout.getvalue())
         self.assertNotIn("123456", stdout.getvalue())
 
+    def test_display_info_omits_malformed_current_modes(self):
+        completed = subprocess.CompletedProcess(
+            args=[], returncode=0,
+            stdout="\\n".join([
+                'DP-1 "Monitor" (enabled)',
+                "  Enabled: yes",
+                "  Modes:",
+                "    1920x1080 px, ... Hz (current)",
+                "    1920x1080 px, 0 Hz (current)",
+                "    999999x1080 px, 60 Hz (current)",
+                "    1920x1080 px, 60.0000000 Hz (current)",
+                "    1920x1080 px, 60.000000 Hz (current)",
+                "",
+            ]),
+            stderr="",
+        )
+        stdout = io.StringIO()
+        with (
+            mock.patch.object(nexus_shell.subprocess, "run", return_value=completed),
+            contextlib.redirect_stdout(stdout),
+        ):
+            self.assertEqual(nexus_shell.display_info(), 0)
+        import json
+        self.assertEqual(json.loads(stdout.getvalue())["outputs"], [{
+            "name": "DP-1", "enabled": True,
+            "current_mode": "1920x1080 px, 60.000000 Hz",
+        }])
+
     def test_display_info_handles_missing_utility_and_timeout(self):
         stderr = io.StringIO()
         with (

@@ -94,9 +94,18 @@ def display_info() -> int:
                 if math.isfinite(scale) and scale > 0:
                     current["scale"] = scale
             continue
-        mode = re.match(r"^\s+(\d+x\d+ px, [0-9.]+ Hz)\s+\(current\)\s*$", line)
+        mode = re.match(
+            r"^\s+([1-9]\d{0,4})x([1-9]\d{0,4}) px, "
+            r"(\d{1,3}(?:\.\d{1,6})?) Hz\s+\(current\)\s*$",
+            line,
+        )
         if mode:
-            current["current_mode"] = mode.group(1)
+            width, height, refresh_text = mode.groups()
+            refresh = float(refresh_text)
+            if math.isfinite(refresh) and refresh > 0:
+                current["current_mode"] = (
+                    f"{width}x{height} px, {refresh_text} Hz"
+                )
 
     output_names = [output["name"] for output in outputs]
     if len(output_names) != len(set(output_names)):

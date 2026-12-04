@@ -20,6 +20,7 @@ class DesktopEntryCollisionPathTests(unittest.TestCase):
                 "foo/bar-baz.desktop": "First nested entry",
                 "foo-bar/baz.desktop": "Second nested entry",
                 "foo/bar/baz.desktop": "Deep nested entry",
+                "org.example.Safe.desktop": "Unrelated safe entry",
             }
             for relative_path, display_name in entries.items():
                 path = root / relative_path
@@ -34,12 +35,16 @@ class DesktopEntryCollisionPathTests(unittest.TestCase):
                 path.chmod(0o644)
 
             metadata = load_desktop_metadata(
-                {"foo-bar-baz": ("/usr/bin/example",)},
+                {
+                    "foo-bar-baz": ("/usr/bin/example",),
+                    "org.example.Safe": ("/usr/bin/safe",),
+                },
                 [root],
                 trusted_uid=os.getuid(),
             )
 
             self.assertNotIn("foo-bar-baz", metadata)
+            self.assertEqual(metadata["org.example.Safe"].name, "Unrelated safe entry")
 
 
 if __name__ == "__main__":

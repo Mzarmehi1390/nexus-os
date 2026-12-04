@@ -40,6 +40,12 @@
     <keybind key="C-W-Right">
       <action name="GoToDesktop" to="right" wrap="yes"/>
     </keybind>
+    <keybind key="W-A-Left">
+      <action name="MoveToOutput" direction="left" wrap="yes"/>
+    </keybind>
+    <keybind key="W-A-Right">
+      <action name="MoveToOutput" direction="right" wrap="yes"/>
+    </keybind>
     <keybind key="W-Return">
       <action name="Execute" command="foot"/>
     </keybind>

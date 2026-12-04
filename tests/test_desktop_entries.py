@@ -410,11 +410,11 @@ class DesktopEntryMetadataTests(unittest.TestCase):
     def test_scan_stops_enumerating_as_soon_as_entry_limit_is_exceeded(self):
         self.write_entry(
             "org.example.Editor",
-            "[Desktop Entry]\\nType=Application\\nName=Editor\\n",
+            "[Desktop Entry]\nType=Application\nName=Editor\n",
         )
         self.write_entry(
             "org.example.Terminal",
-            "[Desktop Entry]\\nType=Application\\nName=Terminal\\n",
+            "[Desktop Entry]\nType=Application\nName=Terminal\n",
         )
         real_scandir = os.scandir
         observed = []

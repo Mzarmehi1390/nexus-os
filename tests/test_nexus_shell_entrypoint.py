@@ -305,7 +305,7 @@ HDMI-1 "Another Monitor" (disabled)
             timeout=2, max_bytes=128,
         )
         self.assertEqual(completed.returncode, 0)
-        self.assertEqual(completed.stdout, "ok\\n")
+        self.assertEqual(completed.stdout, "ok\n")
 
     def test_session_info_is_json_and_does_not_expose_display_values(self):
         stdout = io.StringIO()

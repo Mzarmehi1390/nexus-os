@@ -267,6 +267,12 @@ class LauncherServiceTests(unittest.TestCase):
         with self.assertRaises(PreferenceError):
             self.launcher.list_applications()
 
+    def test_deeply_nested_favorites_json_is_rejected_cleanly(self):
+        self.launcher.directory.mkdir()
+        self.launcher.favorites_path.write_text("[" * 1200 + "]" * 1200, encoding="utf-8")
+        with self.assertRaises(PreferenceError):
+            self.launcher.list_applications()
+
     def test_oversized_favorites_rejected(self):
         self.launcher.directory.mkdir()
         self.launcher.favorites_path.write_text(" " * (32 * 1024 + 1), encoding="utf-8")

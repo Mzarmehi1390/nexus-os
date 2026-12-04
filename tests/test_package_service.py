@@ -87,6 +87,18 @@ class PackageServiceTests(unittest.TestCase):
         self.assertNotIn("\u2028", message)
         self.assertNotIn("\u2029", message)
 
+    def test_error_message_is_bounded_before_full_input_is_scanned(self):
+        class LargeErrorPreviewService:
+            def preview(self, operation, packages):
+                raise PackageManagerError("safe " + ("x" * 1000000))
+
+        response = json.loads(
+            PackageService(LargeErrorPreviewService()).handle(self.make_request())
+        )
+        message = response["error"]["message"]
+        self.assertEqual(len(message), 240)
+        self.assertEqual(message, "safe " + ("x" * 235))
+
     def test_invalid_request_id_is_not_reflected(self):
         for candidate in ("not-a-uuid", "A" * 10000, "123e4567-e89b-12d3-a456-426614174000\\n"):
             message = json.dumps({

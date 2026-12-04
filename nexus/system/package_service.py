@@ -30,16 +30,20 @@ def _safe_error_message(message: str) -> str:
     for char in message:
         category = unicodedata.category(char)
         if char.isspace():
-            safe_chars.append(" ")
+            if safe_chars and safe_chars[-1] != " ":
+                safe_chars.append(" ")
         elif category in {"Cc", "Cs"}:
             continue
         elif category == "Cf" and char not in {"\u200c", "\u200d"}:
             continue
         else:
             safe_chars.append(char)
-    # Unicode line/paragraph separators and ordinary whitespace become one
-    # predictable space; retain Persian/Arabic joining characters.
-    return " ".join("".join(safe_chars).split())[:MAX_ERROR_MESSAGE_CHARS]
+        # Bound work and temporary memory even when an adapter supplies an
+        # unexpectedly large exception message.
+        if len(safe_chars) >= MAX_ERROR_MESSAGE_CHARS:
+            break
+    # Match str.split() semantics: no leading or trailing whitespace.
+    return "".join(safe_chars).strip()[:MAX_ERROR_MESSAGE_CHARS]
 
 
 def _unique_json_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:

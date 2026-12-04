@@ -359,7 +359,7 @@ HDMI-1 "Another Monitor" (disabled)
         ):
             with self.assertRaisesRegex(OSError, "read failed"):
                 nexus_shell._run_display_command(
-                    ["/usr/bin/python3", "-c", "import time; time.sleep(5)"],
+                    ["/usr/bin/python3", "-c", "import sys, time; sys.stdout.write('ready'); sys.stdout.flush(); time.sleep(5)"],
                     timeout=2, max_bytes=128,
                 )
 

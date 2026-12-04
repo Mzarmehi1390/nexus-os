@@ -344,6 +344,29 @@ HDMI-1 "Another Monitor" (disabled)
                 timeout=0.05, max_bytes=128,
             )
 
+    def test_bounded_display_capture_reaps_child_when_pipe_read_fails(self):
+        real_popen = subprocess.Popen
+        spawned = []
+
+        def track_process(*args, **kwargs):
+            process = real_popen(*args, **kwargs)
+            spawned.append(process)
+            return process
+
+        with (
+            mock.patch.object(nexus_shell.subprocess, "Popen", side_effect=track_process),
+            mock.patch.object(nexus_shell.os, "read", side_effect=OSError("read failed")),
+        ):
+            with self.assertRaisesRegex(OSError, "read failed"):
+                nexus_shell._run_display_command(
+                    ["/usr/bin/python3", "-c", "import time; time.sleep(5)"],
+                    timeout=2, max_bytes=128,
+                )
+
+        self.assertEqual(len(spawned), 1)
+        self.assertIsNotNone(spawned[0].poll())
+        self.assertTrue(spawned[0].stdout.closed)
+
     def test_bounded_display_capture_keeps_output_at_or_below_limit(self):
         completed = nexus_shell._run_display_command(
             ["/usr/bin/python3", "-c", "print('ok')"],

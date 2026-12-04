@@ -69,11 +69,12 @@ def _run_display_command(command: list[str], timeout: float = 3, max_bytes: int 
     assert process.stdout is not None
     output = bytearray()
     deadline = time.monotonic() + timeout_seconds
-    selector = selectors.DefaultSelector()
-    selector.register(process.stdout, selectors.EVENT_READ)
+    selector = None
     timed_out = False
     excessive = False
     try:
+        selector = selectors.DefaultSelector()
+        selector.register(process.stdout, selectors.EVENT_READ)
         while True:
             remaining = deadline - time.monotonic()
             if remaining <= 0:
@@ -115,7 +116,19 @@ def _run_display_command(command: list[str], timeout: float = 3, max_bytes: int 
                     process.kill()
                     process.wait()
     finally:
-        selector.close()
+        # Also reap the child when selector setup/read fails unexpectedly.
+        if process.poll() is None:
+            try:
+                process.terminate()
+            except ProcessLookupError:
+                pass
+            try:
+                process.wait(timeout=0.2)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                process.wait()
+        if selector is not None:
+            selector.close()
         process.stdout.close()
     if timed_out:
         raise subprocess.TimeoutExpired(command, timeout_seconds)

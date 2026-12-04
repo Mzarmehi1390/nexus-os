@@ -239,6 +239,7 @@ def load_desktop_metadata(
     """
     result: dict[str, DesktopApplicationMetadata] = {}
     blocked_desktop_ids: set[str] = set()
+    visited_total = [0]
     for directory_value in directories:
         directory = Path(directory_value)
         try:
@@ -270,7 +271,6 @@ def load_desktop_metadata(
             ):
                 raise PreferenceError("Application directory changed or is not trusted")
 
-            visited = [0]
             seen_desktop_ids = set()
             root_collisions = set()
             root_result: dict[str, DesktopApplicationMetadata] = {}
@@ -285,8 +285,8 @@ def load_desktop_metadata(
                     names = []
                     with os.scandir(directory_fd) as entries:
                         for entry in entries:
-                            visited[0] += 1
-                            if visited[0] > _MAX_DESKTOP_ENTRIES:
+                            visited_total[0] += 1
+                            if visited_total[0] > _MAX_DESKTOP_ENTRIES:
                                 raise PreferenceError(
                                     "Application directory contains too many entries"
                                 )

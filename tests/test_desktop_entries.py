@@ -538,6 +538,28 @@ class DesktopEntryMetadataTests(unittest.TestCase):
 
         self.assertEqual(len(observed), 2)
 
+    def test_scan_entry_limit_is_shared_across_application_roots(self):
+        self.write_entry(
+            "org.example.Editor",
+            "[Desktop Entry]\\nType=Application\\nName=Editor\\n",
+        )
+        second_root = Path(self.temporary.name) / "second-applications"
+        second_root.mkdir(mode=0o755)
+        second_root.chmod(0o755)
+        second_entry = second_root / "org.example.Terminal.desktop"
+        second_entry.write_text(
+            "[Desktop Entry]\\nType=Application\\nName=Terminal\\n",
+            encoding="utf-8",
+        )
+        second_entry.chmod(0o644)
+
+        with patch("nexus.desktop.desktop_entries._MAX_DESKTOP_ENTRIES", 1):
+            with self.assertRaises(PreferenceError):
+                load_desktop_metadata(
+                    self.apps, [self.directory, second_root],
+                    trusted_uid=os.getuid(),
+                )
+
     def test_scan_fails_closed_when_entry_count_limit_is_exceeded(self):
         self.write_entry(
             "org.example.Editor",

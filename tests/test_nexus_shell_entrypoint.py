@@ -220,6 +220,21 @@ HDMI-1 "Another Monitor" (disabled)
         self.assertNotIn("private diagnostic details", stderr.getvalue())
 
 
+    def test_display_info_normalizes_signal_termination_to_failure(self):
+        completed = subprocess.CompletedProcess(
+            args=[], returncode=-9, stdout="", stderr=""
+        )
+        stdout = io.StringIO()
+        stderr = io.StringIO()
+        with (
+            mock.patch.object(nexus_shell.subprocess, "run", return_value=completed),
+            contextlib.redirect_stdout(stdout),
+            contextlib.redirect_stderr(stderr),
+        ):
+            self.assertEqual(nexus_shell.display_info(), 1)
+        self.assertEqual(stdout.getvalue(), "")
+        self.assertIn("failed in the active session", stderr.getvalue())
+
     def test_display_info_rejects_duplicate_output_identifiers(self):
         completed = subprocess.CompletedProcess(
             args=[], returncode=0,

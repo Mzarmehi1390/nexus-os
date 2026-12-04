@@ -65,7 +65,9 @@ def display_info() -> int:
         return 126
     if completed.returncode != 0:
         print("Display diagnostics failed in the active session.", file=sys.stderr)
-        return completed.returncode or 1
+        # Signal termination uses negative subprocess return codes; CLI
+        # exit statuses must remain in the 0..255 range.
+        return completed.returncode if completed.returncode > 0 else 1
 
     if len(completed.stdout) > 262144:
         print("Display diagnostics returned excessive output.", file=sys.stderr)

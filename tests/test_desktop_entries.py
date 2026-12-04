@@ -393,6 +393,45 @@ class DesktopEntryMetadataTests(unittest.TestCase):
         self.assertEqual(metadata["org.example.Editor"].name, "Top Level Editor")
         self.assertNotIn("vendor-Editor", metadata)
 
+    def test_scan_stops_enumerating_as_soon_as_entry_limit_is_exceeded(self):
+        self.write_entry(
+            "org.example.Editor",
+            "[Desktop Entry]\\nType=Application\\nName=Editor\\n",
+        )
+        self.write_entry(
+            "org.example.Terminal",
+            "[Desktop Entry]\\nType=Application\\nName=Terminal\\n",
+        )
+        real_scandir = os.scandir
+        observed = []
+
+        class CountingScandir:
+            def __init__(self, directory_fd):
+                self.entries = real_scandir(directory_fd)
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *exc_info):
+                self.entries.close()
+
+            def __iter__(self):
+                for entry in self.entries:
+                    observed.append(entry.name)
+                    yield entry
+
+        with patch("nexus.desktop.desktop_entries._MAX_DESKTOP_ENTRIES", 1):
+            with patch(
+                "nexus.desktop.desktop_entries.os.scandir",
+                side_effect=CountingScandir,
+            ):
+                with self.assertRaises(PreferenceError):
+                    load_desktop_metadata(
+                        self.apps, [self.directory], trusted_uid=os.getuid()
+                    )
+
+        self.assertEqual(len(observed), 2)
+
     def test_scan_fails_closed_when_entry_count_limit_is_exceeded(self):
         self.write_entry(
             "org.example.Editor",

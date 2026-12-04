@@ -270,13 +270,22 @@ def load_desktop_metadata(
                 if depth > _MAX_DIRECTORY_DEPTH:
                     return
                 try:
-                    names = sorted(os.listdir(directory_fd))
+                    # Enumerate incrementally so a hostile, oversized directory
+                    # cannot force an unbounded os.listdir() allocation before
+                    # the global traversal limit is enforced.
+                    names = []
+                    with os.scandir(directory_fd) as entries:
+                        for entry in entries:
+                            visited[0] += 1
+                            if visited[0] > _MAX_DESKTOP_ENTRIES:
+                                raise PreferenceError(
+                                    "Application directory contains too many entries"
+                                )
+                            names.append(entry.name)
+                    names.sort()
                 except OSError as exc:
                     raise PreferenceError("Application directory could not be scanned") from exc
                 for name in names:
-                    visited[0] += 1
-                    if visited[0] > _MAX_DESKTOP_ENTRIES:
-                        raise PreferenceError("Application directory contains too many entries")
                     try:
                         child_info = os.stat(
                             name, dir_fd=directory_fd, follow_symlinks=False

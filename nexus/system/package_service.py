@@ -26,11 +26,20 @@ MAX_ERROR_MESSAGE_CHARS = 240
 
 def _safe_error_message(message: str) -> str:
     """Keep untrusted protocol details from injecting terminal/UI controls."""
-    sanitized = "".join(
-        char for char in message
-        if unicodedata.category(char) not in {"Cc", "Cf", "Cs"}
-    )
-    return sanitized[:MAX_ERROR_MESSAGE_CHARS]
+    safe_chars: list[str] = []
+    for char in message:
+        category = unicodedata.category(char)
+        if char.isspace():
+            safe_chars.append(" ")
+        elif category in {"Cc", "Cs"}:
+            continue
+        elif category == "Cf" and char not in {"\\u200c", "\\u200d"}:
+            continue
+        else:
+            safe_chars.append(char)
+    # Unicode line/paragraph separators and ordinary whitespace become one
+    # predictable space; retain Persian/Arabic joining characters.
+    return " ".join("".join(safe_chars).split())[:MAX_ERROR_MESSAGE_CHARS]
 
 
 def _unique_json_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:

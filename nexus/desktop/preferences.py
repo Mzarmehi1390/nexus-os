@@ -189,7 +189,10 @@ class ThemePreferences:
         return value
 
     def get_theme(self) -> str:
-        config_fd, directory_fd = self._open_directory(create=True)
+        try:
+            config_fd, directory_fd = self._open_directory(create=False)
+        except ConfigHomeMissing:
+            return "system"
         try:
             if directory_fd < 0:
                 return "system"

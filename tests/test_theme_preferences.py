@@ -8,11 +8,19 @@ from nexus.desktop.preferences import ConfigHomeMissing, PreferenceError, ThemeP
 
 
 class ThemePreferencesTests(unittest.TestCase):
-    def test_default_is_system_without_creating_a_theme_file(self):
+    def test_default_is_system_without_creating_a_theme_file_or_directory(self):
         with tempfile.TemporaryDirectory() as directory:
             preferences = ThemePreferences(directory)
             self.assertEqual(preferences.get_theme(), "system")
+            self.assertFalse(preferences.directory.exists())
             self.assertFalse(preferences.path.exists())
+
+    def test_missing_config_home_reads_default_without_creating_directories(self):
+        with tempfile.TemporaryDirectory() as directory:
+            config_home = Path(directory) / "missing" / "config"
+            preferences = ThemePreferences(config_home)
+            self.assertEqual(preferences.get_theme(), "system")
+            self.assertFalse(config_home.exists())
 
     def test_theme_round_trips_and_is_private(self):
         with tempfile.TemporaryDirectory() as directory:

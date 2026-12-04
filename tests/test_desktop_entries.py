@@ -365,6 +365,50 @@ class DesktopEntryMetadataTests(unittest.TestCase):
         self.assertNotIn("org.example.Editor", metadata)
         self.assertTrue(moved.is_file())
 
+    def test_nested_scan_stops_at_configured_depth_limit(self):
+        top_level = self.write_entry(
+            "org.example.Editor",
+            "[Desktop Entry]\nType=Application\nName=Top Level Editor\n",
+        )
+        nested = self.directory / "vendor"
+        nested.mkdir(mode=0o755)
+        nested.chmod(0o755)
+        nested_entry = nested / "Editor.desktop"
+        nested_entry.write_text(
+            "[Desktop Entry]\nType=Application\nName=Nested Editor\n",
+            encoding="utf-8",
+        )
+        nested_entry.chmod(0o644)
+        applications = {
+            **self.apps,
+            "vendor-Editor": ("/usr/bin/editor",),
+        }
+
+        with patch("nexus.desktop.desktop_entries._MAX_DIRECTORY_DEPTH", 0):
+            metadata = load_desktop_metadata(
+                applications, [self.directory], trusted_uid=os.getuid()
+            )
+
+        self.assertIn("org.example.Editor", metadata)
+        self.assertEqual(metadata["org.example.Editor"].name, "Top Level Editor")
+        self.assertNotIn("vendor-Editor", metadata)
+
+    def test_scan_fails_closed_when_entry_count_limit_is_exceeded(self):
+        self.write_entry(
+            "org.example.Editor",
+            "[Desktop Entry]\nType=Application\nName=Editor\n",
+        )
+        self.write_entry(
+            "org.example.Terminal",
+            "[Desktop Entry]\nType=Application\nName=Terminal\n",
+        )
+
+        with patch("nexus.desktop.desktop_entries._MAX_DESKTOP_ENTRIES", 1):
+            with self.assertRaises(PreferenceError):
+                load_desktop_metadata(
+                    self.apps, [self.directory], trusted_uid=os.getuid()
+                )
+
     def test_symlinked_nested_application_directory_is_not_scanned(self):
         outside = Path(self.temporary.name) / "outside"
         outside.mkdir(mode=0o755)

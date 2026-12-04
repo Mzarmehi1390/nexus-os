@@ -22,7 +22,7 @@ class NexusShellEntrypointTests(unittest.TestCase):
         completed = subprocess.CompletedProcess(args=[], returncode=0)
         with (
             mock.patch.object(nexus_shell.os.path, "isfile", return_value=True),
-            mock.patch.object(nexus_shell, "_run_display_command", return_value=completed) as run,
+            mock.patch.object(nexus_shell.subprocess, "run", return_value=completed) as run,
         ):
             self.assertEqual(nexus_shell.run_launcher(), 0)
         run.assert_called_once_with(

@@ -80,7 +80,10 @@ def _run_display_command(command: list[str], timeout: float = 3, max_bytes: int 
                 excessive = True
                 break
         if timed_out or excessive:
-            process.terminate()
+            try:
+                process.terminate()
+            except ProcessLookupError:
+                pass
             try:
                 process.wait(timeout=0.2)
             except subprocess.TimeoutExpired:

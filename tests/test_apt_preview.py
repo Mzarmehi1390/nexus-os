@@ -230,6 +230,29 @@ class AptPreviewTests(unittest.TestCase):
                     "install", ["curl"]
                 )
 
+    def test_output_overflow_kills_descendants_holding_capture_pipes(self):
+        with tempfile.TemporaryDirectory() as directory:
+            executable = os.path.join(directory, "fake-apt-get")
+            pid_file = os.path.join(directory, "child.pid")
+            with open(executable, "w", encoding="utf-8") as script:
+                script.write(
+                    "#!/bin/sh\n"
+                    "sleep 30 &\n"
+                    "echo $! > " + repr(pid_file) + "\n"
+                    "head -c 2100000 /dev/zero\n"
+                    "wait\n"
+                )
+            os.chmod(executable, 0o700)
+            with self.assertRaisesRegex(PackageManagerError, "output exceeded"):
+                AptPreviewService(apt_get=executable).preview("install", ["curl"])
+            with open(pid_file, encoding="utf-8") as child_file:
+                child_pid = int(child_file.read().strip())
+            stat_path = f"/proc/{child_pid}/stat"
+            if os.path.exists(stat_path):
+                with open(stat_path, encoding="utf-8") as stat_file:
+                    state = stat_file.read().split()[2]
+                self.assertEqual(state, "Z")
+
     def test_pipe_read_failure_kills_descendants_holding_capture_pipes(self):
         with tempfile.TemporaryDirectory() as directory:
             executable = os.path.join(directory, "fake-apt-get")

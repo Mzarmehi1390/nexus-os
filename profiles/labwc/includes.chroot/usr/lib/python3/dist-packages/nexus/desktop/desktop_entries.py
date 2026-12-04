@@ -114,7 +114,7 @@ def _parse_metadata(data: bytes, locale_name: str | None = None) -> DesktopAppli
     def visibility_flag(key: str) -> bool:
         # The Desktop Entry specification defines booleans as true/false;
         # ConfigParser.getboolean() also accepts yes/no, on/off and 1/0.
-        value = section.get(key, "false").strip().lower()
+        value = section.get(key, "false").strip()
         if value not in ("true", "false"):
             raise PreferenceError("Desktop entry has an invalid visibility flag")
         return value == "true"

@@ -201,7 +201,7 @@ class DesktopEntryMetadataTests(unittest.TestCase):
         self.assertEqual(metadata["org.example.Editor"].name, "Urednik")
     def test_visibility_flags_require_freedesktop_boolean_literals(self):
         for visibility_key in ("Hidden", "NoDisplay"):
-            for invalid_value in ("yes", "no", "on", "off", "1", "0"):
+            for invalid_value in ("yes", "no", "on", "off", "1", "0", "TRUE", "FALSE", "True", "False"):
                 with self.subTest(visibility_key=visibility_key, value=invalid_value):
                     self.write_entry(
                         "org.example.Editor",

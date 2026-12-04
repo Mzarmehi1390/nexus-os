@@ -18,6 +18,14 @@ class WaybarWorkspaceConfigTests(unittest.TestCase):
     def setUpClass(cls):
         cls.config = json.loads(WAYBAR_PATH.read_text(encoding="utf-8"))
 
+    def test_each_waybar_module_is_assigned_to_only_one_bar_position(self):
+        positions = [
+            module
+            for position in ("modules-left", "modules-center", "modules-right")
+            for module in self.config[position]
+        ]
+        self.assertEqual(len(positions), len(set(positions)))
+
     def test_workspace_and_taskbar_modules_are_enabled_together(self):
         modules = self.config["modules-left"]
         self.assertIn("wlr/workspaces", modules)

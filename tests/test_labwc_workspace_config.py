@@ -16,6 +16,12 @@ class LabwcWorkspaceConfigTests(unittest.TestCase):
     def setUpClass(cls):
         cls.root = ET.parse(RC_PATH).getroot()
 
+    def test_every_keyboard_binding_has_one_key_and_one_action(self):
+        for binding in self.root.findall("./keyboard/keybind"):
+            with self.subTest(binding=binding.attrib):
+                self.assertTrue(binding.attrib.get("key"))
+                self.assertEqual(len(binding.findall("./action")), 1)
+
     def test_keyboard_bindings_do_not_reuse_a_shortcut(self):
         keys = [node.attrib["key"] for node in self.root.findall("./keyboard/keybind")]
         self.assertEqual(len(keys), len(set(keys)))

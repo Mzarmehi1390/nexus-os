@@ -85,7 +85,7 @@ class NexusShellEntrypointTests(unittest.TestCase):
     def test_display_info_omits_malformed_current_modes(self):
         completed = subprocess.CompletedProcess(
             args=[], returncode=0,
-            stdout="\\n".join([
+            stdout="\n".join([
                 'DP-1 "Monitor" (enabled)',
                 "  Enabled: yes",
                 "  Modes:",

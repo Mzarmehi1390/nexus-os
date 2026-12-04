@@ -22,7 +22,7 @@ class NexusShellEntrypointTests(unittest.TestCase):
         completed = subprocess.CompletedProcess(args=[], returncode=0)
         with (
             mock.patch.object(nexus_shell.os.path, "isfile", return_value=True),
-            mock.patch.object(nexus_shell.subprocess, "run", return_value=completed) as run,
+            mock.patch.object(nexus_shell, "_run_display_command", return_value=completed) as run,
         ):
             self.assertEqual(nexus_shell.run_launcher(), 0)
         run.assert_called_once_with(
@@ -65,15 +65,11 @@ class NexusShellEntrypointTests(unittest.TestCase):
 """, stderr="")
         stdout = io.StringIO()
         with (
-            mock.patch.object(nexus_shell.subprocess, "run", return_value=completed) as run,
+            mock.patch.object(nexus_shell, "_run_display_command", return_value=completed) as run,
             contextlib.redirect_stdout(stdout),
         ):
             self.assertEqual(nexus_shell.display_info(), 0)
-        run.assert_called_once_with(
-            ["/usr/bin/wlr-randr"], check=False, stdout=subprocess.PIPE,
-            stderr=subprocess.DEVNULL, text=True, timeout=3,
-            stdin=subprocess.DEVNULL,
-        )
+        run.assert_called_once_with(["/usr/bin/wlr-randr"], timeout=3, max_bytes=262144)
         import json
         result = json.loads(stdout.getvalue())
         self.assertEqual(result["outputs"], [{
@@ -101,7 +97,7 @@ class NexusShellEntrypointTests(unittest.TestCase):
         )
         stdout = io.StringIO()
         with (
-            mock.patch.object(nexus_shell.subprocess, "run", return_value=completed),
+            mock.patch.object(nexus_shell, "_run_display_command", return_value=completed),
             contextlib.redirect_stdout(stdout),
         ):
             self.assertEqual(nexus_shell.display_info(), 0)
@@ -164,14 +160,14 @@ class NexusShellEntrypointTests(unittest.TestCase):
     def test_display_info_handles_missing_utility_and_timeout(self):
         stderr = io.StringIO()
         with (
-            mock.patch.object(nexus_shell.subprocess, "run", side_effect=FileNotFoundError),
+            mock.patch.object(nexus_shell, "_run_display_command", side_effect=FileNotFoundError),
             contextlib.redirect_stderr(stderr),
         ):
             self.assertEqual(nexus_shell.display_info(), 127)
         self.assertIn("not installed", stderr.getvalue())
         stderr = io.StringIO()
         with (
-            mock.patch.object(nexus_shell.subprocess, "run", side_effect=subprocess.TimeoutExpired("wlr-randr", 3)),
+            mock.patch.object(nexus_shell, "_run_display_command", side_effect=subprocess.TimeoutExpired("wlr-randr", 3)),
             contextlib.redirect_stderr(stderr),
         ):
             self.assertEqual(nexus_shell.display_info(), 124)
@@ -287,6 +283,29 @@ HDMI-1 "Another Monitor" (disabled)
             {"name": "DP-1", "enabled": True}
         ])
 
+
+
+    def test_bounded_display_capture_stops_at_first_excess_byte(self):
+        completed = nexus_shell._run_display_command(
+            ["/usr/bin/python3", "-c", "import sys; sys.stdout.write('x' * 10000)"],
+            timeout=2, max_bytes=128,
+        )
+        self.assertEqual(len(completed.stdout), 129)
+
+    def test_bounded_display_capture_enforces_deadline(self):
+        with self.assertRaises(subprocess.TimeoutExpired):
+            nexus_shell._run_display_command(
+                ["/usr/bin/python3", "-c", "import time; time.sleep(2)"],
+                timeout=0.05, max_bytes=128,
+            )
+
+    def test_bounded_display_capture_keeps_output_at_or_below_limit(self):
+        completed = nexus_shell._run_display_command(
+            ["/usr/bin/python3", "-c", "print('ok')"],
+            timeout=2, max_bytes=128,
+        )
+        self.assertEqual(completed.returncode, 0)
+        self.assertEqual(completed.stdout, "ok\\n")
 
     def test_session_info_is_json_and_does_not_expose_display_values(self):
         stdout = io.StringIO()

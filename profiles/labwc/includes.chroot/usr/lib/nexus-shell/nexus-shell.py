@@ -11,8 +11,10 @@ import json
 import math
 import os
 import re
+import selectors
 import subprocess
 import sys
+import time
 
 
 def run_launcher() -> int:
@@ -46,14 +48,74 @@ def session_info() -> int:
 
 
 
+def _run_display_command(command: list[str], timeout: float = 3, max_bytes: int = 262144) -> subprocess.CompletedProcess:
+    """Capture a command's stdout without ever buffering more than max_bytes + 1."""
+    process = subprocess.Popen(
+        command, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+        stderr=subprocess.DEVNULL,
+    )
+    assert process.stdout is not None
+    output = bytearray()
+    deadline = time.monotonic() + timeout
+    selector = selectors.DefaultSelector()
+    selector.register(process.stdout, selectors.EVENT_READ)
+    timed_out = False
+    excessive = False
+    try:
+        while True:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                timed_out = True
+                break
+            events = selector.select(remaining)
+            if not events:
+                timed_out = True
+                break
+            chunk = os.read(process.stdout.fileno(), min(65536, max_bytes + 1 - len(output)))
+            if not chunk:
+                selector.unregister(process.stdout)
+                break
+            output.extend(chunk)
+            if len(output) > max_bytes:
+                excessive = True
+                break
+        if timed_out or excessive:
+            process.terminate()
+            try:
+                process.wait(timeout=0.2)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                process.wait()
+        else:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                timed_out = True
+                process.kill()
+                process.wait()
+            else:
+                try:
+                    process.wait(timeout=remaining)
+                except subprocess.TimeoutExpired:
+                    timed_out = True
+                    process.kill()
+                    process.wait()
+    finally:
+        selector.close()
+        process.stdout.close()
+    if timed_out:
+        raise subprocess.TimeoutExpired(command, timeout)
+    if excessive:
+        return subprocess.CompletedProcess(command, 0, stdout="x" * (max_bytes + 1), stderr="")
+    return subprocess.CompletedProcess(
+        command, process.returncode,
+        stdout=output.decode("utf-8", errors="replace"), stderr="",
+    )
+
+
 def display_info() -> int:
     """Report sanitized, read-only output state from the active Wayland session."""
     try:
-        completed = subprocess.run(
-            ["/usr/bin/wlr-randr"],
-            check=False, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
-            text=True, timeout=3, stdin=subprocess.DEVNULL,
-        )
+        completed = _run_display_command(["/usr/bin/wlr-randr"], timeout=3, max_bytes=262144)
     except FileNotFoundError:
         print("Display diagnostics unavailable: wlr-randr is not installed.", file=sys.stderr)
         return 127

@@ -128,7 +128,7 @@ class NexusShellEntrypointTests(unittest.TestCase):
     def test_display_info_rejects_oversized_lines(self):
         completed = subprocess.CompletedProcess(
             args=[], returncode=0,
-            stdout='DP-1 "Monitor" (enabled)\\n  ' + ("x" * 4097) + "\\n",
+            stdout='DP-1 "Monitor" (enabled)\n  ' + ("x" * 4097) + "\n",
             stderr="",
         )
         stdout = io.StringIO()
@@ -144,7 +144,7 @@ class NexusShellEntrypointTests(unittest.TestCase):
 
     def test_display_info_rejects_more_than_64_outputs(self):
         output = "".join(
-            f"DP-{index} \"Monitor\" (enabled)\\n" for index in range(65)
+            f"DP-{index} \"Monitor\" (enabled)\n" for index in range(65)
         )
         completed = subprocess.CompletedProcess(
             args=[], returncode=0, stdout=output, stderr=""

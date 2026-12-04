@@ -9,6 +9,7 @@ import configparser
 import os
 import re
 import stat
+import unicodedata
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Mapping, Sequence
@@ -120,7 +121,12 @@ def _parse_metadata(data: bytes, locale_name: str | None = None) -> DesktopAppli
         # priority system entries and the launcher does not expose a fallback.
         return DesktopApplicationMetadata("", "Other", None, False)
 
-    name = _localized_value(section, "Name", _locale_candidates(locale_name))
+    # Desktop Entry permits escaped newlines/tabs in strings, but application
+    # labels are single-line UI text. Collapse whitespace without removing
+    # Unicode format characters such as the Persian ZWNJ/Arabic joiners.
+    name = " ".join(_localized_value(
+        section, "Name", _locale_candidates(locale_name)
+    ).split())
     if not name or len(name) > _MAX_FIELD_LENGTH:
         return None
     raw_categories = section.get("Categories", "")
@@ -133,7 +139,12 @@ def _parse_metadata(data: bytes, locale_name: str | None = None) -> DesktopAppli
         icon_value = _unescape_string(section.get("Icon", "").strip())
     except PreferenceError:
         icon_value = ""
-    icon = icon_value if icon_value and len(icon_value) <= _MAX_FIELD_LENGTH else None
+    icon = (
+        icon_value
+        if icon_value and len(icon_value) <= _MAX_FIELD_LENGTH
+        and not any(unicodedata.category(char) in {"Cc", "Cs"} for char in icon_value)
+        else None
+    )
     return DesktopApplicationMetadata(name=name, category=category, icon=icon)
 
 

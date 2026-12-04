@@ -1,0 +1,61 @@
+from __future__ import annotations
+
+import unittest
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+
+ROOT = Path(__file__).parents[1]
+RC_PATH = (
+    ROOT / "profiles/labwc/includes.chroot/etc/skel/.config/labwc/rc.xml"
+)
+
+
+class LabwcWorkspaceConfigTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.root = ET.parse(RC_PATH).getroot()
+
+    def test_four_named_workspaces_are_declared_in_order(self):
+        names = [node.text for node in self.root.findall("./desktops/names/name")]
+        self.assertEqual(
+            names,
+            ["Workspace 1", "Workspace 2", "Workspace 3", "Workspace 4"],
+        )
+
+    def test_super_number_switches_to_each_workspace(self):
+        for number in range(1, 5):
+            with self.subTest(workspace=number):
+                action = self.root.find(
+                    f"./keyboard/keybind[@key='W-{number}']/action"
+                )
+                self.assertIsNotNone(action)
+                self.assertEqual(action.attrib.get("name"), "GoToDesktop")
+                self.assertEqual(action.attrib.get("to"), str(number))
+                self.assertEqual(action.attrib.get("wrap"), "yes")
+
+    def test_super_shift_number_moves_window_without_switching(self):
+        for number in range(1, 5):
+            with self.subTest(workspace=number):
+                action = self.root.find(
+                    f"./keyboard/keybind[@key='W-S-{number}']/action"
+                )
+                self.assertIsNotNone(action)
+                self.assertEqual(action.attrib.get("name"), "SendToDesktop")
+                self.assertEqual(action.attrib.get("to"), str(number))
+                self.assertEqual(action.attrib.get("follow"), "no")
+
+    def test_control_super_arrows_cycle_workspaces(self):
+        for key, direction in (("C-W-Left", "left"), ("C-W-Right", "right")):
+            with self.subTest(key=key):
+                action = self.root.find(
+                    f"./keyboard/keybind[@key='{key}']/action"
+                )
+                self.assertIsNotNone(action)
+                self.assertEqual(action.attrib.get("name"), "GoToDesktop")
+                self.assertEqual(action.attrib.get("to"), direction)
+                self.assertEqual(action.attrib.get("wrap"), "yes")
+
+
+if __name__ == "__main__":
+    unittest.main()

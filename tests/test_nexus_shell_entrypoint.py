@@ -307,6 +307,20 @@ HDMI-1 "Another Monitor" (disabled)
         self.assertEqual(completed.returncode, 0)
         self.assertEqual(completed.stdout, "ok\n")
 
+
+    def test_bounded_display_capture_isolates_stdin_and_stderr(self):
+        completed = nexus_shell._run_display_command(
+            [
+                "/usr/bin/python3", "-c",
+                "import sys; data=sys.stdin.read(); sys.stderr.write('private diagnostic'); "
+                "sys.stdout.write('stdin-eof=' + str(data == ''))",
+            ],
+            timeout=2, max_bytes=128,
+        )
+        self.assertEqual(completed.returncode, 0)
+        self.assertEqual(completed.stdout, "stdin-eof=True")
+        self.assertEqual(completed.stderr, "")
+
     def test_session_info_is_json_and_does_not_expose_display_values(self):
         stdout = io.StringIO()
         env = {

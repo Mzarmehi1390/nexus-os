@@ -22,10 +22,21 @@ def read_memory(proc_root: Path = PROC_ROOT) -> dict[str, int]:
 
 
 def read_cpu_ticks(proc_root: Path = PROC_ROOT) -> tuple[int, int]:
-    fields = (proc_root / "stat").read_text(encoding="ascii").splitlines()[0].split()
-    ticks = [int(value) for value in fields[1:]]
+    lines = (proc_root / "stat").read_text(encoding="ascii").splitlines()
+    fields = lines[0].split() if lines else []
+    if not fields or fields[0] != "cpu" or len(fields) < 5:
+        raise ValueError("invalid aggregate CPU counters in proc stat")
+    try:
+        ticks = [int(value) for value in fields[1:]]
+    except ValueError as exc:
+        raise ValueError("invalid aggregate CPU counters in proc stat") from exc
+    if any(value < 0 for value in ticks):
+        raise ValueError("negative aggregate CPU counter in proc stat")
+    # Linux guest and guest_nice are already included in user and nice.
+    # Count only the first eight fields to avoid double-counting them.
+    total = sum(ticks[:8])
     idle = ticks[3] + (ticks[4] if len(ticks) > 4 else 0)
-    return sum(ticks), idle
+    return total, idle
 
 def calculate_cpu_busy_percent(
     total_before: int, idle_before: int, total_after: int, idle_after: int

@@ -28,7 +28,25 @@ class DesktopBenchmarkTests(unittest.TestCase):
                 "cpu  10 2 3 40 5 6 7 8 9 10\n", encoding="ascii"
             )
             self.assertEqual(read_memory(root), {"MemTotal": 1000, "MemAvailable": 400})
-            self.assertEqual(read_cpu_ticks(root), (100, 45))
+            self.assertEqual(read_cpu_ticks(root), (81, 45))
+
+    def test_cpu_ticks_do_not_double_count_guest_time(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "stat").write_text(
+                "cpu  10 2 3 40 5 6 7 8 900 1000\\n", encoding="ascii"
+            )
+            self.assertEqual(read_cpu_ticks(root), (81, 45))
+
+    def test_cpu_ticks_reject_malformed_or_negative_counters(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for contents in ("", "cpu0 1 2 3 4\\n", "cpu 1 2 3\\n",
+                             "cpu 1 2 nope 4\\n", "cpu 1 2 3 -4\\n"):
+                with self.subTest(contents=contents):
+                    (root / "stat").write_text(contents, encoding="ascii")
+                    with self.assertRaises(ValueError):
+                        read_cpu_ticks(root)
 
     def test_cpu_percentage_rejects_non_monotonic_or_inconsistent_counters(self):
         self.assertEqual(calculate_cpu_busy_percent(100, 40, 200, 90), 50.0)

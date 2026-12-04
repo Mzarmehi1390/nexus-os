@@ -5,7 +5,9 @@ import os
 import subprocess
 import tempfile
 import unittest
+from unittest import mock
 
+from nexus.system import apt_preview
 from nexus.system.apt_preview import AptPreviewService, PackageManagerError
 
 
@@ -227,6 +229,48 @@ class AptPreviewTests(unittest.TestCase):
                 AptPreviewService(apt_get=executable).preview(
                     "install", ["curl"]
                 )
+
+    def test_pipe_read_failure_kills_descendants_holding_capture_pipes(self):
+        with tempfile.TemporaryDirectory() as directory:
+            executable = os.path.join(directory, "fake-apt-get")
+            pid_file = os.path.join(directory, "child.pid")
+            with open(executable, "w", encoding="utf-8") as script:
+                script.write(
+                    "#!/bin/sh\\n"
+                    "sleep 30 &\\n"
+                    "echo $! > " + repr(pid_file) + "\\n"
+                    "echo ready\\n"
+                    "sleep 0.1\\n"
+                    "echo trigger\\n"
+                    "wait\\n"
+                )
+            os.chmod(executable, 0o700)
+            original_read = os.read
+            calls = 0
+
+            def failing_read(fd, size):
+                nonlocal calls
+                calls += 1
+                if calls > 1:
+                    raise OSError("injected pipe read failure")
+                return original_read(fd, size)
+
+            with mock.patch.object(apt_preview.os, "read", side_effect=failing_read):
+                with self.assertRaisesRegex(OSError, "injected pipe read failure"):
+                    apt_preview._run_bounded(
+                        [executable], timeout=5,
+                        environment={"PATH": "/usr/bin:/bin"},
+                    )
+
+            with open(pid_file, encoding="utf-8") as child_file:
+                child_pid = int(child_file.read().strip())
+            # The child may briefly remain as a reaped-by-init zombie; it
+            # must not remain an executing process after group cleanup.
+            stat_path = f"/proc/{child_pid}/stat"
+            if os.path.exists(stat_path):
+                with open(stat_path, encoding="utf-8") as stat_file:
+                    state = stat_file.read().split()[2]
+                self.assertEqual(state, "Z")
 
     def test_timeout_kills_descendants_holding_capture_pipes(self):
         with tempfile.TemporaryDirectory() as directory:

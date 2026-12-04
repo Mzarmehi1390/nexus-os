@@ -91,9 +91,9 @@ def _run_bounded(
                     raise PackageManagerError("APT preview output exceeded the safety limit")
                 streams[key.fileobj].extend(chunk)
         returncode = process.wait(timeout=max(0.0, deadline - time.monotonic()))
-    except (subprocess.TimeoutExpired, PackageManagerError):
-        # APT may launch helpers that inherit the capture pipes. Kill the
-        # dedicated process group so descendants cannot outlive the preview.
+    except BaseException:
+        # Any interruption or pipe/selector failure must also stop helpers
+        # that inherited the capture pipes, not just the direct child.
         try:
             os.killpg(process.pid, signal.SIGKILL)
         except ProcessLookupError:

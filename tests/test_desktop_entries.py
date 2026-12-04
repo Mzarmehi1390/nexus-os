@@ -715,5 +715,30 @@ class DesktopEntryMetadataTests(unittest.TestCase):
         )
         self.assertEqual(localized_results[0].name, "ویرایشگر کد")
         self.assertEqual(launcher.list_applications("Code Editor"), [])
+
+    def test_invalid_localized_name_falls_back_to_less_specific_translation(self):
+        self.write_entry(
+            "org.example.Editor",
+            "[Desktop Entry]\nType=Application\nName=Default Editor\n"
+            "Name[fa]=ویرایشگر\nName[fa_IR]=Bad\\\\qName\n",
+        )
+        metadata = load_desktop_metadata(
+            self.apps, [self.directory], trusted_uid=os.getuid(),
+            locale_name="fa_IR.UTF-8",
+        )
+        self.assertEqual(metadata["org.example.Editor"].name, "ویرایشگر")
+
+    def test_invalid_localized_name_falls_back_to_base_name(self):
+        self.write_entry(
+            "org.example.Editor",
+            "[Desktop Entry]\nType=Application\nName=Default Editor\n"
+            "Name[fa_IR]=Bad\\\\qName\n",
+        )
+        metadata = load_desktop_metadata(
+            self.apps, [self.directory], trusted_uid=os.getuid(),
+            locale_name="fa_IR.UTF-8",
+        )
+        self.assertEqual(metadata["org.example.Editor"].name, "Default Editor")
+
 if __name__ == "__main__":
     unittest.main()

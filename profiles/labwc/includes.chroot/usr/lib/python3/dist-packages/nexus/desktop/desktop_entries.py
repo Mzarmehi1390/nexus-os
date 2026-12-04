@@ -89,7 +89,12 @@ def _localized_value(section, key: str, locales: Sequence[str]) -> str:
     for locale_name in locales:
         value = section.get(f"{key}[{locale_name}]", "").strip()
         if value:
-            return _unescape_string(value)
+            try:
+                return _unescape_string(value)
+            except PreferenceError:
+                # A malformed translation must not hide a valid less-specific
+                # translation or the base label; none of these values is executable.
+                continue
     return _unescape_string(section.get(key, "").strip())
 
 def _parse_metadata(data: bytes, locale_name: str | None = None) -> DesktopApplicationMetadata | None:

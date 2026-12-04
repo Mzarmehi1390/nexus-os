@@ -338,6 +338,40 @@ class DesktopEntryMetadataTests(unittest.TestCase):
 
         self.assertEqual(metadata["foo-bar"].name, "Local Editor")
 
+    def test_higher_priority_root_collision_blocks_system_fallback(self):
+        local = Path(self.temporary.name) / "local-applications"
+        local.mkdir(mode=0o755)
+        local.chmod(0o755)
+        nested = local / "foo"
+        nested.mkdir(mode=0o755)
+        nested.chmod(0o755)
+        nested_entry = nested / "bar.desktop"
+        nested_entry.write_text(
+            "[Desktop Entry]\nType=Application\nName=Ambiguous Local Editor\n",
+            encoding="utf-8",
+        )
+        nested_entry.chmod(0o644)
+        flat_entry = local / "foo-bar.desktop"
+        flat_entry.write_text(
+            "[Desktop Entry]\nType=Application\nName=Other Local Editor\n",
+            encoding="utf-8",
+        )
+        flat_entry.chmod(0o644)
+        self.write_entry(
+            "foo-bar",
+            "[Desktop Entry]\nType=Application\nName=System Fallback Editor\n",
+        )
+        applications = {
+            **self.apps,
+            "foo-bar": ("/usr/bin/editor",),
+        }
+
+        metadata = load_desktop_metadata(
+            applications, [local, self.directory], trusted_uid=os.getuid()
+        )
+
+        self.assertNotIn("foo-bar", metadata)
+
     def test_untrusted_nested_application_directory_is_not_scanned(self):
         nested = self.directory / "untrusted"
         nested.mkdir(mode=0o777)

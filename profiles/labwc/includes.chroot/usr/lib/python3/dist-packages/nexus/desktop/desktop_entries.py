@@ -238,6 +238,7 @@ def load_desktop_metadata(
     closed. Desktop Exec values are never used.
     """
     result: dict[str, DesktopApplicationMetadata] = {}
+    blocked_desktop_ids: set[str] = set()
     for directory_value in directories:
         directory = Path(directory_value)
         try:
@@ -271,6 +272,7 @@ def load_desktop_metadata(
 
             visited = [0]
             seen_desktop_ids = set()
+            root_collisions = set()
             root_result: dict[str, DesktopApplicationMetadata] = {}
 
             def scan(directory_fd: int, prefix: str, depth: int) -> None:
@@ -339,6 +341,7 @@ def load_desktop_metadata(
                         # freedesktop desktop ID (for example foo-bar.desktop
                         # and foo/bar.desktop). Ambiguous identities fail closed.
                         root_result.pop(desktop_id, None)
+                        root_collisions.add(desktop_id)
                         continue
                     seen_desktop_ids.add(desktop_id)
                     try:
@@ -350,10 +353,15 @@ def load_desktop_metadata(
                         root_result[desktop_id] = metadata
 
             scan(root_fd, "", 0)
-            # Resolve collisions within this root before merging. A lower-
-            # priority root must never invalidate metadata from an earlier root.
+            # Resolve collisions within this root before merging. A collision
+            # in a higher-priority root blocks fallback to lower-priority roots,
+            # while a lower-priority collision cannot invalidate an earlier entry.
+            for desktop_id in root_collisions:
+                if desktop_id not in result:
+                    blocked_desktop_ids.add(desktop_id)
             for desktop_id, metadata in root_result.items():
-                result.setdefault(desktop_id, metadata)
+                if desktop_id not in blocked_desktop_ids:
+                    result.setdefault(desktop_id, metadata)
         finally:
             os.close(root_fd)
     return result

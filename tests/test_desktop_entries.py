@@ -199,6 +199,20 @@ class DesktopEntryMetadataTests(unittest.TestCase):
             locale_name="sr_RS.UTF-8@latin",
         )
         self.assertEqual(metadata["org.example.Editor"].name, "Urednik")
+    def test_visibility_flags_require_freedesktop_boolean_literals(self):
+        for visibility_key in ("Hidden", "NoDisplay"):
+            for invalid_value in ("yes", "no", "on", "off", "1", "0"):
+                with self.subTest(visibility_key=visibility_key, value=invalid_value):
+                    self.write_entry(
+                        "org.example.Editor",
+                        "[Desktop Entry]\\nType=Application\\nName=Editor\\n"
+                        + visibility_key + "=" + invalid_value + "\\n",
+                    )
+                    metadata = load_desktop_metadata(
+                        self.apps, [self.directory], trusted_uid=os.getuid()
+                    )
+                    self.assertNotIn("org.example.Editor", metadata)
+
     def test_hidden_and_nodisplay_entries_are_not_exposed_by_launcher(self):
         for visibility_key in ("Hidden", "NoDisplay"):
             with self.subTest(visibility_key=visibility_key):

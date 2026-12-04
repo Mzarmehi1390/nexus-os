@@ -1,0 +1,44 @@
+from __future__ import annotations
+
+import json
+import unittest
+from pathlib import Path
+
+
+ROOT = Path(__file__).parents[1]
+WAYBAR_PATH = (
+    ROOT
+    / "profiles/labwc/includes.chroot/etc/skel/.config/waybar/config"
+)
+
+
+class WaybarWorkspaceConfigTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.config = json.loads(WAYBAR_PATH.read_text(encoding="utf-8"))
+
+    def test_workspace_and_taskbar_modules_are_enabled_together(self):
+        modules = self.config["modules-left"]
+        self.assertIn("wlr/workspaces", modules)
+        self.assertIn("wlr/taskbar", modules)
+        self.assertLess(modules.index("wlr/workspaces"), modules.index("wlr/taskbar"))
+
+    def test_workspace_module_matches_labwc_named_workspaces(self):
+        workspaces = self.config["wlr/workspaces"]
+        self.assertEqual(workspaces["format"], "{icon} {name}")
+        self.assertEqual(workspaces["format-icons"]["active"], "●")
+        self.assertEqual(workspaces["format-icons"]["default"], "○")
+        self.assertEqual(workspaces["on-click"], "activate")
+        self.assertTrue(workspaces["sort-by-number"])
+
+    def test_taskbar_exposes_window_titles_and_activates_clicked_windows(self):
+        taskbar = self.config["wlr/taskbar"]
+        self.assertEqual(taskbar["format"], "{icon}")
+        self.assertEqual(taskbar["tooltip-format"], "{title}")
+        self.assertEqual(taskbar["on-click"], "activate")
+        self.assertTrue(taskbar["active-first"])
+        self.assertEqual(taskbar["icon-size"], 16)
+
+
+if __name__ == "__main__":
+    unittest.main()

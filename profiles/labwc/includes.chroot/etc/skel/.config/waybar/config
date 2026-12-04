@@ -58,5 +58,21 @@
     },
     "format-charging": " CHG {capacity}% ",
     "format-plugged": " AC "
+  },
+  "wlr/workspaces": {
+    "format": "{icon} {name}",
+    "format-icons": {
+      "active": "●",
+      "default": "○"
+    },
+    "on-click": "activate",
+    "sort-by-number": true
+  },
+  "wlr/taskbar": {
+    "format": "{icon}",
+    "icon-size": 16,
+    "tooltip-format": "{title}",
+    "on-click": "activate",
+    "active-first": true
   }
 }

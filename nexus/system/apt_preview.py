@@ -144,10 +144,11 @@ class AptPreviewService:
                         raise PackageManagerError("APT returned an invalid previous package version")
                     version_index = 3
                 version_token = fields[version_index] if len(fields) > version_index else None
-                if (not version_token or not version_token.startswith("(")
-                        or not version_token.endswith(")")):
+                if not version_token or not version_token.startswith("("):
+                    raise PackageManagerError("APT returned a missing package version")
+                if not fields[-1].endswith(")"):
                     raise PackageManagerError("APT returned a malformed package version")
-                version = version_token[1:-1]
+                version = version_token[1:].removesuffix(")")
                 if (not version or len(version) > _MAX_VERSION_LENGTH
                         or not _DEBIAN_VERSION.fullmatch(version)):
                     raise PackageManagerError("APT returned an invalid package version")

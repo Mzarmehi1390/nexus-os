@@ -125,7 +125,7 @@ HDMI-1 "Another Monitor" (disabled)
     def test_display_info_reports_nonzero_command_exit_without_parsing_partial_output(self):
         completed = subprocess.CompletedProcess(
             args=[], returncode=1,
-            stdout='DP-1 (enabled)\\n  Enabled: yes\\n',
+            stdout='DP-1 (enabled)\n  Enabled: yes\n',
             stderr="private diagnostic details",
         )
         stdout = io.StringIO()
@@ -144,7 +144,7 @@ HDMI-1 "Another Monitor" (disabled)
     def test_display_info_rejects_duplicate_output_identifiers(self):
         completed = subprocess.CompletedProcess(
             args=[], returncode=0,
-            stdout='DP-1 "First" (enabled)\\n  Enabled: yes\\nDP-1 "Duplicate" (enabled)\\n  Enabled: yes\\n',
+            stdout='DP-1 "First" (enabled)\n  Enabled: yes\nDP-1 "Duplicate" (enabled)\n  Enabled: yes\n',
             stderr="",
         )
         stdout = io.StringIO()
@@ -161,7 +161,7 @@ HDMI-1 "Another Monitor" (disabled)
     def test_display_info_omits_zero_or_negative_scale_values(self):
         completed = subprocess.CompletedProcess(
             args=[], returncode=0,
-            stdout='DP-1 "Monitor" (enabled)\\n  Enabled: yes\\n  Scale: 0\\n',
+            stdout='DP-1 "Monitor" (enabled)\n  Enabled: yes\n  Scale: 0\n',
             stderr="",
         )
         stdout = io.StringIO()

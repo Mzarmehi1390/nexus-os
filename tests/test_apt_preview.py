@@ -191,7 +191,7 @@ class AptPreviewTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             executable = os.path.join(directory, "fake-apt-get")
             with open(executable, "w", encoding="utf-8") as script:
-                script.write("#!/bin/sh\\nhead -c 2100000 /dev/zero\\n")
+                script.write("#!/bin/sh\nhead -c 2100000 /dev/zero\n")
             os.chmod(executable, 0o700)
             with self.assertRaisesRegex(PackageManagerError, "output exceeded"):
                 AptPreviewService(apt_get=executable).preview("install", ["curl"])

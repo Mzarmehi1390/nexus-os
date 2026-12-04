@@ -91,14 +91,14 @@ class PackageServiceTests(unittest.TestCase):
         class UnicodeControlErrorPreviewService:
             def preview(self, operation, packages):
                 raise PackageManagerError(
-                    "متن\\u202e\\u2066پنهان\\u2069\\u200cواژه\\u200dپیوسته"
+                    "متن\u202e\u2066پنهان\u2069\\u200cواژه\\u200dپیوسته"
                 )
 
         response = json.loads(
             PackageService(UnicodeControlErrorPreviewService()).handle(self.make_request())
         )
         self.assertEqual(
-            response["error"]["message"], "متنپنهان\\u200cواژه\\u200dپیوسته"
+            response["error"]["message"], "متنپنهان\u200cواژه\u200dپیوسته"
         )
     def test_error_message_is_bounded_before_full_input_is_scanned(self):
         class LargeErrorPreviewService:

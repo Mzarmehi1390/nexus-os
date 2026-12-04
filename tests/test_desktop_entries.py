@@ -40,6 +40,36 @@ class DesktopEntryMetadataTests(unittest.TestCase):
         self.assertEqual(metadata["org.example.Editor"].category, "Development")
         self.assertEqual(metadata["org.example.Editor"].icon, "accessories-text-editor")
 
+    def test_display_name_is_single_line_without_damaging_rtl_joiners(self):
+        self.write_entry(
+            "org.example.Editor",
+            "[Desktop Entry]\\nType=Application\\nName=First\\nSecond\\tCode\\n",
+        )
+        metadata = load_desktop_metadata(
+            self.apps, [self.directory], trusted_uid=os.getuid()
+        )
+        self.assertEqual(metadata["org.example.Editor"].name, "First Second Code")
+
+        self.write_entry(
+            "org.example.Editor",
+            "[Desktop Entry]\\nType=Application\\nName=می\\u200cرود\\n",
+        )
+        metadata = load_desktop_metadata(
+            self.apps, [self.directory], trusted_uid=os.getuid()
+        )
+        self.assertEqual(metadata["org.example.Editor"].name, "می\\u200cرود")
+
+    def test_icon_with_control_characters_is_ignored(self):
+        self.write_entry(
+            "org.example.Editor",
+            "[Desktop Entry]\\nType=Application\\nName=Code Editor\\nIcon=bad\\nicon\\n",
+        )
+        metadata = load_desktop_metadata(
+            self.apps, [self.directory], trusted_uid=os.getuid()
+        )
+        self.assertEqual(metadata["org.example.Editor"].name, "Code Editor")
+        self.assertIsNone(metadata["org.example.Editor"].icon)
+
     def test_desktop_string_escapes_are_decoded(self):
         self.write_entry(
             "org.example.Editor",

@@ -2,6 +2,7 @@ import os
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from nexus.desktop.desktop_entries import DesktopApplicationMetadata, load_desktop_metadata
 from nexus.desktop.launcher import LauncherService
@@ -283,6 +284,50 @@ class DesktopEntryMetadataTests(unittest.TestCase):
             applications, [self.directory], trusted_uid=os.getuid()
         )
         self.assertNotIn("untrusted-Editor", metadata)
+
+    def test_nested_directory_swap_to_symlink_is_not_scanned(self):
+        nested = self.directory / "vendor"
+        nested.mkdir(mode=0o755)
+        nested.chmod(0o755)
+        entry = nested / "Editor.desktop"
+        entry.write_text(
+            "[Desktop Entry]\nType=Application\nName=Nested Editor\n",
+            encoding="utf-8",
+        )
+        entry.chmod(0o644)
+        outside = Path(self.temporary.name) / "outside"
+        outside.mkdir(mode=0o755)
+        outside.chmod(0o755)
+        outside_entry = outside / "Editor.desktop"
+        outside_entry.write_text(
+            "[Desktop Entry]\nType=Application\nName=Redirected Editor\n",
+            encoding="utf-8",
+        )
+        outside_entry.chmod(0o644)
+        moved = Path(self.temporary.name) / "moved-vendor"
+        real_open = os.open
+        swapped = False
+
+        def swap_before_open(path, flags, *args, **kwargs):
+            nonlocal swapped
+            if path == "vendor" and kwargs.get("dir_fd") is not None and not swapped:
+                nested.rename(moved)
+                nested.symlink_to(outside, target_is_directory=True)
+                swapped = True
+            return real_open(path, flags, *args, **kwargs)
+
+        applications = {
+            **self.apps,
+            "vendor-Editor": ("/usr/bin/editor",),
+        }
+        with patch("nexus.desktop.desktop_entries.os.open", side_effect=swap_before_open):
+            metadata = load_desktop_metadata(
+                applications, [self.directory], trusted_uid=os.getuid()
+            )
+
+        self.assertTrue(swapped)
+        self.assertNotIn("vendor-Editor", metadata)
+        self.assertTrue((moved / "Editor.desktop").is_file())
 
     def test_symlinked_nested_application_directory_is_not_scanned(self):
         outside = Path(self.temporary.name) / "outside"

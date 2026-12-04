@@ -50,12 +50,12 @@ def session_info() -> int:
 
 def _run_display_command(command: list[str], timeout: float = 3, max_bytes: int = 262144) -> subprocess.CompletedProcess:
     """Capture a command's stdout without ever buffering more than max_bytes + 1."""
-    if not math.isfinite(timeout) or timeout <= 0:
+    if isinstance(timeout, bool) or not isinstance(timeout, (int, float)) or not math.isfinite(timeout) or timeout <= 0:
         raise ValueError("timeout must be a finite positive number")
-    if max_bytes < 0:
-        raise ValueError("max_bytes must not be negative")
-    if not command:
-        raise ValueError("command must not be empty")
+    if isinstance(max_bytes, bool) or not isinstance(max_bytes, int) or max_bytes < 0:
+        raise ValueError("max_bytes must be a non-negative integer")
+    if not isinstance(command, list) or not command or any(not isinstance(arg, str) for arg in command) or not command[0]:
+        raise ValueError("command must be a non-empty list of strings")
     process = subprocess.Popen(
         command, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
         stderr=subprocess.DEVNULL,

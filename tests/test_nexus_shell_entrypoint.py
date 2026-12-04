@@ -300,6 +300,20 @@ HDMI-1 "Another Monitor" (disabled)
                         nexus_shell._run_display_command(["/bin/true"], **kwargs)
                     popen.assert_not_called()
 
+    def test_bounded_display_capture_rejects_invalid_argument_types_before_spawn(self):
+        invalid_calls = (
+            ({"timeout": "1"}, "timeout"),
+            ({"timeout": True}, "timeout"),
+            ({"max_bytes": 1.5}, "max_bytes"),
+            ({"max_bytes": True}, "max_bytes"),
+        )
+        for kwargs, message in invalid_calls:
+            with self.subTest(kwargs=kwargs):
+                with mock.patch.object(nexus_shell.subprocess, "Popen") as popen:
+                    with self.assertRaisesRegex(ValueError, message):
+                        nexus_shell._run_display_command(["/bin/true"], **kwargs)
+                    popen.assert_not_called()
+
     def test_bounded_display_capture_rejects_empty_command_before_spawn(self):
         with mock.patch.object(nexus_shell.subprocess, "Popen") as popen:
             with self.assertRaisesRegex(ValueError, "command"):

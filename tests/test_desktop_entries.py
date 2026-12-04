@@ -44,7 +44,7 @@ class DesktopEntryMetadataTests(unittest.TestCase):
     def test_display_name_is_single_line_without_damaging_rtl_joiners(self):
         self.write_entry(
             "org.example.Editor",
-            "[Desktop Entry]\nType=Application\nName=First\\nSecond\\tCode\n",
+            "[Desktop Entry]\nType=Application\nName=First\nSecond\\tCode\n",
         )
         metadata = load_desktop_metadata(
             self.apps, [self.directory], trusted_uid=os.getuid()
@@ -63,7 +63,7 @@ class DesktopEntryMetadataTests(unittest.TestCase):
     def test_icon_with_control_characters_is_ignored(self):
         self.write_entry(
             "org.example.Editor",
-            "[Desktop Entry]\nType=Application\nName=Code Editor\nIcon=bad\\nicon\n",
+            "[Desktop Entry]\nType=Application\nName=Code Editor\nIcon=bad\nicon\n",
         )
         metadata = load_desktop_metadata(
             self.apps, [self.directory], trusted_uid=os.getuid()
@@ -205,8 +205,8 @@ class DesktopEntryMetadataTests(unittest.TestCase):
                 with self.subTest(visibility_key=visibility_key, value=invalid_value):
                     self.write_entry(
                         "org.example.Editor",
-                        "[Desktop Entry]\\nType=Application\\nName=Editor\\n"
-                        + visibility_key + "=" + invalid_value + "\\n",
+                        "[Desktop Entry]\nType=Application\nName=Editor\n"
+                        + visibility_key + "=" + invalid_value + "\n",
                     )
                     metadata = load_desktop_metadata(
                         self.apps, [self.directory], trusted_uid=os.getuid()
@@ -410,11 +410,11 @@ class DesktopEntryMetadataTests(unittest.TestCase):
     def test_scan_stops_enumerating_as_soon_as_entry_limit_is_exceeded(self):
         self.write_entry(
             "org.example.Editor",
-            "[Desktop Entry]\\nType=Application\\nName=Editor\\n",
+            "[Desktop Entry]\nType=Application\nName=Editor\n",
         )
         self.write_entry(
             "org.example.Terminal",
-            "[Desktop Entry]\\nType=Application\\nName=Terminal\\n",
+            "[Desktop Entry]\nType=Application\nName=Terminal\n",
         )
         real_scandir = os.scandir
         observed = []

@@ -12,6 +12,7 @@ assert SPEC is not None and SPEC.loader is not None
 BENCHMARK = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(BENCHMARK)
 read_cpu_ticks = BENCHMARK.read_cpu_ticks
+calculate_cpu_busy_percent = BENCHMARK.calculate_cpu_busy_percent
 read_memory = BENCHMARK.read_memory
 read_processes = BENCHMARK.read_processes
 
@@ -28,6 +29,12 @@ class DesktopBenchmarkTests(unittest.TestCase):
             )
             self.assertEqual(read_memory(root), {"MemTotal": 1000, "MemAvailable": 400})
             self.assertEqual(read_cpu_ticks(root), (100, 45))
+
+    def test_cpu_percentage_rejects_non_monotonic_or_inconsistent_counters(self):
+        self.assertEqual(calculate_cpu_busy_percent(100, 40, 200, 90), 50.0)
+        self.assertIsNone(calculate_cpu_busy_percent(100, 40, 100, 40))
+        self.assertIsNone(calculate_cpu_busy_percent(100, 40, 200, 30))
+        self.assertIsNone(calculate_cpu_busy_percent(100, 40, 150, 100))
 
     def test_processes_report_pss_and_sort_by_it(self):
         with tempfile.TemporaryDirectory() as directory:

@@ -27,6 +27,20 @@ def read_cpu_ticks(proc_root: Path = PROC_ROOT) -> tuple[int, int]:
     idle = ticks[3] + (ticks[4] if len(ticks) > 4 else 0)
     return sum(ticks), idle
 
+def calculate_cpu_busy_percent(
+    total_before: int, idle_before: int, total_after: int, idle_after: int
+) -> float | None:
+    """Return a valid CPU percentage, or None for inconsistent counter deltas.
+
+    Linux documents the iowait counter as unreliable; it can decrease on some
+    systems. Do not turn such samples into misleading values above 100%.
+    """
+    total_delta = total_after - total_before
+    idle_delta = idle_after - idle_before
+    if total_delta <= 0 or idle_delta < 0 or idle_delta > total_delta:
+        return None
+    return round(100.0 * (total_delta - idle_delta) / total_delta, 2)
+
 
 def _read_kib_metric(path: Path, metric: str) -> int | None:
     try:
@@ -82,12 +96,8 @@ def main() -> int:
     total_after, idle_after = read_cpu_ticks()
     memory_after = read_memory()
 
-    total_delta = total_after - total_before
-    idle_delta = idle_after - idle_before
-    cpu_busy_percent = (
-        round(100.0 * (total_delta - idle_delta) / total_delta, 2)
-        if total_delta > 0
-        else None
+    cpu_busy_percent = calculate_cpu_busy_percent(
+        total_before, idle_before, total_after, idle_after
     )
 
     result = {
@@ -104,6 +114,7 @@ def main() -> int:
             "System-wide CPU includes kernel and background activity.",
             "PSS apportions shared pages; RSS counts shared pages in every process.",
             "PSS is omitted for processes whose smaps_rollup cannot be read.",
+            "CPU percentage is omitted when counters are non-monotonic or inconsistent.",
             "Compare candidates only under identical VM, display, and workload conditions.",
         ],
     }

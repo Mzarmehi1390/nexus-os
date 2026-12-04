@@ -76,14 +76,17 @@ class LauncherController:
             visible_count=len(self._entries),
         )
 
-    def refresh(self) -> tuple[LauncherEntry, ...]:
-        """Refresh catalog and filters atomically after all reads succeed."""
+    def refresh(self, *, refresh_categories: bool = True) -> tuple[LauncherEntry, ...]:
+        """Refresh visible entries; reload category metadata only on catalog refresh."""
         previous_id = self.selected_entry.desktop_id if self.selected_entry else None
         previous_index = self._selected_index
 
         # Build the complete next snapshot locally. A storage/catalog failure
         # must not leave categories, filters, or selection half-updated.
-        categories = self._build_categories(self._service.list_categories())
+        categories = (
+            self._build_categories(self._service.list_categories())
+            if refresh_categories else self._categories
+        )
         canonical_categories = {
             normalize_search_text(value): value for value in categories
         }
@@ -125,7 +128,7 @@ class LauncherController:
         previous = self._query
         self._query = query
         try:
-            return self.refresh()
+            return self.refresh(refresh_categories=False)
         except Exception:
             self._query = previous
             raise
@@ -144,7 +147,7 @@ class LauncherController:
         previous = self._category
         self._category = canonical
         try:
-            return self.refresh()
+            return self.refresh(refresh_categories=False)
         except Exception:
             self._category = previous
             raise
@@ -158,7 +161,7 @@ class LauncherController:
         self._category = self.ALL_CATEGORIES
         self._favorites_only = False
         try:
-            return self.refresh()
+            return self.refresh(refresh_categories=False)
         except Exception:
             self._query, self._category, self._favorites_only = previous
             raise
@@ -171,7 +174,7 @@ class LauncherController:
         previous = self._favorites_only
         self._favorites_only = enabled
         try:
-            return self.refresh()
+            return self.refresh(refresh_categories=False)
         except Exception:
             self._favorites_only = previous
             raise
@@ -201,7 +204,7 @@ class LauncherController:
             query, canonical, favorites_only
         )
         try:
-            return self.refresh()
+            return self.refresh(refresh_categories=False)
         except Exception:
             self._query, self._category, self._favorites_only = previous
             raise
@@ -253,7 +256,7 @@ class LauncherController:
             return self.entries
         self._service.set_favorite(selected.desktop_id, not selected.favorite)
         try:
-            return self.refresh()
+            return self.refresh(refresh_categories=False)
         except Exception:
             # Keep persisted preferences and the visible controller state in sync.
             self._service.set_favorite(selected.desktop_id, selected.favorite)

@@ -189,6 +189,18 @@ class LauncherControllerTests(unittest.TestCase):
             ["org.nexus.Terminal"],
         )
 
+    def test_filter_changes_reuse_category_snapshot_until_explicit_refresh(self):
+        with patch.object(self.service, "list_categories", wraps=self.service.list_categories) as categories:
+            self.controller.set_query("terminal")
+            self.controller.set_category("System")
+            self.controller.set_favorites_only(False)
+            self.controller.clear_filters()
+        categories.assert_not_called()
+
+        self.service._applications["org.nexus.Settings"] = ("/usr/bin/true",)
+        self.service._categories["org.nexus.Settings"] = "Utilities"
+        self.controller.refresh()
+        self.assertIn("Utilities", self.controller.categories)
     def test_refresh_updates_categories_when_catalog_changes(self):
         self.service._applications["org.nexus.Settings"] = ("/usr/bin/true",)
         self.service._categories["org.nexus.Settings"] = "Utilities"

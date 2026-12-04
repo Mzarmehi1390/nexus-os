@@ -99,6 +99,16 @@ class PackageServiceTests(unittest.TestCase):
         self.assertEqual(len(message), 240)
         self.assertEqual(message, "safe " + ("x" * 235))
 
+    def test_error_message_bounds_scanning_of_discarded_characters(self):
+        class LargeControlErrorPreviewService:
+            def preview(self, operation, packages):
+                raise PackageManagerError(("\\x00" * 1000000) + "visible")
+
+        response = json.loads(
+            PackageService(LargeControlErrorPreviewService()).handle(self.make_request())
+        )
+        self.assertEqual(response["error"]["message"], "")
+
     def test_invalid_request_id_is_not_reflected(self):
         for candidate in ("not-a-uuid", "A" * 10000, "123e4567-e89b-12d3-a456-426614174000\\n"):
             message = json.dumps({

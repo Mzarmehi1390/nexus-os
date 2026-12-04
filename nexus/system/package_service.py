@@ -27,7 +27,9 @@ MAX_ERROR_MESSAGE_CHARS = 240
 def _safe_error_message(message: str) -> str:
     """Keep untrusted protocol details from injecting terminal/UI controls."""
     safe_chars: list[str] = []
-    for char in message:
+    # Bound scanning as well as output: a huge run of discarded controls or
+    # whitespace must not force a full traversal of an adapter-supplied string.
+    for char in message[: MAX_ERROR_MESSAGE_CHARS * 4]:
         category = unicodedata.category(char)
         if char.isspace():
             if safe_chars and safe_chars[-1] != " ":

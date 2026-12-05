@@ -303,6 +303,16 @@ class LauncherServiceTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.launcher.set_favorite([], True)
 
+    def test_oversized_favorites_are_rejected_before_creating_config(self):
+        applications = {
+            f"{index:03d}" + ("x" * 125): ("/usr/bin/true",)
+            for index in range(300)
+        }
+        launcher = LauncherService(applications, Path(self.temporary.name) / "not-created")
+        with self.assertRaisesRegex(PreferenceError, "exceed the safety limit"):
+            launcher._write_favorites(set(applications))
+        self.assertFalse(launcher.config_home.exists())
+
     def test_favorites_growth_after_stat_is_still_bounded(self):
         self.launcher.directory.mkdir()
         self.launcher.favorites_path.write_text("[]" + (" " * (32 * 1024)), encoding="utf-8")

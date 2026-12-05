@@ -144,6 +144,9 @@ class LauncherService:
             os.close(directory_fd)
 
     def _write_favorites(self, favorites: set[str]) -> None:
+        payload = (json.dumps(sorted(favorites), ensure_ascii=False) + "\n").encode("utf-8")
+        if len(payload) > _MAX_FAVORITES_BYTES:
+            raise PreferenceError("Launcher favorites exceed the safety limit")
         directory_fd = self._open_favorites_directory(create=True)
         if directory_fd is None:
             raise PreferenceError("Launcher config directory is unavailable")
@@ -153,10 +156,9 @@ class LauncherService:
         try:
             flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_CLOEXEC", 0) | getattr(os, "O_NOFOLLOW", 0)
             descriptor = os.open(temporary_name, flags, 0o600, dir_fd=directory_fd)
-            with os.fdopen(descriptor, "w", encoding="utf-8") as stream:
+            with os.fdopen(descriptor, "wb") as stream:
                 descriptor = -1
-                json.dump(sorted(favorites), stream, ensure_ascii=False)
-                stream.write("\n")
+                stream.write(payload)
                 stream.flush()
                 os.fsync(stream.fileno())
             os.replace(temporary_name, "launcher-favorites.json", src_dir_fd=directory_fd, dst_dir_fd=directory_fd)

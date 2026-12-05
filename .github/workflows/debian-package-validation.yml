@@ -8,6 +8,7 @@ on:
       - "scripts/validate-debian-sources.sh"
       - "upstream/debian-source-packages.txt"
       - ".github/workflows/debian-package-validation.yml"
+      - ".github/workflows/acquire-debian-sources.yml"
   push:
     branches:
       - engineering/bootable-live-image
@@ -17,6 +18,7 @@ on:
       - "scripts/validate-debian-sources.sh"
       - "upstream/debian-source-packages.txt"
       - ".github/workflows/debian-package-validation.yml"
+      - ".github/workflows/acquire-debian-sources.yml"
 
 permissions:
   contents: read
@@ -35,4 +37,4 @@ jobs:
             -v "$GITHUB_WORKSPACE:/workspace:ro" \
             -w /workspace \
             debian:trixie \
-            bash -lc 'for f in /etc/apt/sources.list.d/*.sources; do [ -f "$f" ] && sed -i -E "s/^Types: deb$/Types: deb deb-src/; s/^Components: (.*)$/\\1 contrib non-free non-free-firmware/" "$f"; done; bash scripts/validate-debian-packages.sh; bash scripts/validate-debian-sources.sh'
+            bash -lc 'for f in /etc/apt/sources.list.d/*.sources; do [ -f "$f" ] && sed -i -E "s/^Types: deb$/Types: deb deb-src/; s/^Components: .*/Components: main contrib non-free non-free-firmware/" "$f"; done; bash scripts/validate-debian-packages.sh; bash scripts/validate-debian-sources.sh'

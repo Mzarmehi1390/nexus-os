@@ -50,6 +50,7 @@ jobs:
         run: |
           set -Eeuo pipefail
           sudo test -r /usr/share/OVMF/OVMF_CODE.fd
+          rm -f /tmp/nexus-qemu-monitor
           qemu-system-x86_64 \
             -machine q35 \
             -accel tcg,thread=multi \
@@ -58,10 +59,11 @@ jobs:
             -smp 4 \
             -bios /usr/share/OVMF/OVMF_CODE.fd \
             -cdrom "$ISO_PATH" \
-            -boot d \
+            -vga std \
+            -boot order=d,menu=on \
             -display none \
             -serial file:build/iso/serial.log \
-            -monitor unix:/tmp/nexus-qemu-monitor,server,nowait \
+            -monitor unix:/tmp/nexus-qemu-monitor,server=on,wait=off \
             -no-reboot \
             -no-shutdown             >/tmp/nexus-qemu.log 2>&1 &
           qemu_pid=$!
@@ -80,7 +82,11 @@ jobs:
             if [[ -S /tmp/nexus-qemu-monitor ]]; then break; fi
             sleep 1
           done
-          test -S /tmp/nexus-qemu-monitor
+          if [[ ! -S /tmp/nexus-qemu-monitor ]]; then
+            cat /tmp/nexus-qemu.log
+            echo "QEMU monitor socket was not created." >&2
+            exit 1
+          fi
 
           # Observe the guest for up to four minutes, then capture its framebuffer.
           sleep 240

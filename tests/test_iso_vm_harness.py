@@ -97,7 +97,8 @@ class IsoVmHarnessTests(unittest.TestCase):
         fake_kvm = self.root / "not-a-device"
         fake_kvm.write_text("not KVM", encoding="utf-8")
         env = os.environ.copy()
-        env["PATH"] = f"{self.bin}:{env['PATH']}"
+        env["PATH"] = str(self.bin)
+        env["NEXUS_TEST_SHA256SUM"] = shutil.which("sha256sum") or ""
         env["NEXUS_QEMU_ARGS"] = str(self.args_file)
         env["NEXUS_KVM_DEVICE"] = str(fake_kvm)
         result = subprocess.run(

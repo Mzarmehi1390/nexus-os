@@ -70,6 +70,7 @@ the same checklist above and additionally verify:
 - [ ] NetworkManager applet starts when a network device is available.
 - [ ] Screen capture tools `grim` and `slurp` are present; validate capture
       interactively without treating package presence as proof of portal support.
+- [ ] After a portal request, `busctl --user status org.freedesktop.portal.Desktop` shows the portal service; verify a real application file chooser or screen-sharing request reaches the expected GTK/WLR backend.
 - [ ] Log out and back in once to check session restart behavior.
 - [ ] Open Persian/Arabic-script text in a GTK app and browser; verify glyph coverage and right-to-left text ordering (font presence alone is not proof of correct shaping or layout).
 

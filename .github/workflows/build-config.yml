@@ -56,6 +56,8 @@ jobs:
           session_file=/tmp/labwc-root/usr/share/wayland-sessions/labwc.desktop
           test -s "$session_file"
           grep -Eq '^Exec=labwc([[:space:]]|$)' "$session_file"
+          portal_config=/tmp/labwc-root/usr/share/xdg-desktop-portal/labwc-portals.conf
+          test -s "$portal_config"
 
           python3 - <<'PY'
           import ast

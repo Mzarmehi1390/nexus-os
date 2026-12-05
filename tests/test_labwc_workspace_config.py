@@ -38,6 +38,20 @@ class LabwcWorkspaceConfigTests(unittest.TestCase):
             {"labwc", "lightdm", "lightdm-gtk-greeter", "xorg"}.issubset(packages)
         )
 
+    def test_portal_frontends_are_part_of_the_labwc_candidate(self):
+        packages = {
+            line.strip()
+            for line in PACKAGE_LIST_PATH.read_text(encoding="utf-8").splitlines()
+            if line.strip() and not line.lstrip().startswith("#")
+        }
+        self.assertTrue(
+            {
+                "xdg-desktop-portal",
+                "xdg-desktop-portal-wlr",
+                "xdg-desktop-portal-gtk",
+            }.issubset(packages)
+        )
+
     def test_policykit_agent_is_installed_and_started_in_labwc_session(self):
         packages = {
             line.strip()

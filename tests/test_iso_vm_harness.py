@@ -143,5 +143,20 @@ class IsoVmHarnessTests(unittest.TestCase):
         self.assertFalse(self.args_file.exists())
 
 
+    def test_missing_qemu_binary_is_reported_before_startup(self):
+        (self.bin / "qemu-system-x86_64").unlink()
+        result = self._run()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Required tool missing: qemu-system-x86_64", result.stderr)
+        self.assertFalse(self.args_file.exists())
+
+    def test_missing_xorriso_binary_is_reported_before_startup(self):
+        (self.bin / "xorriso").unlink()
+        result = self._run()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Required tool missing: xorriso", result.stderr)
+        self.assertFalse(self.args_file.exists())
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -48,6 +48,8 @@ def load_trusted_catalog(
     uninstalled optional catalog differently from an unsafe catalog.
     """
     catalog_path = Path(path)
+    if not catalog_path.is_absolute():
+        raise ActionError("Application catalog path must be absolute")
     try:
         before = catalog_path.lstat()
         if not stat.S_ISREG(before.st_mode):

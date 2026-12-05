@@ -36,6 +36,10 @@ class TrustedApplicationCatalogTests(unittest.TestCase):
         with self.assertRaises(ActionError):
             _read_bounded(io.BytesIO(payload))
 
+    def test_rejects_relative_catalog_path(self):
+        with self.assertRaisesRegex(ActionError, "path must be absolute"):
+            load_trusted_catalog("relative/applications.json", trusted_uid=self.owner)
+
     def test_loads_fixed_argument_arrays(self):
         self.write_catalog(self.valid_document())
         result = load_trusted_catalog(self.path, trusted_uid=self.owner)

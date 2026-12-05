@@ -116,9 +116,8 @@ jobs:
             exit 1
           fi
 
-          # Capture the firmware boot menu, explicitly select the default live entry,
-          # then require visible guest-screen progress rather than accepting any
-          # non-empty framebuffer (which could merely be the boot menu).
+          # Capture the firmware boot menu, select the default live entry,
+          # then require visible guest-screen progress beyond that menu.
           python3 - <<'PY'
           import socket
           import time
@@ -152,10 +151,11 @@ jobs:
           from PIL import Image, ImageChops, ImageStat
           menu = Image.open("build/iso/boot-menu.ppm").convert("RGB")
           guest = Image.open("build/iso/boot-screen.ppm").convert("RGB")
-          if menu.size != guest.size:
-              raise SystemExit(f"Framebuffer dimensions changed: {menu.size} -> {guest.size}")
+          # UEFI/GRUB and the Linux framebuffer can use different resolutions.
+          # Normalize only for comparison; preserve the original evidence images.
+          menu_aligned = menu.resize(guest.size, Image.Resampling.BILINEAR)
           stats = ImageStat.Stat(guest)
-          difference = ImageStat.Stat(ImageChops.difference(menu, guest)).mean
+          difference = ImageStat.Stat(ImageChops.difference(menu_aligned, guest)).mean
           mean_difference = sum(difference) / 3
           if max(stats.stddev) < 3:
               raise SystemExit("Framebuffer is blank; guest boot not accepted.")

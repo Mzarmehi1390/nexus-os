@@ -1,6 +1,6 @@
 import os
-import subprocess
 import shutil
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -17,6 +17,8 @@ class IsoVmHarnessTests(unittest.TestCase):
         self.root = Path(self.temp.name)
         self.bin = self.root / "bin"
         self.bin.mkdir()
+        self.bash = shutil.which("bash")
+        self.assertIsNotNone(self.bash, "bash is required to run the ISO harness tests")
         self.iso = self.root / "candidate.iso"
         self.iso.write_bytes(b"test iso payload")
         self.args_file = self.root / "qemu-args"
@@ -43,7 +45,7 @@ class IsoVmHarnessTests(unittest.TestCase):
         env["NEXUS_QEMU_ARGS"] = str(self.args_file)
         image = self.iso if iso is None else Path(iso)
         return subprocess.run(
-            ["bash", str(HARNESS), *args, str(image)],
+            [self.bash, str(HARNESS), *args, str(image)],
             text=True,
             capture_output=True,
             env=env,
@@ -102,7 +104,7 @@ class IsoVmHarnessTests(unittest.TestCase):
         env["NEXUS_QEMU_ARGS"] = str(self.args_file)
         env["NEXUS_KVM_DEVICE"] = str(fake_kvm)
         result = subprocess.run(
-            ["bash", str(HARNESS), str(self.iso)],
+            [self.bash, str(HARNESS), str(self.iso)],
             text=True,
             capture_output=True,
             env=env,

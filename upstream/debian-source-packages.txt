@@ -1,0 +1,37 @@
+# Debian 13 (trixie) source package names.
+# Enable matching deb-src entries in signed Debian repositories before fetching.
+linux
+systemd
+mesa
+wayland
+libinput
+plasma-workspace
+plasma-desktop
+kwin
+dolphin
+konsole
+kate
+spectacle
+systemsettings
+plasma-nm
+plasma-pa
+plasma-discover
+plasma-systemmonitor
+network-manager
+pipewire
+wireplumber
+bluez
+fwupd
+flatpak
+ostree
+polkit
+apparmor
+nftables
+cryptsetup
+live-build
+debian-installer
+podman
+buildah
+qemu
+libvirt
+wine

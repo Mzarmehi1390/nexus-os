@@ -1,0 +1,82 @@
+import os
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+
+
+ROOT = Path(__file__).parents[1]
+HARNESS = ROOT / "scripts/test-iso-vm.sh"
+
+
+class IsoVmHarnessTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+        self.bin = self.root / "bin"
+        self.bin.mkdir()
+        self.iso = self.root / "candidate.iso"
+        self.iso.write_bytes(b"test iso payload")
+        self.args_file = self.root / "qemu-args"
+        self._stub("xorriso", "exit 0\\n")
+        self._stub(
+            "qemu-system-x86_64",
+            'printf \'%s\\n\' "$@" > "$NEXUS_QEMU_ARGS"\\n',
+        )
+
+    def _stub(self, name, body):
+        path = self.bin / name
+        path.write_text("#!/bin/sh\\n" + body, encoding="utf-8")
+        path.chmod(0o755)
+
+    def _run(self, *args):
+        env = os.environ.copy()
+        env["PATH"] = f"{self.bin}:{env['PATH']}"
+        env["NEXUS_QEMU_ARGS"] = str(self.args_file)
+        return subprocess.run(
+            ["bash", str(HARNESS), *args, str(self.iso)],
+            text=True,
+            capture_output=True,
+            env=env,
+            check=False,
+        )
+
+    def test_default_run_uses_disposable_cdrom_without_virtual_disk(self):
+        result = self._run()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        args = self.args_file.read_text(encoding="utf-8").splitlines()
+        self.assertIn("-cdrom", args)
+        self.assertIn(str(self.iso), args)
+        self.assertIn("-m", args)
+        self.assertIn("4096", args)
+        self.assertIn("-smp", args)
+        self.assertIn("2", args)
+        self.assertIn("-no-reboot", args)
+        self.assertNotIn("-drive", args)
+        self.assertNotIn("-hda", args)
+        self.assertNotIn("-hdb", args)
+
+    def test_invalid_memory_is_rejected_before_qemu_starts(self):
+        result = self._run("--memory-mib", "512")
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("Memory must be >= 1024 MiB", result.stderr)
+        self.assertFalse(self.args_file.exists())
+
+    def test_invalid_cpu_count_is_rejected_before_qemu_starts(self):
+        result = self._run("--cpus", "33")
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("CPU count must be 1..32", result.stderr)
+        self.assertFalse(self.args_file.exists())
+
+    def test_bad_adjacent_checksum_prevents_qemu_start(self):
+        self.iso.with_name(self.iso.name + ".sha256").write_text(
+            "0" * 64 + "  candidate.iso\\n", encoding="utf-8"
+        )
+        result = self._run()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertFalse(self.args_file.exists())
+
+
+if __name__ == "__main__":
+    unittest.main()

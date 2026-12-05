@@ -2,6 +2,13 @@ name: Acquire Debian source packages
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - engineering/bootable-live-image
+    paths:
+      - "upstream/debian-source-packages.txt"
+      - "scripts/fetch-debian-sources.sh"
+      - ".github/workflows/acquire-debian-sources.yml"
 
 permissions:
   contents: read
@@ -16,6 +23,7 @@ jobs:
           ref: engineering/bootable-live-image
       - name: Download signed Debian Trixie source packages
         run: |
+          mkdir -p "$RUNNER_TEMP/debian-sources"
           docker run --rm \
             -v "$GITHUB_WORKSPACE:/workspace:ro" \
             -v "$RUNNER_TEMP/debian-sources:/output" \
@@ -26,7 +34,7 @@ jobs:
               for f in /etc/apt/sources.list.d/*.sources; do
                 [ -f "$f" ] || continue
                 sed -i -E \
-                  "s/^Types: deb$/Types: deb deb-src/; s/^Components: (.*)$/\\1 contrib non-free non-free-firmware/" \
+                  "s/^Types: deb$/Types: deb deb-src/; s/^Components: .*/Components: main contrib non-free non-free-firmware/" \
                   "$f"
               done
               bash scripts/fetch-debian-sources.sh /output

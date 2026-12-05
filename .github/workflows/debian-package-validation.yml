@@ -1,0 +1,32 @@
+name: Debian package validation
+
+on:
+  pull_request:
+    paths:
+      - "config/package-lists/**"
+      - "scripts/validate-debian-packages.sh"
+      - ".github/workflows/debian-package-validation.yml"
+  push:
+    branches:
+      - engineering/bootable-live-image
+    paths:
+      - "config/package-lists/**"
+      - "scripts/validate-debian-packages.sh"
+      - ".github/workflows/debian-package-validation.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  resolve-packages:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out Nexus OS
+        uses: actions/checkout@v4
+      - name: Resolve package profiles in Debian 13
+        run: |
+          docker run --rm \
+            -v "$GITHUB_WORKSPACE:/workspace:ro" \
+            -w /workspace \
+            debian:trixie \
+            bash scripts/validate-debian-packages.sh

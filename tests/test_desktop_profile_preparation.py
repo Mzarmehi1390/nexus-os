@@ -20,6 +20,10 @@ class DesktopProfilePreparationTests(unittest.TestCase):
         (root / "config" / "includes.chroot" / "marker").write_text("shared\n", encoding="utf-8")
         (root / "scripts").mkdir()
         (root / "scripts" / "build-iso.sh").write_text("#!/bin/sh\n", encoding="utf-8")
+        (root / "nexus" / "desktop").mkdir(parents=True)
+        (root / "nexus" / "__init__.py").write_text('"""Nexus."""\n', encoding="utf-8")
+        (root / "nexus" / "desktop" / "__init__.py").write_text('"""Desktop."""\n', encoding="utf-8")
+        (root / "nexus" / "desktop" / "canonical.py").write_text("VALUE = 42\n", encoding="utf-8")
         (root / "profiles" / "labwc" / "includes.chroot").mkdir(parents=True)
         (root / "profiles" / "labwc" / "includes.chroot" / "profile-marker").write_text(
             "labwc\n", encoding="utf-8"
@@ -47,7 +51,17 @@ class DesktopProfilePreparationTests(unittest.TestCase):
             autostart = output / "config/includes.chroot/etc/skel/.config/labwc/autostart"
             self.assertTrue(autostart.stat().st_mode & 0o111)
             self.assertTrue((output / "scripts/build-iso.sh").is_file())
-            self.assertTrue((root / "config/includes.chroot/profile-marker").exists() is False)
+            canonical = output / "config/includes.chroot/usr/lib/python3/dist-packages/nexus"
+            self.assertEqual((canonical / "desktop/canonical.py").read_text(), "VALUE = 42\n")
+            self.assertFalse((root / "config/includes.chroot/profile-marker").exists())
+
+    def test_rejects_profile_overlay_shadowing_canonical_package(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            root = self.make_repo(Path(temp) / "repo")
+            shadow = root / "profiles/labwc/includes.chroot/usr/lib/python3/dist-packages/nexus"
+            shadow.mkdir(parents=True)
+            with self.assertRaises(ProfileError):
+                prepare_profile(root, "labwc", Path(temp) / "out")
 
     def test_rejects_output_inside_repository(self) -> None:
         with tempfile.TemporaryDirectory() as temp:

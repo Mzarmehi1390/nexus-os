@@ -2,7 +2,9 @@
 """Prepare an isolated live-build tree for one desktop candidate profile.
 
 The repository's active config tree is never modified. The destination must be
-outside the repository and must not already contain files.
+outside the repository and must not already contain files. Nexus Python
+packages are staged from the canonical top-level nexus/ source tree; profiles
+contain only profile-specific configuration and UI entrypoints.
 """
 from __future__ import annotations
 
@@ -47,6 +49,7 @@ def prepare_profile(repo_root: Path, profile: str, output: Path) -> Path:
     repo_root = repo_root.resolve(strict=True)
     source_config = repo_root / "config"
     source_auto = repo_root / "auto"
+    source_nexus = repo_root / "nexus"
     build_script = repo_root / "scripts" / "build-iso.sh"
     profile_root = repo_root / "profiles" / profile
     manifest = profile_root / "packages.list.chroot"
@@ -54,6 +57,8 @@ def prepare_profile(repo_root: Path, profile: str, output: Path) -> Path:
 
     if not source_config.is_dir() or not source_auto.is_dir() or not build_script.is_file():
         raise ProfileError("repository is missing config/, auto/, or scripts/build-iso.sh")
+    if not source_nexus.is_dir():
+        raise ProfileError("repository is missing canonical nexus/ source tree")
     packages = read_manifest(manifest)
     if profile_overlay.exists() and not profile_overlay.is_dir():
         raise ProfileError(f"profile overlay must be a directory: {profile_overlay}")
@@ -80,12 +85,22 @@ def prepare_profile(repo_root: Path, profile: str, output: Path) -> Path:
                 destination / "config" / "includes.chroot",
                 dirs_exist_ok=True,
             )
-            autostart = (
-                destination / "config" / "includes.chroot"
-                / "etc" / "skel" / ".config" / profile / "autostart"
-            )
-            if autostart.is_file():
-                autostart.chmod(autostart.stat().st_mode | 0o111)
+        canonical_target = (
+            destination / "config" / "includes.chroot"
+            / "usr" / "lib" / "python3" / "dist-packages" / "nexus"
+        )
+        canonical_target.parent.mkdir(parents=True, exist_ok=True)
+        if canonical_target.exists():
+            raise ProfileError("profile overlay must not shadow the canonical Nexus Python package")
+        shutil.copytree(source_nexus, canonical_target, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+
+        autostart = (
+            destination / "config" / "includes.chroot"
+            / "etc" / "skel" / ".config" / profile / "autostart"
+        )
+        if autostart.is_file():
+            autostart.chmod(autostart.stat().st_mode | 0o111)
+
         package_dir = destination / "config" / "package-lists"
         package_dir.mkdir(parents=True, exist_ok=True)
         (package_dir / f"nexus-{profile}.list.chroot").write_text(

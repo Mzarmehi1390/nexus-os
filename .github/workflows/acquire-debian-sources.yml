@@ -41,6 +41,10 @@ jobs:
               done
               bash scripts/fetch-debian-sources.sh /output
             '
+      - name: Verify every downloaded source file checksum
+        run: |
+          cd "$RUNNER_TEMP/debian-sources"
+          sha256sum --check --strict SHA256SUMS
       - name: Upload source archives and checksums
         uses: actions/upload-artifact@v4
         with:

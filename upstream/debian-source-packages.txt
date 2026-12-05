@@ -24,7 +24,7 @@ bluez
 fwupd
 flatpak
 ostree
-polkit
+policykit-1
 apparmor
 nftables
 cryptsetup

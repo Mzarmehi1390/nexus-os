@@ -39,6 +39,7 @@ jobs:
       - name: Verify exactly one ISO and record checksum
         id: iso
         run: |
+          set -Eeuo pipefail
           mapfile -t images < <(find build/iso -type f -name '*.iso')
           test "${#images[@]}" -eq 1
           echo "path=${images[0]}" >> "$GITHUB_OUTPUT"
@@ -51,44 +52,38 @@ jobs:
           set -Eeuo pipefail
           command -v qemu-system-x86_64
           qemu-system-x86_64 --version
+
           OVMF_CODE="$(find /usr/share -type f -name 'OVMF_CODE*.fd' -print -quit)"
           if [[ -z "$OVMF_CODE" ]]; then
             echo "No OVMF_CODE firmware image found under /usr/share." >&2
-            find /usr/share -iname '*ovmf*' -o -iname '*edk2*' | head -100 >&2 || true
+            find /usr/share \( -iname '*ovmf*' -o -iname '*edk2*' \) -print | head -100 >&2 || true
             exit 1
           fi
           echo "Using UEFI firmware: $OVMF_CODE"
-          OVMF_VARS="$(find /usr/share -type f -name 'OVMF_VARS*.fd' -print -quit || true)"
-          if [[ -n "$OVMF_VARS" ]]; then
-            cp "$OVMF_VARS" build/iso/OVMF_VARS.fd
-          fi
-          rm -f /tmp/nexus-qemu-monitor /tmp/nexus-qemu.pid /tmp/nexus-qemu.log
-          qemu_args=(
-            -machine q35
-            -accel tcg,thread=multi
-            -cpu max
-            -m 4096
-            -smp 4
-            -drive "if=pflash,format=raw,readonly=on,file=$OVMF_CODE"
-            -drive "file=$ISO_PATH,media=cdrom,readonly=on"
-            -vga std
-            -boot order=d,menu=on
-            -display none
-            -serial file:build/iso/serial.log
-            -monitor unix:/tmp/nexus-qemu-monitor,server=on,wait=off
-            -D build/iso/qemu-debug.log
-            -d guest_errors
-            -pidfile /tmp/nexus-qemu.pid
-          )
-          if [[ -n "$OVMF_VARS" ]]; then
-            qemu_args+=( -drive "if=pflash,format=raw,file=$PWD/build/iso/OVMF_VARS.fd" )
-          fi
-          qemu-system-x86_64 "${qemu_args[@]}" -daemonize
+
+          rm -f /tmp/nexus-qemu-monitor /tmp/nexus-qemu.pid
+          qemu-system-x86_64 \
+            -machine q35 \
+            -accel tcg,thread=multi \
+            -cpu max \
+            -m 4096 \
+            -smp 4 \
+            -bios "$OVMF_CODE" \
+            -drive "file=$ISO_PATH,media=cdrom,readonly=on" \
+            -vga std \
+            -boot order=d,menu=on \
+            -display none \
+            -serial file:build/iso/serial.log \
+            -monitor unix:/tmp/nexus-qemu-monitor,server=on,wait=off \
+            -D build/iso/qemu-debug.log \
+            -d guest_errors \
+            -pidfile /tmp/nexus-qemu.pid \
+            -daemonize
+
           if [[ ! -s /tmp/nexus-qemu.pid ]]; then
             echo "QEMU failed to create its PID file." >&2
             exit 1
           fi
-          # QEMU runs in the background; capture startup and guest diagnostics.
           qemu_pid="$(cat /tmp/nexus-qemu.pid)"
           cleanup() {
             kill "$qemu_pid" 2>/dev/null || true
@@ -115,68 +110,8 @@ jobs:
           # Observe the guest for up to four minutes, then capture its framebuffer.
           sleep 240
           python3 - <<'PY'
-          import socket, time
-          s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-          s.connect("/tmp/nexus-qemu-monitor")
-          time.sleep(1)
-          s.recv(4096)
-          s.sendall(b"screendump build/iso/boot-screen.ppm\\n")
-          time.sleep(3)
-          s.close()
-          PY
-          test -s build/iso/boot-screen.ppm
-          python3 - <<'PY'
-          from PIL import Image, ImageStat
-          image = Image.open("build/iso/boot-screen.ppm").convert("RGB")
-          stats = ImageStat.Stat(image)
-          if max(stats.stddev) < 3:
-              raise SystemExit("Framebuffer appears blank; boot test not accepted.")
-          print(f"Framebuffer captured: {image.size}, channel stddev={stats.stddev}")
-          PY
-            -machine q35 \
-            -accel tcg,thread=multi \
-            -cpu max \
-            -m 4096 \
-            -smp 4 \
-            -drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE.fd \
-            -drive file="$ISO_PATH",media=cdrom,readonly=on \
-            -vga std \
-            -boot order=d,menu=on \
-            -display none \
-            -serial file:build/iso/serial.log \
-            -monitor unix:/tmp/nexus-qemu-monitor,server=on,wait=off \
-            -D build/iso/qemu-debug.log \
-            -d guest_errors \
-            -pidfile /tmp/nexus-qemu.pid \
-            -daemonize
-          cleanup() {
-            if [[ -s /tmp/nexus-qemu.pid ]]; then
-              kill "$(cat /tmp/nexus-qemu.pid)" 2>/dev/null || true
-            fi
-          }
-          trap cleanup EXIT
-
-          for attempt in $(seq 1 300); do
-            if [[ -S /tmp/nexus-qemu-monitor ]]; then break; fi
-            if [[ -s /tmp/nexus-qemu.pid ]] && ! kill -0 "$(cat /tmp/nexus-qemu.pid)" 2>/dev/null; then
-              echo "QEMU exited during startup." >&2
-              cat build/iso/qemu-debug.log 2>/dev/null || true
-              cat build/iso/serial.log 2>/dev/null || true
-              exit 1
-            fi
-            sleep 1
-          done
-          if [[ ! -S /tmp/nexus-qemu-monitor ]]; then
-            echo "QEMU monitor socket was not created." >&2
-            cat build/iso/qemu-debug.log 2>/dev/null || true
-            cat build/iso/serial.log 2>/dev/null || true
-            exit 1
-          fi
-
-          # Observe the guest for up to four minutes, then capture its framebuffer.
-          sleep 240
-          python3 - <<'PY'
-          import socket, time
+          import socket
+          import time
           s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
           s.connect("/tmp/nexus-qemu-monitor")
           time.sleep(1)
@@ -204,7 +139,6 @@ jobs:
             build/iso/SHA256SUMS
             build/iso/serial.log
             build/iso/boot-screen.ppm
-            /tmp/nexus-qemu.log
             build/iso/qemu-debug.log
           if-no-files-found: warn
           retention-days: 30

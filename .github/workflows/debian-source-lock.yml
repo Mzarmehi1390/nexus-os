@@ -1,0 +1,49 @@
+name: Resolve Debian source version lock
+
+on:
+  push:
+    branches:
+      - engineering/bootable-live-image
+    paths:
+      - "upstream/debian-source-packages.txt"
+      - "scripts/resolve-debian-source-lock.sh"
+      - ".github/workflows/debian-source-lock.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  resolve-source-lock:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Configure Git for repository object format
+        run: git config --global init.defaultObjectFormat sha256
+      - name: Check out Nexus OS
+        uses: actions/checkout@v4
+        with:
+          ref: engineering/bootable-live-image
+      - name: Resolve exact source versions from Debian 13
+        run: |
+          docker run --rm \
+            -v "$GITHUB_WORKSPACE:/workspace" \
+            -w /workspace \
+            debian:trixie \
+            bash -lc '
+              set -Eeuo pipefail
+              for f in /etc/apt/sources.list.d/*.sources; do
+                [ -f "$f" ] || continue
+                sed -i -E "s/^Types: deb$/Types: deb deb-src/; s/^Components: .*/Components: main contrib non-free non-free-firmware/" "$f"
+              done
+              apt-get update
+              bash scripts/resolve-debian-source-lock.sh build/source-lock
+            '
+      - name: Upload source version lock
+        uses: actions/upload-artifact@v4
+        with:
+          name: nexus-debian-trixie-source-version-lock
+          path: |
+            build/source-lock/SOURCE-LOCK.json
+            build/source-lock/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 90

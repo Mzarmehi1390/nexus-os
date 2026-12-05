@@ -132,7 +132,7 @@ jobs:
                   s.recv(4096)
               except socket.timeout:
                   pass
-              s.sendall(command.encode() + b"\\n")
+              s.sendall(command.encode() + bytes([10]))
               time.sleep(delay)
               try:
                   response = s.recv(4096)

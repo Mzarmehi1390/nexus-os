@@ -8,6 +8,10 @@ on:
       - "scripts/validate-debian-packages.sh"
       - "scripts/validate-debian-sources.sh"
       - "upstream/debian-source-packages.txt"
+      - "upstream/locks/**"
+      - "scripts/validate-debian-source-lock.py"
+      - "upstream/locks/**"
+      - "scripts/validate-debian-source-lock.py"
       - ".github/workflows/debian-package-validation.yml"
       - ".github/workflows/acquire-debian-sources.yml"
   push:
@@ -35,6 +39,8 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: engineering/bootable-live-image
+      - name: Validate committed Debian source version lock
+        run: python3 scripts/validate-debian-source-lock.py
       - name: Resolve package and source manifests in Debian 13
         run: |
           docker run --rm \

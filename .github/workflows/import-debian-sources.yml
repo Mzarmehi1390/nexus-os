@@ -1,6 +1,12 @@
 name: Import Debian source trees
 
 on:
+  push:
+    branches:
+      - engineering/bootable-live-image
+    paths:
+      - ".github/workflows/import-debian-sources.yml"
+      - "scripts/import-debian-sources.sh"
   workflow_dispatch:
     inputs:
       source_run_id:

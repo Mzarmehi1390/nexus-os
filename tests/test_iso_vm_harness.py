@@ -130,5 +130,18 @@ class IsoVmHarnessTests(unittest.TestCase):
         self.assertFalse(self.args_file.exists())
 
 
+    def test_non_numeric_memory_is_rejected_before_qemu_starts(self):
+        result = self._run("--memory-mib", "four-gigabytes")
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("Memory must be >= 1024 MiB", result.stderr)
+        self.assertFalse(self.args_file.exists())
+
+    def test_non_integer_cpu_count_is_rejected_before_qemu_starts(self):
+        result = self._run("--cpus", "2.5")
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("CPU count must be 1..32", result.stderr)
+        self.assertFalse(self.args_file.exists())
+
+
 if __name__ == "__main__":
     unittest.main()

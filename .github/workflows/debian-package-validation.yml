@@ -29,4 +29,4 @@ jobs:
             -v "$GITHUB_WORKSPACE:/workspace:ro" \
             -w /workspace \
             debian:trixie \
-            bash scripts/validate-debian-packages.sh
+            bash -lc 'for f in /etc/apt/sources.list.d/*.sources; do [ -f "$f" ] && sed -i -E "s/^Components: (.*)$/Components: \\1 contrib non-free non-free-firmware/" "$f"; done; bash scripts/validate-debian-packages.sh'

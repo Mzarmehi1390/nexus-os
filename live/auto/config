@@ -4,8 +4,8 @@ set -eu
 lb config noauto \
   --mode debian \
   --distribution trixie \
-  --architectures amd64 \
-  --binary-images iso-hybrid \
+  --architecture amd64 \
+  --binary-image iso-hybrid \
   --archive-areas "main contrib non-free non-free-firmware" \
   --bootloaders "grub-efi,syslinux" \
   --apt-recommends true \

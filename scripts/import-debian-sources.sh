@@ -56,4 +56,50 @@ done
   while IFS= read -r dsc; do sha256sum "$dsc"; done < <(printf '%s\n' "${DSC_FILES[@]}")
 } >> "$REPORT"
 
+cat > "$OUTPUT_DIR/build-provenance.py" <<'PY'
+#!/usr/bin/env python3
+import email.parser
+import json
+import pathlib
+import sys
+
+archive = pathlib.Path(sys.argv[1])
+output = pathlib.Path(sys.argv[2])
+records = []
+license_lines = ["Nexus OS upstream license-file presence audit", ""]
+for dsc in sorted(archive.glob("*.dsc")):
+    fields = email.parser.Parser().parsestr(dsc.read_text(errors="replace"))
+    source = (fields.get("Source") or "").split()[0]
+    version = fields.get("Version", "")
+    directory = output / dsc.stem
+    copyright_file = directory / "debian" / "copyright"
+    license_lines.append(
+        f"{source} {version}: " +
+        (f"FOUND ({copyright_file.relative_to(output)})" if copyright_file.is_file()
+         else "MISSING debian/copyright")
+    )
+    records.append({
+        "source_package": source,
+        "version": version,
+        "descriptor": dsc.name,
+        "descriptor_sha256": __import__("hashlib").sha256(dsc.read_bytes()).hexdigest(),
+        "extracted_directory": dsc.stem,
+        "debian_copyright_present": copyright_file.is_file(),
+    })
+
+if len(records) != 39:
+    raise SystemExit(f"Expected 39 provenance records, found {len(records)}")
+if any(not r["source_package"] or not r["version"] for r in records):
+    raise SystemExit("A source descriptor is missing Source or Version metadata")
+
+(output / "SOURCE-PROVENANCE.json").write_text(
+    json.dumps({"schema_version": 1, "source_count": len(records),
+                "sources": records}, indent=2) + "\\n"
+)
+(output / "LICENSE-AUDIT.txt").write_text("\\n".join(license_lines) + "\\n")
+print(f"Wrote provenance for {len(records)} Debian source packages")
+PY
+python3 "$OUTPUT_DIR/build-provenance.py" "$ARCHIVE_DIR" "$OUTPUT_DIR"
+rm "$OUTPUT_DIR/build-provenance.py"
+
 echo "Source extraction completed. Report: $REPORT"

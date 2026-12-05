@@ -36,6 +36,7 @@ jobs:
                 sed -i -E "s/^Types: deb$/Types: deb deb-src/; s/^Components: .*/Components: main contrib non-free non-free-firmware/" "$f"
               done
               apt-get update
+              apt-get install -y --no-install-recommends apt python3
               bash scripts/resolve-debian-source-lock.sh build/source-lock
             '
       - name: Upload source version lock

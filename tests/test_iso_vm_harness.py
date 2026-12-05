@@ -74,14 +74,14 @@ class IsoVmHarnessTests(unittest.TestCase):
 
         digest = hashlib.sha256(self.iso.read_bytes()).hexdigest()
         self.iso.with_name(self.iso.name + ".sha256").write_text(
-            f"{digest}  candidate.iso\\n", encoding="utf-8"
+            f"{digest}  candidate.iso\n", encoding="utf-8"
         )
         result = self._run()
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertTrue(self.args_file.exists())
 
     def test_xorriso_validation_failure_prevents_qemu_start(self):
-        self._stub("xorriso", "exit 7\\n")
+        self._stub("xorriso", "exit 7\n")
         result = self._run()
         self.assertNotEqual(result.returncode, 0)
         self.assertFalse(self.args_file.exists())

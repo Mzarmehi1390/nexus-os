@@ -24,6 +24,7 @@ class IsoVmHarnessTests(unittest.TestCase):
         self.args_file = self.root / "qemu-args"
         self._stub("xorriso", "exit 0\n")
         self._stub("dirname", 'case "$1" in */*) printf \'%s\\n\' "${1%/*}" ;; *) printf \'.\\n\' ;; esac\n')
+        self._stub("basename", 'exec /usr/bin/basename "$@"\n')
         sha256sum = shutil.which("sha256sum")
         if sha256sum is None:
             raise RuntimeError("sha256sum is required to run the ISO harness tests")
@@ -51,6 +52,8 @@ class IsoVmHarnessTests(unittest.TestCase):
             env=env,
             check=False,
         )
+
+
     def test_default_run_uses_disposable_cdrom_without_virtual_disk(self):
         result = self._run()
         self.assertEqual(result.returncode, 0, result.stderr)

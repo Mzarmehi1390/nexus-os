@@ -5,6 +5,8 @@ on:
     paths:
       - "config/package-lists/**"
       - "scripts/validate-debian-packages.sh"
+      - "scripts/validate-debian-sources.sh"
+      - "upstream/debian-source-packages.txt"
       - ".github/workflows/debian-package-validation.yml"
   push:
     branches:

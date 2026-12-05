@@ -2,7 +2,7 @@
 set -Eeuo pipefail
 usage() {
   cat <<'USAGE'
-Usage: scripts/test-iso-vm.sh [--memory-mib N] [--cpus N] [--uefi] IMAGE.iso
+Usage: scripts/test-iso-vm.sh [--memory-mib N] [--cpus N] [--uefi] [--uefi-firmware FILE] IMAGE.iso
 Boot a Nexus ISO in an interactive, disposable QEMU virtual machine.
 No virtual hard disk is attached; exit QEMU after inspecting the live session.
 USAGE
@@ -10,11 +10,13 @@ USAGE
 memory=4096
 cpus=2
 uefi=0
+uefi_firmware=""
 while (($#)); do
   case "$1" in
     --memory-mib) (($# >= 2)) || { usage >&2; exit 2; }; memory="$2"; shift 2 ;;
     --cpus) (($# >= 2)) || { usage >&2; exit 2; }; cpus="$2"; shift 2 ;;
     --uefi) uefi=1; shift ;;
+    --uefi-firmware) (($# >= 2)) || { usage >&2; exit 2; }; uefi=1; uefi_firmware="$2"; shift 2 ;;
     -h|--help) usage; exit 0 ;;
     -*) echo "Unknown option: $1" >&2; usage >&2; exit 2 ;;
     *) break ;;
@@ -42,11 +44,19 @@ else
   echo "KVM unavailable; using QEMU software emulation (may be slow)." >&2
 fi
 if ((uefi)); then
-  firmware=""
-  for candidate in /usr/share/OVMF/OVMF_CODE.fd /usr/share/OVMF/OVMF_CODE_4M.fd /usr/share/edk2/ovmf/OVMF_CODE.fd; do
-    if [[ -r "$candidate" ]]; then firmware="$candidate"; break; fi
-  done
-  [[ -n "$firmware" ]] || { echo "UEFI firmware not found; install OVMF." >&2; exit 1; }
+  if [[ -n "$uefi_firmware" ]]; then
+    [[ -f "$uefi_firmware" && -r "$uefi_firmware" ]] || {
+      echo "UEFI firmware is not a readable regular file: $uefi_firmware" >&2
+      exit 1
+    }
+    firmware="$uefi_firmware"
+  else
+    firmware=""
+    for candidate in /usr/share/OVMF/OVMF_CODE.fd /usr/share/OVMF/OVMF_CODE_4M.fd /usr/share/edk2/ovmf/OVMF_CODE.fd; do
+      if [[ -r "$candidate" ]]; then firmware="$candidate"; break; fi
+    done
+    [[ -n "$firmware" ]] || { echo "UEFI firmware not found; install OVMF or pass --uefi-firmware FILE." >&2; exit 1; }
+  fi
   args+=(-bios "$firmware")
 fi
 echo "Starting disposable live VM; no virtual hard disk is attached."

@@ -86,6 +86,22 @@ class IsoVmHarnessTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertFalse(self.args_file.exists())
 
+    def test_explicit_uefi_firmware_is_passed_to_qemu(self):
+        firmware = self.root / "OVMF_CODE.fd"
+        firmware.write_bytes(b"firmware fixture")
+        result = self._run("--uefi-firmware", str(firmware))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        args = self.args_file.read_text(encoding="utf-8").splitlines()
+        bios_index = args.index("-bios")
+        self.assertEqual(args[bios_index + 1], str(firmware))
+
+    def test_unreadable_uefi_firmware_is_rejected_before_qemu(self):
+        firmware = self.root / "missing-OVMF_CODE.fd"
+        result = self._run("--uefi-firmware", str(firmware))
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("UEFI firmware is not a readable regular file", result.stderr)
+        self.assertFalse(self.args_file.exists())
+
     def test_bad_adjacent_checksum_prevents_qemu_start(self):
         self.iso.with_name(self.iso.name + ".sha256").write_text(
             "0" * 64 + "  candidate.iso\n", encoding="utf-8"

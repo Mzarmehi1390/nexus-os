@@ -1,5 +1,6 @@
 import os
 import subprocess
+import shutil
 import tempfile
 import unittest
 from pathlib import Path
@@ -20,6 +21,11 @@ class IsoVmHarnessTests(unittest.TestCase):
         self.iso.write_bytes(b"test iso payload")
         self.args_file = self.root / "qemu-args"
         self._stub("xorriso", "exit 0\n")
+        self._stub("dirname", 'case "$1" in */*) printf \'%s\\n\' "${1%/*}" ;; *) printf \'.\\n\' ;; esac\n')
+        sha256sum = shutil.which("sha256sum")
+        if sha256sum is None:
+            raise RuntimeError("sha256sum is required to run the ISO harness tests")
+        self._stub("sha256sum", 'exec "$NEXUS_TEST_SHA256SUM" "$@"\n')
         self._stub(
             "qemu-system-x86_64",
             'printf \'%s\n\' "$@" > "$NEXUS_QEMU_ARGS"\n',
@@ -32,7 +38,8 @@ class IsoVmHarnessTests(unittest.TestCase):
 
     def _run(self, *args, iso=None):
         env = os.environ.copy()
-        env["PATH"] = f"{self.bin}:{env['PATH']}"
+        env["PATH"] = str(self.bin)
+        env["NEXUS_TEST_SHA256SUM"] = shutil.which("sha256sum") or ""
         env["NEXUS_QEMU_ARGS"] = str(self.args_file)
         image = self.iso if iso is None else Path(iso)
         return subprocess.run(

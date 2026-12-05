@@ -19,15 +19,15 @@ class IsoVmHarnessTests(unittest.TestCase):
         self.iso = self.root / "candidate.iso"
         self.iso.write_bytes(b"test iso payload")
         self.args_file = self.root / "qemu-args"
-        self._stub("xorriso", "exit 0\\n")
+        self._stub("xorriso", "exit 0\n")
         self._stub(
             "qemu-system-x86_64",
-            'printf \'%s\\n\' "$@" > "$NEXUS_QEMU_ARGS"\\n',
+            'printf \'%s\n\' "$@" > "$NEXUS_QEMU_ARGS"\n',
         )
 
     def _stub(self, name, body):
         path = self.bin / name
-        path.write_text("#!/bin/sh\\n" + body, encoding="utf-8")
+        path.write_text("#!/bin/sh\n" + body, encoding="utf-8")
         path.chmod(0o755)
 
     def _run(self, *args):
@@ -71,7 +71,7 @@ class IsoVmHarnessTests(unittest.TestCase):
 
     def test_bad_adjacent_checksum_prevents_qemu_start(self):
         self.iso.with_name(self.iso.name + ".sha256").write_text(
-            "0" * 64 + "  candidate.iso\\n", encoding="utf-8"
+            "0" * 64 + "  candidate.iso\n", encoding="utf-8"
         )
         result = self._run()
         self.assertNotEqual(result.returncode, 0)

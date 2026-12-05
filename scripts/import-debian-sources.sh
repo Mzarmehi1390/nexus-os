@@ -94,9 +94,9 @@ if any(not r["source_package"] or not r["version"] for r in records):
 
 (output / "SOURCE-PROVENANCE.json").write_text(
     json.dumps({"schema_version": 1, "source_count": len(records),
-                "sources": records}, indent=2) + "\\n"
+                "sources": records}, indent=2) + "\n"
 )
-(output / "LICENSE-AUDIT.txt").write_text("\\n".join(license_lines) + "\\n")
+(output / "LICENSE-AUDIT.txt").write_text("\n".join(license_lines) + "\n")
 print(f"Wrote provenance for {len(records)} Debian source packages")
 PY
 python3 "$OUTPUT_DIR/build-provenance.py" "$ARCHIVE_DIR" "$OUTPUT_DIR"

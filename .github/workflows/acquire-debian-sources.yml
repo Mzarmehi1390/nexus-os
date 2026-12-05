@@ -47,4 +47,4 @@ jobs:
           name: nexus-debian-trixie-source-archives
           path: ${{ runner.temp }}/debian-sources/
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 90

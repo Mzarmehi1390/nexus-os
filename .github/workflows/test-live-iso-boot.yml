@@ -1,0 +1,118 @@
+name: Boot-test Nexus live ISO
+
+on:
+  push:
+    branches:
+      - engineering/bootable-live-image
+    paths:
+      - ".github/workflows/test-live-iso-boot.yml"
+  workflow_dispatch:
+    inputs:
+      iso_run_id:
+        description: "Successful live-ISO build workflow run ID"
+        required: true
+        default: "47494087390"
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  qemu-boot-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Download built Nexus ISO artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: nexus-os-debian-trixie-amd64-iso
+          path: build/iso
+          repository: ${{ github.repository }}
+          run-id: ${{ inputs.iso_run_id || '47494087390' }}
+          github-token: ${{ github.token }}
+
+      - name: Install QEMU and image inspection tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes qemu-system-x86 ovmf python3-pil
+
+      - name: Verify exactly one ISO and record checksum
+        id: iso
+        run: |
+          mapfile -t images < <(find build/iso -type f -name '*.iso')
+          test "${#images[@]}" -eq 1
+          echo "path=${images[0]}" >> "$GITHUB_OUTPUT"
+          sha256sum "${images[0]}" | tee build/iso/SHA256SUMS
+
+      - name: Boot ISO with QEMU UEFI
+        env:
+          ISO_PATH: ${{ steps.iso.outputs.path }}
+        run: |
+          set -Eeuo pipefail
+          sudo test -r /usr/share/OVMF/OVMF_CODE.fd
+          qemu-system-x86_64 \
+            -machine q35 \
+            -accel tcg,thread=multi \
+            -cpu max \
+            -m 4096 \
+            -smp 4 \
+            -bios /usr/share/OVMF/OVMF_CODE.fd \
+            -cdrom "$ISO_PATH" \
+            -boot d \
+            -display none \
+            -serial file:build/iso/serial.log \
+            -monitor unix:/tmp/nexus-qemu-monitor,server,nowait \
+            -no-reboot \
+            -no-shutdown             >/tmp/nexus-qemu.log 2>&1 &
+          qemu_pid=$!
+          cleanup() {
+            kill "$qemu_pid" 2>/dev/null || true
+            wait "$qemu_pid" 2>/dev/null || true
+          }
+          trap cleanup EXIT
+
+          for attempt in $(seq 1 300); do
+            if ! kill -0 "$qemu_pid" 2>/dev/null; then
+              cat /tmp/nexus-qemu.log
+              echo "QEMU exited before the boot observation window completed." >&2
+              exit 1
+            fi
+            if [[ -S /tmp/nexus-qemu-monitor ]]; then break; fi
+            sleep 1
+          done
+          test -S /tmp/nexus-qemu-monitor
+
+          # Observe the guest for up to four minutes, then capture its framebuffer.
+          sleep 240
+          python3 - <<'PY'
+          import socket, time
+          s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+          s.connect("/tmp/nexus-qemu-monitor")
+          time.sleep(1)
+          s.recv(4096)
+          s.sendall(b"screendump build/iso/boot-screen.ppm\n")
+          time.sleep(3)
+          s.close()
+          PY
+          test -s build/iso/boot-screen.ppm
+          python3 - <<'PY'
+          from PIL import Image, ImageStat
+          image = Image.open("build/iso/boot-screen.ppm").convert("RGB")
+          stats = ImageStat.Stat(image)
+          if max(stats.stddev) < 3:
+              raise SystemExit("Framebuffer appears blank; boot test not accepted.")
+          print(f"Framebuffer captured: {image.size}, channel stddev={stats.stddev}")
+          PY
+
+      - name: Upload boot-test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nexus-os-qemu-boot-test-evidence
+          path: |
+            build/iso/SHA256SUMS
+            build/iso/serial.log
+            build/iso/boot-screen.ppm
+            /tmp/nexus-qemu.log
+          if-no-files-found: warn
+          retention-days: 30

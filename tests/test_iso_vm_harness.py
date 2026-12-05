@@ -69,6 +69,23 @@ class IsoVmHarnessTests(unittest.TestCase):
         self.assertIn("CPU count must be 1..32", result.stderr)
         self.assertFalse(self.args_file.exists())
 
+    def test_valid_adjacent_checksum_allows_qemu_start(self):
+        import hashlib
+
+        digest = hashlib.sha256(self.iso.read_bytes()).hexdigest()
+        self.iso.with_name(self.iso.name + ".sha256").write_text(
+            f"{digest}  candidate.iso\\n", encoding="utf-8"
+        )
+        result = self._run()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue(self.args_file.exists())
+
+    def test_xorriso_validation_failure_prevents_qemu_start(self):
+        self._stub("xorriso", "exit 7\\n")
+        result = self._run()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertFalse(self.args_file.exists())
+
     def test_bad_adjacent_checksum_prevents_qemu_start(self):
         self.iso.with_name(self.iso.name + ".sha256").write_text(
             "0" * 64 + "  candidate.iso\n", encoding="utf-8"

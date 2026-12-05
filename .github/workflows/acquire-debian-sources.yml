@@ -1,0 +1,40 @@
+name: Acquire Debian source packages
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  acquire-sources:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out Nexus OS
+        uses: actions/checkout@v4
+        with:
+          ref: engineering/bootable-live-image
+      - name: Download signed Debian Trixie source packages
+        run: |
+          docker run --rm \
+            -v "$GITHUB_WORKSPACE:/workspace:ro" \
+            -v "$RUNNER_TEMP/debian-sources:/output" \
+            -w /workspace \
+            debian:trixie \
+            bash -lc '
+              set -euo pipefail
+              for f in /etc/apt/sources.list.d/*.sources; do
+                [ -f "$f" ] || continue
+                sed -i -E \
+                  "s/^Types: deb$/Types: deb deb-src/; s/^Components: (.*)$/\\1 contrib non-free non-free-firmware/" \
+                  "$f"
+              done
+              bash scripts/fetch-debian-sources.sh /output
+            '
+      - name: Upload source archives and checksums
+        uses: actions/upload-artifact@v4
+        with:
+          name: nexus-debian-trixie-source-archives
+          path: ${{ runner.temp }}/debian-sources/
+          if-no-files-found: error
+          retention-days: 14

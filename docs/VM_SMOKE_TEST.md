@@ -52,7 +52,7 @@ the same checklist above and additionally verify:
 
 - [ ] LightDM presents the expected login screen.
 - [ ] The selected user session is **labwc (Wayland)**, not an Xfce session.
-- [ ] In a terminal, run `printf 'XDG_SESSION_TYPE=%s\\nXDG_CURRENT_DESKTOP=%s\\n' "$XDG_SESSION_TYPE" "$XDG_CURRENT_DESKTOP"`; confirm the session type is `wayland` and the desktop identifies Labwc.
+- [ ] In a terminal, run `printf 'XDG_SESSION_TYPE=%s\nXDG_CURRENT_DESKTOP=%s\n' "$XDG_SESSION_TYPE" "$XDG_CURRENT_DESKTOP"`; confirm the session type is `wayland` and the desktop identifies Labwc.
 - [ ] The session starts without immediately returning to LightDM.
 - [ ] Waybar appears and remains responsive.
 - [ ] The Nexus launcher item opens the first-party GTK launcher when clicked.

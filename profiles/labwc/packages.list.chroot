@@ -9,6 +9,7 @@ systemd-timesyncd
 sudo
 dbus
 polkitd
+lxpolkit
 
 # X11 greeter plus Wayland user session
 xorg

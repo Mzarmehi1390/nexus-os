@@ -14,6 +14,9 @@ LIGHTDM_SESSION_PATH = (
     ROOT / "profiles/labwc/includes.chroot/etc/lightdm/lightdm.conf.d/50-nexus-session.conf"
 )
 PACKAGE_LIST_PATH = ROOT / "profiles/labwc/packages.list.chroot"
+AUTOSTART_PATH = (
+    ROOT / "profiles/labwc/includes.chroot/etc/skel/.config/labwc/autostart"
+)
 
 
 class LabwcWorkspaceConfigTests(unittest.TestCase):
@@ -34,6 +37,18 @@ class LabwcWorkspaceConfigTests(unittest.TestCase):
         self.assertTrue(
             {"labwc", "lightdm", "lightdm-gtk-greeter", "xorg"}.issubset(packages)
         )
+
+    def test_policykit_agent_is_installed_and_started_in_labwc_session(self):
+        packages = {
+            line.strip()
+            for line in PACKAGE_LIST_PATH.read_text(encoding="utf-8").splitlines()
+            if line.strip() and not line.lstrip().startswith("#")
+        }
+        self.assertIn("polkitd", packages)
+        self.assertIn("lxpolkit", packages)
+
+        autostart = AUTOSTART_PATH.read_text(encoding="utf-8")
+        self.assertIn("lxpolkit &", autostart)
 
     def test_every_keyboard_binding_has_one_key_and_one_action(self):
         for binding in self.root.findall("./keyboard/keybind"):

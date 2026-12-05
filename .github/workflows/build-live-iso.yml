@@ -37,6 +37,7 @@ jobs:
             bash -euxo pipefail -c '
               apt-get update
               apt-get install -y --no-install-recommends live-build ca-certificates xorriso
+              chmod +x auto/config
               lb config
               lb build
             '

@@ -116,7 +116,7 @@ jobs:
           s.connect("/tmp/nexus-qemu-monitor")
           time.sleep(1)
           s.recv(4096)
-          s.sendall(b"screendump build/iso/boot-screen.ppm\\n")
+          s.sendall(b"screendump build/iso/boot-screen.ppm\n")
           time.sleep(3)
           s.close()
           PY

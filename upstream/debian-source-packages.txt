@@ -2,14 +2,20 @@
 # Enable matching deb-src entries in signed Debian repositories before fetching.
 
 apparmor
+apt
+ark
+base-files
 bluez
 breeze
 buildah
 cryptsetup
+dbus
 debian-installer
 dolphin
 flatpak
 fwupd
+grub2
+initramfs-tools
 kate
 kde-spectacle
 konsole
@@ -19,12 +25,16 @@ libinput
 libksysguard
 libvirt
 linux
+live-boot
 live-build
+live-config
 mesa
 network-manager
 nftables
+okular
 ostree
 pipewire
+plasma-activities
 plasma-desktop
 plasma-discover
 plasma-nm
@@ -35,8 +45,12 @@ podman
 policykit-1
 powerdevil
 qemu
+sddm
 systemd
 systemsettings
 wayland
 wine
 wireplumber
+xdg-desktop-portal
+xdg-desktop-portal-kde
+xwayland

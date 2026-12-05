@@ -37,7 +37,8 @@ else
 fi
 xorriso -indev "$iso" -pvd_info >/dev/null
 args=(-name "Nexus OS live test" -m "$memory" -smp "$cpus" -machine q35 -boot 'order=d,menu=on' -cdrom "$iso" -nic 'user,model=virtio-net-pci' -no-reboot)
-if [[ -r /dev/kvm && -w /dev/kvm ]]; then
+kvm_device="${NEXUS_KVM_DEVICE:-/dev/kvm}"
+if [[ -c "$kvm_device" && -r "$kvm_device" && -w "$kvm_device" ]]; then
   args+=(-enable-kvm)
   echo "Using KVM acceleration."
 else

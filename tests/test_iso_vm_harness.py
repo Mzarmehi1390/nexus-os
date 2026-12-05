@@ -86,6 +86,25 @@ class IsoVmHarnessTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertFalse(self.args_file.exists())
 
+    def test_regular_file_is_not_mistaken_for_kvm_device(self):
+        fake_kvm = self.root / "not-a-device"
+        fake_kvm.write_text("not KVM", encoding="utf-8")
+        env = os.environ.copy()
+        env["PATH"] = f"{self.bin}:{env['PATH']}"
+        env["NEXUS_QEMU_ARGS"] = str(self.args_file)
+        env["NEXUS_KVM_DEVICE"] = str(fake_kvm)
+        result = subprocess.run(
+            ["bash", str(HARNESS), str(self.iso)],
+            text=True,
+            capture_output=True,
+            env=env,
+            check=False,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        args = self.args_file.read_text(encoding="utf-8").splitlines()
+        self.assertNotIn("-enable-kvm", args)
+        self.assertIn("KVM unavailable; using QEMU software emulation", result.stderr)
+
     def test_explicit_uefi_firmware_is_passed_to_qemu(self):
         firmware = self.root / "OVMF_CODE.fd"
         firmware.write_bytes(b"firmware fixture")

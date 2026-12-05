@@ -63,8 +63,10 @@ These states must never be conflated. The current inventory explicitly reports t
 - The current default package list installs a Plasma desktop and selected desktop/system packages. It is still an early desktop image, not the complete Nexus foundation described above.
 - The QEMU UEFI check passed its narrow assertion: the guest framebuffer changed beyond the initial firmware boot menu. It does **not** prove SDDM login, Plasma session startup, desktop usability, installer correctness, hardware support or recovery.
 - 47 upstream projects are inventoried.
-- 39 Debian source package archives were acquired and extracted in workflow artifacts; they are not yet permanently vendored in the repository.
+- The expanded manifest resolves 53 Debian source package names against signed Trixie metadata; the exact-version lock and source archives were emitted as separate GitHub Actions artifacts, with SHA-256 verification for the downloaded archive files. These artifacts are temporary (90-day retention), not a permanent source mirror or vendored source tree.
+- The 53-entry lock records requested name, resolved Debian source package, exact Debian version, maintainer and pool directory. It does not yet record per-source license decisions, patch provenance, build dependencies or source-to-binary mapping.
 - The current source-license check only checks for the presence of `debian/copyright`; it is not a license compatibility audit.
+- Package validation was corrected to read `live/config/package-lists/`; a successful run after this correction is still required before treating the actual live package list as validated.
 - A complete SPDX/CycloneDX SBOM, source-to-binary traceability, full license review, installer/recovery path and desktop-session test are still outstanding.
 - The current ISO is therefore a boot-progress milestone only, not a release-quality or complete product foundation.
 

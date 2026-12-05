@@ -71,7 +71,7 @@ class PackageService:
     """Validate preview requests and return bounded, structured responses."""
 
     def __init__(self, preview_service: AptPreviewService | None = None) -> None:
-        self._preview = preview_service or AptPreviewService()
+        self._preview = preview_service if preview_service is not None else AptPreviewService()
 
     @staticmethod
     def _encode_response(payload: dict[str, Any]) -> str:

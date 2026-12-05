@@ -45,6 +45,16 @@ class PackageServiceTests(unittest.TestCase):
         self.assertEqual(response["preview"]["changes"][0]["architecture"], "amd64")
         self.assertEqual(fake.calls, [("install", ("curl",))])
 
+    def test_uses_injected_preview_service_even_when_falsey(self):
+        class FalseyPreviewService(FakePreviewService):
+            def __bool__(self):
+                return False
+
+        fake = FalseyPreviewService()
+        response = json.loads(PackageService(fake).handle(self.make_request()))
+        self.assertTrue(response["ok"])
+        self.assertEqual(fake.calls, [("install", ("curl",))])
+
     def test_invalid_request_never_calls_apt(self):
         fake = FakePreviewService()
         response = json.loads(PackageService(fake).handle('{"schema_version":1}'))

@@ -38,9 +38,10 @@ done
 (
   cd "$OUTPUT_DIR"
   apt-get source --download-only "${packages[@]}"
-  find . -maxdepth 1 -type f \( -name '*.dsc' -o -name '*.tar.*' -o -name '*.debian.tar.*' \) \
-    -print0 | sort -z | xargs -0 -r sha256sum > SHA256SUMS
+  # Cover every downloaded file, including .diff.gz and detached upstream signatures.
+  find . -maxdepth 1 -type f ! -name SHA256SUMS -print0 \
+    | sort -z | xargs -0 -r sha256sum > SHA256SUMS
 )
 
 echo "Downloaded source archives and wrote $OUTPUT_DIR/SHA256SUMS"
-echo "Review each .dsc Checksums-Sha256 field; downloads are cached outside Git."
+echo "The Debian signed source indexes and each .dsc Checksums-Sha256 field provide upstream integrity."

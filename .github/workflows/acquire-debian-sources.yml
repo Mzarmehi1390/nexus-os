@@ -17,6 +17,8 @@ jobs:
   acquire-sources:
     runs-on: ubuntu-latest
     steps:
+      - name: Configure Git for the repository object format
+        run: git config --global init.defaultObjectFormat sha256
       - name: Check out Nexus OS
         uses: actions/checkout@v4
         with:

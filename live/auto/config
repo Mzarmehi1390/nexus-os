@@ -1,0 +1,17 @@
+#!/bin/sh
+set -eu
+
+lb config noauto \
+  --mode debian \
+  --distribution trixie \
+  --architectures amd64 \
+  --binary-images iso-hybrid \
+  --archive-areas "main contrib non-free non-free-firmware" \
+  --bootloaders "grub-efi,syslinux" \
+  --apt-recommends true \
+  --apt-secure true \
+  --iso-application "Nexus OS" \
+  --iso-publisher "Nexus OS Project" \
+  --iso-volume "NEXUS_OS" \
+  --bootappend-live "boot=live components username=nexus hostname=nexus locales=en_US.UTF-8 keyboard-layouts=us" \
+  "$@"

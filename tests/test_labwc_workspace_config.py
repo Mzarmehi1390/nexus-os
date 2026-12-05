@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import configparser
 import unittest
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -9,12 +10,30 @@ ROOT = Path(__file__).parents[1]
 RC_PATH = (
     ROOT / "profiles/labwc/includes.chroot/etc/skel/.config/labwc/rc.xml"
 )
+LIGHTDM_SESSION_PATH = (
+    ROOT / "profiles/labwc/includes.chroot/etc/lightdm/lightdm.conf.d/50-nexus-session.conf"
+)
+PACKAGE_LIST_PATH = ROOT / "profiles/labwc/packages.list.chroot"
 
 
 class LabwcWorkspaceConfigTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.root = ET.parse(RC_PATH).getroot()
+
+    def test_lightdm_defaults_to_the_packaged_labwc_wayland_session(self):
+        lightdm = configparser.ConfigParser(interpolation=None)
+        lightdm.read(LIGHTDM_SESSION_PATH, encoding="utf-8")
+        self.assertEqual(lightdm["Seat:*"]["user-session"], "labwc")
+
+        packages = {
+            line.strip()
+            for line in PACKAGE_LIST_PATH.read_text(encoding="utf-8").splitlines()
+            if line.strip() and not line.lstrip().startswith("#")
+        }
+        self.assertTrue(
+            {"labwc", "lightdm", "lightdm-gtk-greeter", "xorg"}.issubset(packages)
+        )
 
     def test_every_keyboard_binding_has_one_key_and_one_action(self):
         for binding in self.root.findall("./keyboard/keybind"):

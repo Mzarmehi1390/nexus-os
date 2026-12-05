@@ -116,27 +116,53 @@ jobs:
             exit 1
           fi
 
-          # Observe guest startup for up to four minutes.
-          sleep 240
+          # Capture the firmware boot menu, explicitly select the default live entry,
+          # then require visible guest-screen progress rather than accepting any
+          # non-empty framebuffer (which could merely be the boot menu).
           python3 - <<'PY'
           import socket
           import time
-          s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-          s.connect("/tmp/nexus-qemu-monitor")
-          time.sleep(1)
-          s.recv(4096)
-          s.sendall(b"screendump build/iso/boot-screen.ppm\n")
-          time.sleep(3)
-          s.close()
+
+          def monitor_command(command, delay=2):
+              s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+              s.settimeout(5)
+              s.connect("/tmp/nexus-qemu-monitor")
+              time.sleep(1)
+              try:
+                  s.recv(4096)
+              except socket.timeout:
+                  pass
+              s.sendall(command.encode() + b"\\n")
+              time.sleep(delay)
+              try:
+                  response = s.recv(4096)
+              except socket.timeout:
+                  response = b""
+              s.close()
+              return response
+
+          monitor_command("screendump build/iso/boot-menu.ppm")
+          monitor_command("sendkey ret", delay=3)
+          time.sleep(240)
+          monitor_command("screendump build/iso/boot-screen.ppm", delay=3)
           PY
+          test -s build/iso/boot-menu.ppm
           test -s build/iso/boot-screen.ppm
           python3 - <<'PY'
-          from PIL import Image, ImageStat
-          image = Image.open("build/iso/boot-screen.ppm").convert("RGB")
-          stats = ImageStat.Stat(image)
+          from PIL import Image, ImageChops, ImageStat
+          menu = Image.open("build/iso/boot-menu.ppm").convert("RGB")
+          guest = Image.open("build/iso/boot-screen.ppm").convert("RGB")
+          if menu.size != guest.size:
+              raise SystemExit(f"Framebuffer dimensions changed: {menu.size} -> {guest.size}")
+          stats = ImageStat.Stat(guest)
+          difference = ImageStat.Stat(ImageChops.difference(menu, guest)).mean
+          mean_difference = sum(difference) / 3
           if max(stats.stddev) < 3:
-              raise SystemExit("Framebuffer appears blank; boot test not accepted.")
-          print(f"Framebuffer captured: {image.size}, channel stddev={stats.stddev}")
+              raise SystemExit("Framebuffer is blank; guest boot not accepted.")
+          if mean_difference < 4:
+              raise SystemExit("Screen did not progress beyond the firmware boot menu.")
+          print(f"Guest framebuffer captured: {guest.size}; mean change from boot menu={mean_difference:.2f}")
+          print("The guest advanced beyond the initial firmware boot menu; desktop readiness is not asserted.")
           PY
 
       - name: Upload boot-test evidence
@@ -147,6 +173,7 @@ jobs:
           path: |
             build/iso/SHA256SUMS
             build/iso/serial.log
+            build/iso/boot-menu.ppm
             build/iso/boot-screen.ppm
             build/iso/qemu-debug.log
             build/iso/qemu-stdout.log

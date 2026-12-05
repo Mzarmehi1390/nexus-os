@@ -11,7 +11,7 @@ kwin
 dolphin
 konsole
 kate
-spectacle
+kde-spectacle
 systemsettings
 plasma-nm
 plasma-pa

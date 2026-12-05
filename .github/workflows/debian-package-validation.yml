@@ -1,0 +1,50 @@
+name: Debian package validation
+
+on:
+  pull_request:
+    paths:
+      - "config/package-lists/**"
+      - "live/config/package-lists/**"
+      - "scripts/validate-debian-packages.sh"
+      - "scripts/validate-debian-sources.sh"
+      - "upstream/debian-source-packages.txt"
+      - "upstream/locks/**"
+      - "scripts/validate-debian-source-lock.py"
+      - "upstream/locks/**"
+      - "scripts/validate-debian-source-lock.py"
+      - ".github/workflows/debian-package-validation.yml"
+      - ".github/workflows/acquire-debian-sources.yml"
+  push:
+    branches:
+      - engineering/bootable-live-image
+    paths:
+      - "config/package-lists/**"
+      - "live/config/package-lists/**"
+      - "scripts/validate-debian-packages.sh"
+      - "scripts/validate-debian-sources.sh"
+      - "upstream/debian-source-packages.txt"
+      - ".github/workflows/debian-package-validation.yml"
+      - ".github/workflows/acquire-debian-sources.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  resolve-packages:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Configure Git for the repository object format
+        run: git config --global init.defaultObjectFormat sha256
+      - name: Check out Nexus OS
+        uses: actions/checkout@v4
+        with:
+          ref: engineering/bootable-live-image
+      - name: Validate committed Debian source version lock
+        run: python3 scripts/validate-debian-source-lock.py
+      - name: Resolve package and source manifests in Debian 13
+        run: |
+          docker run --rm \
+            -v "$GITHUB_WORKSPACE:/workspace:ro" \
+            -w /workspace \
+            debian:trixie \
+            bash -lc 'for f in /etc/apt/sources.list.d/*.sources; do [ -f "$f" ] && sed -i -E "s/^Types: deb$/Types: deb deb-src/; s/^Components: .*/Components: main contrib non-free non-free-firmware/" "$f"; done; bash scripts/validate-debian-packages.sh; bash scripts/validate-debian-sources.sh'

@@ -1,0 +1,63 @@
+name: Build Nexus live ISO
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - engineering/bootable-live-image
+    paths:
+      - "live/**"
+      - "config/package-lists/nexus-desktop.list.chroot"
+      - ".github/workflows/build-live-iso.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nexus-live-iso-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-live-iso:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Configure Git for the repository object format
+        run: git config --global init.defaultObjectFormat sha256
+      - name: Check out Nexus OS
+        uses: actions/checkout@v4
+        with:
+          ref: engineering/bootable-live-image
+      - name: Build Debian Trixie live image
+        run: |
+          docker run --rm --privileged \
+            -v "$GITHUB_WORKSPACE/live:/build" \
+            -w /build \
+            debian:trixie \
+            bash -euxo pipefail -c '
+              apt-get update
+              apt-get install -y --no-install-recommends live-build ca-certificates xorriso
+              chmod +x auto/config
+              lb config
+              lb build
+            '
+      - name: Verify ISO output
+        run: |
+          shopt -s nullglob
+          images=(live/*.iso)
+          if [ "${#images[@]}" -ne 1 ]; then
+            echo "Expected exactly one ISO, found ${#images[@]}" >&2
+            find live -maxdepth 2 -type f -printf "%p %s bytes\n"
+            exit 1
+          fi
+          test -s "${images[0]}"
+          sha256sum "${images[0]}" | tee live/SHA256SUMS
+      - name: Upload bootable ISO
+        uses: actions/upload-artifact@v4
+        with:
+          name: nexus-os-debian-trixie-amd64-iso
+          path: |
+            live/*.iso
+            live/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 14

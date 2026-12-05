@@ -1,0 +1,24 @@
+# Optional developer profile — intentionally separate from the default desktop.
+git
+build-essential
+clang
+lld
+cmake
+ninja-build
+pkg-config
+gdb
+strace
+python3
+python3-venv
+python3-pip
+rustc
+cargo
+golang
+podman
+buildah
+distrobox
+qemu-system-x86
+qemu-utils
+libvirt-daemon-system
+libvirt-clients
+virt-manager

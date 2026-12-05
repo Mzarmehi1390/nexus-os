@@ -1,0 +1,54 @@
+name: Acquire Debian source packages
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - engineering/bootable-live-image
+    paths:
+      - "upstream/debian-source-packages.txt"
+      - "upstream/locks/**"
+      - "scripts/fetch-debian-sources.sh"
+      - "scripts/verify-debian-source-archives.py"
+      - ".github/workflows/acquire-debian-sources.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  acquire-sources:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Configure Git for the repository object format
+        run: git config --global init.defaultObjectFormat sha256
+      - name: Check out Nexus OS
+        uses: actions/checkout@v4
+        with:
+          ref: engineering/bootable-live-image
+      - name: Download signed Debian Trixie source packages
+        run: |
+          mkdir -p "$RUNNER_TEMP/debian-sources"
+          docker run --rm \
+            -v "$GITHUB_WORKSPACE:/workspace:ro" \
+            -v "$RUNNER_TEMP/debian-sources:/output" \
+            -w /workspace \
+            debian:trixie \
+            bash -lc '
+              set -euo pipefail
+              for f in /etc/apt/sources.list.d/*.sources; do
+                [ -f "$f" ] || continue
+                sed -i -E \
+                  "s/^Types: deb$/Types: deb deb-src/; s/^Components: .*/Components: main contrib non-free non-free-firmware/" \
+                  "$f"
+              done
+              bash scripts/fetch-debian-sources.sh /output
+            '
+      - name: Verify downloaded archives against the 53-source lock
+        run: python3 scripts/verify-debian-source-archives.py "$RUNNER_TEMP/debian-sources"
+      - name: Upload source archives and checksums
+        uses: actions/upload-artifact@v4
+        with:
+          name: nexus-debian-trixie-source-archives
+          path: ${{ runner.temp }}/debian-sources/
+          if-no-files-found: error
+          retention-days: 90

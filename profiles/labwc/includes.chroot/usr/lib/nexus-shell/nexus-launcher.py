@@ -173,6 +173,7 @@ class NexusLauncher(Gtk.Application):
         self.controller = None
         self.broker = None
         self.rows = {}
+        self.window = None
 
     def do_activate(self) -> None:
         if self.service is None:
@@ -185,7 +186,14 @@ class NexusLauncher(Gtk.Application):
                 self._show_startup_error(str(exc))
                 return
 
+        # Gtk.Application may reactivate this process when Super+D is pressed
+        # again. Reuse the current window instead of creating duplicates.
+        if self.window is not None:
+            self.window.present()
+            return
+
         self.window = Gtk.ApplicationWindow(application=self)
+        self.window.connect("destroy", self._on_window_destroyed)
         self.window.set_title("Nexus Launcher")
         self.window.set_default_size(820, 570)
         self.window.set_position(Gtk.WindowPosition.CENTER)
@@ -295,6 +303,11 @@ class NexusLauncher(Gtk.Application):
         self._install_style()
         self.window.show_all()
         self._refresh()
+
+    def _on_window_destroyed(self, window) -> None:
+        """Allow a later application activation to create a fresh window."""
+        if self.window is window:
+            self.window = None
 
     def _install_style(self) -> None:
         css = b"""

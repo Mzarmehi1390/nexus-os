@@ -54,6 +54,37 @@ class NexusLauncherProfileTests(unittest.TestCase):
         self.assertIn('_ui_text("opening", name=entry.name)', source)
         self.assertIn("if entry is None:", source)
 
+    def test_launcher_reuses_window_on_application_reactivation(self):
+        path = PROFILE / "usr/lib/nexus-shell/nexus-launcher.py"
+        tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+        launcher = next(node for node in tree.body
+                        if isinstance(node, ast.ClassDef) and node.name == "NexusLauncher")
+        activate = next(node for node in launcher.body
+                        if isinstance(node, ast.FunctionDef) and node.name == "do_activate")
+        source = path.read_text(encoding="utf-8")
+        self.assertIn("self.window = None", source)
+        self.assertIn('self.window.connect("destroy", self._on_window_destroyed)', source)
+        self.assertIn("def _on_window_destroyed(self, window)", source)
+        reuse = next(index for index, node in enumerate(activate.body)
+                     if isinstance(node, ast.If) and isinstance(node.test, ast.Compare)
+                     and isinstance(node.test.left, ast.Attribute)
+                     and node.test.left.attr == "window")
+        creation = next(index for index, node in enumerate(activate.body)
+                        if isinstance(node, ast.Assign)
+                        and any(isinstance(target, ast.Attribute) and target.attr == "window"
+                                for target in node.targets)
+                        and isinstance(node.value, ast.Call)
+                        and isinstance(node.value.func, ast.Attribute)
+                        and node.value.func.attr == "ApplicationWindow")
+        self.assertLess(reuse, creation)
+        reuse_block = activate.body[reuse]
+        self.assertTrue(any(isinstance(node, ast.Expr)
+                            and isinstance(node.value, ast.Call)
+                            and isinstance(node.value.func, ast.Attribute)
+                            and node.value.func.attr == "present"
+                            for node in reuse_block.body))
+        self.assertTrue(any(isinstance(node, ast.Return) for node in reuse_block.body))
+
     def test_launcher_has_persian_ui_translations_and_english_fallback(self):
         path = PROFILE / "usr/lib/nexus-shell/nexus-launcher.py"
         source = path.read_text(encoding="utf-8")

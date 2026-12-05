@@ -26,6 +26,9 @@ jobs:
   extract-source-trees:
     runs-on: ubuntu-latest
     steps:
+      - name: Configure Git for the repository object format
+        run: git config --global init.defaultObjectFormat sha256
+
       - name: Check out Nexus OS
         uses: actions/checkout@v4
         with:
@@ -37,7 +40,7 @@ jobs:
           name: nexus-debian-trixie-source-archives
           path: build/source-archives
           repository: ${{ github.repository }}
-          run-id: ${{ inputs.source_run_id }}
+          run-id: ${{ inputs.source_run_id || '47494159076' }}
           github-token: ${{ github.token }}
 
       - name: Install Debian source extraction tools

@@ -158,5 +158,20 @@ class IsoVmHarnessTests(unittest.TestCase):
         self.assertFalse(self.args_file.exists())
 
 
+    def test_empty_iso_is_rejected_before_qemu_starts(self):
+        self.iso.write_bytes(b"")
+        result = self._run()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("ISO not found or empty", result.stderr)
+        self.assertFalse(self.args_file.exists())
+
+    def test_missing_iso_is_rejected_before_qemu_starts(self):
+        self.iso.unlink()
+        result = self._run()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("ISO not found or empty", result.stderr)
+        self.assertFalse(self.args_file.exists())
+
+
 if __name__ == "__main__":
     unittest.main()

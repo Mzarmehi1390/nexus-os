@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - "config/package-lists/**"
+      - "live/config/package-lists/**"
       - "scripts/validate-debian-packages.sh"
       - "scripts/validate-debian-sources.sh"
       - "upstream/debian-source-packages.txt"
@@ -14,6 +15,7 @@ on:
       - engineering/bootable-live-image
     paths:
       - "config/package-lists/**"
+      - "live/config/package-lists/**"
       - "scripts/validate-debian-packages.sh"
       - "scripts/validate-debian-sources.sh"
       - "upstream/debian-source-packages.txt"

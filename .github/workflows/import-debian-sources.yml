@@ -53,10 +53,18 @@ jobs:
           chmod +x scripts/import-debian-sources.sh
           scripts/import-debian-sources.sh build/source-archives build/imported-sources "${{ inputs.expected_dsc_count }}"
 
+      - name: Package extracted source trees for portable artifact storage
+        run: |
+          tar --numeric-owner --owner=0 --group=0 -czf build/nexus-debian-trixie-imported-source-trees.tar.gz -C build imported-sources
+          sha256sum build/nexus-debian-trixie-imported-source-trees.tar.gz | tee build/nexus-debian-trixie-imported-source-trees.tar.gz.sha256
+
       - name: Upload extracted source trees and provenance report
         uses: actions/upload-artifact@v4
         with:
           name: nexus-debian-trixie-imported-source-trees
-          path: build/imported-sources/
+          path: |
+            build/nexus-debian-trixie-imported-source-trees.tar.gz
+            build/nexus-debian-trixie-imported-source-trees.tar.gz.sha256
           if-no-files-found: error
+          compression-level: 0
           retention-days: 30

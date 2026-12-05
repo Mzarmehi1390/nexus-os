@@ -30,18 +30,18 @@ class IsoVmHarnessTests(unittest.TestCase):
         path.write_text("#!/bin/sh\n" + body, encoding="utf-8")
         path.chmod(0o755)
 
-    def _run(self, *args):
+    def _run(self, *args, iso=None):
         env = os.environ.copy()
         env["PATH"] = f"{self.bin}:{env['PATH']}"
         env["NEXUS_QEMU_ARGS"] = str(self.args_file)
+        image = self.iso if iso is None else Path(iso)
         return subprocess.run(
-            ["bash", str(HARNESS), *args, str(self.iso)],
+            ["bash", str(HARNESS), *args, str(image)],
             text=True,
             capture_output=True,
             env=env,
             check=False,
         )
-
     def test_default_run_uses_disposable_cdrom_without_virtual_disk(self):
         result = self._run()
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -120,6 +120,20 @@ class IsoVmHarnessTests(unittest.TestCase):
         self.assertEqual(result.returncode, 1)
         self.assertIn("UEFI firmware is not a readable regular file", result.stderr)
         self.assertFalse(self.args_file.exists())
+
+    def test_adjacent_checksum_supports_iso_filename_with_spaces(self):
+        import hashlib
+
+        image = self.root / "candidate image.iso"
+        image.write_bytes(self.iso.read_bytes())
+        digest = hashlib.sha256(image.read_bytes()).hexdigest()
+        image.with_name(image.name + ".sha256").write_text(
+            f"{digest}  {image.name}\n", encoding="utf-8"
+        )
+        result = self._run(iso=image)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue(self.args_file.exists())
+
 
     def test_bad_adjacent_checksum_prevents_qemu_start(self):
         self.iso.with_name(self.iso.name + ".sha256").write_text(

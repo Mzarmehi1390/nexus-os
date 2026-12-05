@@ -69,8 +69,14 @@ records = []
 license_lines = ["Nexus OS upstream license-file presence audit", ""]
 for dsc in sorted(archive.glob("*.dsc")):
     fields = email.parser.Parser().parsestr(dsc.read_text(errors="replace"))
-    source = (fields.get("Source") or "").split()[0]
-    version = fields.get("Version", "")
+    # Debian source descriptors normally carry Source/Version, but tolerate
+    # omitted Source by deriving the source name and version from filename.
+    stem_parts = dsc.stem.split("_", 1)
+    filename_source = stem_parts[0] if stem_parts else ""
+    filename_version = stem_parts[1] if len(stem_parts) == 2 else ""
+    source_field = (fields.get("Source") or fields.get("Package") or "").split()
+    source = source_field[0] if source_field else filename_source
+    version = fields.get("Version") or filename_version
     directory = output / dsc.stem
     copyright_file = directory / "debian" / "copyright"
     license_lines.append(
@@ -90,7 +96,8 @@ for dsc in sorted(archive.glob("*.dsc")):
 if len(records) != 39:
     raise SystemExit(f"Expected 39 provenance records, found {len(records)}")
 if any(not r["source_package"] or not r["version"] for r in records):
-    raise SystemExit("A source descriptor is missing Source or Version metadata")
+    missing = [r["descriptor"] for r in records if not r["source_package"] or not r["version"]]
+    raise SystemExit("Unable to recover source name/version for: " + ", ".join(missing))
 
 (output / "SOURCE-PROVENANCE.json").write_text(
     json.dumps({"schema_version": 1, "source_count": len(records),

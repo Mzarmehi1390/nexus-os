@@ -5,6 +5,26 @@
 
 This roadmap sequences delivery around working, testable software. Dates are intentionally omitted until the scope and hardware test environment are better understood.
 
+
+## Foundation assembly phase — active strategic priority
+
+**Goal:** Assemble a complete, supportable OS foundation from mature upstream components before treating Nexus-specific shell work as the primary product milestone.
+
+This phase is broader than choosing a desktop environment. It evaluates the base distribution, kernel and firmware, graphics/display stack, desktop/session, system services, hardware integration, application and developer platform, package/update/recovery path, security model, and optional intelligence runtime as one coherent system.
+
+- [x] Adopt the reuse-first, foundation-first engineering strategy in [ADR 0006](adr/0006-reuse-first-foundation-assembly.md).
+- [ ] Inventory required OS capabilities and map each to a maintained upstream component, existing Nexus code, or an explicit gap.
+- [ ] Compare complete base-platform candidates for lifecycle, package ecosystem, security updates, hardware support, and recovery.
+- [ ] Build isolated, reproducible candidate profiles without contaminating the bootstrap image.
+- [ ] Evaluate full desktop candidates (including Plasma and GNOME) alongside the modular labwc prototype; do not select by appearance or package size alone.
+- [ ] Validate an end-to-end candidate through boot, session, hardware, accessibility, developer workflows, update, rollback, and recovery.
+- [ ] Record the selected foundation and rejected alternatives with measured evidence in an ADR.
+
+**Exit gate:** A complete candidate OS—not merely a compositor or live-image package manifest—passes documented VM and representative hardware tests, has a maintainable update/recovery path, and has reviewed licensing/provenance.
+
+The existing Milestone 0 live-build work is bootstrap infrastructure for this phase. Its completion does not mean the final Nexus foundation is complete. Nexus-specific differentiation and broad shell implementation should follow the foundation decision while the bootstrap remains available as a fallback.
+
+
 ## Milestone 0 — Build foundation (in progress)
 
 **Goal:** A repeatable live-image build that can be validated in CI.

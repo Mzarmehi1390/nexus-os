@@ -1,11 +1,17 @@
 name: Import Debian source trees
 
 on:
+  push:
+    branches:
+      - engineering/bootable-live-image
+    paths:
+      - ".github/workflows/import-debian-sources.yml"
   workflow_dispatch:
     inputs:
       source_run_id:
         description: "Successful source-acquisition workflow run ID"
-        required: true
+        required: false
+      default: "47653161635"
       expected_dsc_count:
         description: "Expected number of Debian source descriptors"
         required: true
@@ -33,7 +39,7 @@ jobs:
           name: nexus-debian-trixie-source-archives
           path: build/source-archives
           repository: ${{ github.repository }}
-          run-id: ${{ inputs.source_run_id }}
+          run-id: ${{ inputs.source_run_id || '47653161635' }}
           github-token: ${{ github.token }}
 
       - name: Install Debian source extraction tools
@@ -44,7 +50,7 @@ jobs:
       - name: Extract and validate Debian source trees
         run: |
           chmod +x scripts/import-debian-sources.sh
-          scripts/import-debian-sources.sh build/source-archives build/imported-sources "${{ inputs.expected_dsc_count }}"
+          scripts/import-debian-sources.sh build/source-archives build/imported-sources "${{ inputs.expected_dsc_count || '53' }}"
 
       - name: Package extracted source trees
         run: |

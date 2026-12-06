@@ -52,3 +52,92 @@ jobs:
           path: ${{ runner.temp }}/debian-sources/
           if-no-files-found: error
           retention-days: 90
+
+  extract-source-trees:
+    needs: acquire-sources
+    if: needs.acquire-sources.result == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Configure Git for the repository object format
+        run: git config --global init.defaultObjectFormat sha256
+
+      - name: Check out Nexus OS
+        uses: actions/checkout@v4
+        with:
+          ref: engineering/bootable-live-image
+
+      - name: Download verified source archive artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: nexus-debian-trixie-source-archives
+          path: build/source-archives
+
+      - name: Install Debian source extraction tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes dpkg-dev debian-keyring
+
+      - name: Extract and validate Debian source trees
+        run: |
+          expected="$(awk -F '\t' 'NR > 1 && NF == 4 {print $2}' upstream/locks/debian-trixie-amd64-source-lock.tsv | sort -u | wc -l)"
+          chmod +x scripts/import-debian-sources.sh
+          scripts/import-debian-sources.sh build/source-archives build/imported-sources "$expected"
+
+      - name: Package and split extracted source trees
+        run: |
+          tar --numeric-owner --owner=0 --group=0 -czf build/nexus-debian-trixie-imported-source-trees.tar.gz -C build imported-sources
+          sha256sum build/nexus-debian-trixie-imported-source-trees.tar.gz > build/nexus-debian-trixie-imported-source-trees.tar.gz.sha256
+          mkdir -p build/source-tree-parts
+          split --bytes=350M --numeric-suffixes=0 --suffix-length=3 build/nexus-debian-trixie-imported-source-trees.tar.gz build/source-tree-parts/part-
+          (cd build/source-tree-parts && sha256sum part-* > PARTS-SHA256SUMS)
+          ls -lh build/nexus-debian-trixie-imported-source-trees.tar.gz build/source-tree-parts/*
+
+      - name: Upload source tree part 000
+        uses: actions/upload-artifact@v4
+        with:
+          name: nexus-debian-trixie-source-trees-part-000
+          path: build/source-tree-parts/part-000
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
+
+      - name: Upload source tree part 001
+        uses: actions/upload-artifact@v4
+        with:
+          name: nexus-debian-trixie-source-trees-part-001
+          path: build/source-tree-parts/part-001
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
+
+      - name: Upload source tree part 002
+        uses: actions/upload-artifact@v4
+        with:
+          name: nexus-debian-trixie-source-trees-part-002
+          path: build/source-tree-parts/part-002
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
+
+      - name: Upload source tree part 003
+        uses: actions/upload-artifact@v4
+        with:
+          name: nexus-debian-trixie-source-trees-part-003
+          path: build/source-tree-parts/part-003
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
+
+      - name: Upload source provenance and integrity reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: nexus-debian-trixie-source-tree-reports
+          path: |
+            build/nexus-debian-trixie-imported-source-trees.tar.gz.sha256
+            build/source-tree-parts/PARTS-SHA256SUMS
+            build/imported-sources/SOURCE-PROVENANCE.json
+            build/imported-sources/LICENSE-AUDIT.txt
+            build/imported-sources/EXTRACTION-REPORT.txt
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30

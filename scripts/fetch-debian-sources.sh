@@ -33,7 +33,8 @@ apt-get update
 
 for package in "${packages[@]}"; do
   echo "Checking pinned source metadata: $package"
-  if ! apt-cache showsrc "${package%%=*}" | grep -Fq "Version: ${package#*=}"; then
+  metadata="$(apt-cache showsrc "${package%%=*}")"
+  if ! grep -Fq "Version: ${package#*=}" <<< "$metadata"; then
     echo "Pinned source version is unavailable: $package" >&2
     exit 1
   fi

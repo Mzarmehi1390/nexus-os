@@ -2,11 +2,11 @@
 set -Eeuo pipefail
 
 ROOT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
-SOURCE_LIST="$ROOT_DIR/upstream/debian-source-packages.txt"
+LOCK_FILE="$ROOT_DIR/upstream/locks/debian-trixie-amd64-source-lock.tsv"
 OUTPUT_DIR="${1:-$ROOT_DIR/.cache/debian-sources}"
 
-if [[ ! -f "$SOURCE_LIST" ]]; then
-  echo "Missing source package manifest: $SOURCE_LIST" >&2
+if [[ ! -f "$LOCK_FILE" ]]; then
+  echo "Missing source version lock: $LOCK_FILE" >&2
   exit 2
 fi
 
@@ -22,15 +22,19 @@ if ! grep -RqsE '^[[:space:]]*Types:.*deb-src|^[[:space:]]*deb-src[[:space:]]' \
 fi
 
 mkdir -p "$OUTPUT_DIR"
-mapfile -t packages < <(sed 's/#.*//' "$SOURCE_LIST" | awk 'NF {print $1}')
+mapfile -t packages < <(awk -F '\t' 'NR > 1 && NF == 4 {print $2 "=" $3}' "$LOCK_FILE")
+if [[ "${#packages[@]}" -eq 0 ]]; then
+  echo "No pinned source packages found in $LOCK_FILE" >&2
+  exit 2
+fi
 
 export DEBIAN_FRONTEND=noninteractive
 apt-get update
 
 for package in "${packages[@]}"; do
-  echo "Checking source metadata: $package"
-  if ! apt-cache showsrc "$package" >/dev/null 2>&1; then
-    echo "No source package metadata found for: $package" >&2
+  echo "Checking pinned source metadata: $package"
+  if ! apt-cache showsrc "${package%%=*}" | grep -Fq "Version: ${package#*=}"; then
+    echo "Pinned source version is unavailable: $package" >&2
     exit 1
   fi
 done

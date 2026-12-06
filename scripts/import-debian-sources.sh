@@ -3,7 +3,7 @@ set -Eeuo pipefail
 
 ARCHIVE_DIR="${1:-build/source-archives}"
 OUTPUT_DIR="${2:-build/imported-sources}"
-EXPECTED_DSC_COUNT="${3:-39}"
+EXPECTED_DSC_COUNT="${3:-53}"
 
 if ! command -v dpkg-source >/dev/null 2>&1; then
   echo "ERROR: dpkg-source is required (install dpkg-dev)." >&2
@@ -93,8 +93,8 @@ for dsc in sorted(archive.glob("*.dsc")):
         "debian_copyright_present": copyright_file.is_file(),
     })
 
-if len(records) != 39:
-    raise SystemExit(f"Expected 39 provenance records, found {len(records)}")
+if len(records) != 53:
+    raise SystemExit(f"Expected 53 provenance records, found {len(records)}")
 if any(not r["source_package"] or not r["version"] for r in records):
     missing = [r["descriptor"] for r in records if not r["source_package"] or not r["version"]]
     raise SystemExit("Unable to recover source name/version for: " + ", ".join(missing))

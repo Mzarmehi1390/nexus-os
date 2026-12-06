@@ -3,28 +3,29 @@
 **Status:** open engineering gate  
 **Baseline:** Debian 13 (trixie), amd64 first  
 **Last reviewed:** 2026-12-06  
-**Scope:** reconcile the current 53-entry Debian source lock with the actual default image package set and the mandatory Foundation BOM.
+**Scope:** reconcile the expanded 74-entry Debian source lock with the selected default/developer/compatibility package manifests and the mandatory Foundation BOM.
 
 This register intentionally separates binary package names from Debian source package names. They are not interchangeable: metapackages, virtual packages and binary packages can be built from differently named source packages. Do not append a guessed source name to the lock.
 
 ## Verified baseline
 
-- `upstream/locks/debian-trixie-amd64-source-lock.tsv` contains 53 unique source package entries with exact versions and pool directories.
-- The 53 source archives passed local SHA-256 verification; their extracted source trees were validated in CI.
+- `upstream/locks/debian-trixie-amd64-source-lock.tsv` now contains 74 manifest entries, resolved to exact Debian source package names, versions and pool directories from signed Trixie metadata.
+- The previous 53-source set passed archive SHA-256 verification and source extraction in CI. The 21-entry expansion is now pinned; acquisition, checksum verification and extraction of all 74 are pending the current CI run.
 - The active default desktop package list is `config/package-lists/nexus-desktop.list.chroot` and is mirrored by `live/config/package-lists/nexus.list.chroot`.
 - The current list includes Plasma, KWin, SDDM, core KDE applications, NetworkManager, PipeWire, BlueZ, fwupd, AppArmor, nftables, cryptsetup, firmware metapackage(s), and Noto/Hack fonts.
-- The source lock is a selected source collection, not yet a complete binary-to-source bill of materials. Exact source mapping for every installed binary package has not been generated.
+- CI generated `BINARY-SOURCE-MAP.json` for 56 direct package-list entries across default (31), developer (23) and compatibility (2) profiles: 0 unresolved and 56 exact source-version matches, covering 49 unique source packages.
+- This is direct package-list coverage, not the full transitive installed-package closure. A complete image SBOM and dependency-closure map remain outstanding.
 
 ## Required source-resolution work
 
-Resolve the following binary package names and package families against the signed Debian Trixie binary and source indexes. Record the actual `Source:` field, exact source version, architecture, component and source checksums. A blank/absent `Source:` field must be handled according to Debian metadata semantics, not guessed.
+Resolve the following remaining binary package names and package families against the signed Debian Trixie binary and source indexes. Record the actual `Source:` field, exact source version, architecture, component and source checksums. A blank/absent `Source:` field must be handled according to Debian metadata semantics, not guessed.
 
 | Binary package / package family | Why it is in scope | Current status |
 |---|---|---|
 | `debian-archive-keyring` | Repository trust bootstrap and keyring rotation | Not present in 53-source lock; resolve source |
-| `firefox-esr` | Browser included in default image | Not present in 53-source lock; resolve source |
-| `fonts-noto`, `fonts-noto-color-emoji`, `fonts-hack` | Unicode, emoji and developer font coverage | Not explicitly represented in 53-source lock; resolve source mapping |
-| `firmware-linux` and selected firmware binary packages | Hardware enablement; firmware is split across source families and license areas | Source-family mapping and redistribution review outstanding |
+| `firefox-esr` | Browser included in default image | Source/version now pinned in expanded lock; archive acquisition pending |
+| `fonts-noto`, `fonts-noto-color-emoji`, `fonts-hack` | Unicode, emoji and developer font coverage | Source/version now pinned in expanded lock; archive acquisition pending |
+| `firmware-linux` and selected firmware binary packages | Hardware enablement; firmware is split across source families and license areas | `firmware-nonfree` source is pinned; exact selected firmware closure and redistribution review outstanding |
 | `shim-signed`, signed GRUB EFI packages and related Secure Boot packages | Secure Boot chain where supported | Exact package selection and source mapping outstanding |
 | Accessibility packages and toolkit bridges (including Orca/AT-SPI where selected) | Assistive technology and accessibility acceptance | Package selection and source mapping outstanding |
 | Installer binary package closure and installer udebs | Disk install, encryption and first-boot path | Existing `debian-installer` source entry is not proof of complete installer closure |
@@ -50,4 +51,4 @@ The list above is a resolution queue, not a declaration that all packages must b
 
 ## Current conclusion
 
-The 53-source extraction milestone is real and reproducible, but it does not yet close Foundation BOM coverage. The next source-import expansion must be driven by the signed binary-to-source mapping of the actual default image and its mandatory runtime dependencies—not by importing every inventoried upstream project indiscriminately.
+The original 53-source extraction milestone is real and reproducible. The source manifest and exact-version lock have now expanded to 74 entries, and direct package-list mapping covers 56 entries with no unresolved source mappings. The expanded archives and source trees are not yet verified/imported; transitive package closure, complete SBOM, firmware licensing, Secure Boot and accessibility selections remain open. The next source-import expansion must be driven by the signed binary-to-source mapping of the actual default image and its mandatory runtime dependencies—not by importing every inventoried upstream project indiscriminately.

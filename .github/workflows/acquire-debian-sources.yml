@@ -92,38 +92,11 @@ jobs:
           (cd build/source-tree-parts && sha256sum part-* > PARTS-SHA256SUMS)
           ls -lh build/nexus-debian-trixie-imported-source-trees.tar.gz build/source-tree-parts/*
 
-      - name: Upload source tree part 000
+      - name: Upload all extracted source-tree parts
         uses: actions/upload-artifact@v4
         with:
-          name: nexus-debian-trixie-source-trees-part-000
-          path: build/source-tree-parts/part-000
-          if-no-files-found: error
-          compression-level: 0
-          retention-days: 30
-
-      - name: Upload source tree part 001
-        uses: actions/upload-artifact@v4
-        with:
-          name: nexus-debian-trixie-source-trees-part-001
-          path: build/source-tree-parts/part-001
-          if-no-files-found: error
-          compression-level: 0
-          retention-days: 30
-
-      - name: Upload source tree part 002
-        uses: actions/upload-artifact@v4
-        with:
-          name: nexus-debian-trixie-source-trees-part-002
-          path: build/source-tree-parts/part-002
-          if-no-files-found: error
-          compression-level: 0
-          retention-days: 30
-
-      - name: Upload source tree part 003
-        uses: actions/upload-artifact@v4
-        with:
-          name: nexus-debian-trixie-source-trees-part-003
-          path: build/source-tree-parts/part-003
+          name: nexus-debian-trixie-source-trees
+          path: build/source-tree-parts/part-*
           if-no-files-found: error
           compression-level: 0
           retention-days: 30

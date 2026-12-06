@@ -10,7 +10,7 @@ cryptsetup	cryptsetup	2:2.7.5-2	pool/main/c/cryptsetup
 dbus	dbus	1.16.2-2	pool/main/d/dbus
 debian-installer	debian-installer	20250803+deb13u8	pool/main/d/debian-installer
 dolphin	dolphin	4:25.04.3-1+deb13u1	pool/main/d/dolphin
-flatpak	flatpak	1.16.6-1~deb13u3	pool/main/f/flatpak
+flatpak	flatpak	1.16.6-1~deb13u4	pool/updates/main/f/flatpak
 fwupd	fwupd	2.0.20-1~deb13u1	pool/main/f/fwupd
 grub2	grub2	2.12-9+deb13u4	pool/main/g/grub2
 initramfs-tools	initramfs-tools	0.148.4	pool/main/i/initramfs-tools
@@ -29,7 +29,7 @@ live-config	live-config	11.0.5	pool/main/l/live-config
 mesa	mesa	25.0.7-2+deb13u1	pool/main/m/mesa
 network-manager	network-manager	1.52.1-1	pool/main/n/network-manager
 nftables	nftables	1.1.3-1	pool/main/n/nftables
-okular	okular	4:25.04.2-1+deb13u1	pool/main/o/okular
+okular	okular	4:25.04.2-1+deb13u2	pool/updates/main/o/okular
 ostree	ostree	2025.2-1	pool/main/o/ostree
 pipewire	pipewire	1.4.2-1	pool/main/p/pipewire
 plasma-activities	plasma-activities	6.3.4-1	pool/main/p/plasma-activities
@@ -69,7 +69,7 @@ ninja-build	ninja-build	1.12.1-1	pool/main/n/ninja-build
 pkgconf	pkgconf	1.8.1-4	pool/main/p/pkgconf
 python-pip	python-pip	25.1.1+dfsg-1	pool/main/p/python-pip
 python3-defaults	python3-defaults	3.13.5-1	pool/main/p/python3-defaults
-rustc	rustc	1.70.0+dfsg1-9	pool/main/r/rustc
+rustc	rustc	1.85.1+dfsg1-1+deb13u1	pool/main/r/rustc
 strace	strace	6.13+ds-1	pool/main/s/strace
 virt-manager	virt-manager	1:5.0.0-5+deb13u1	pool/main/v/virt-manager
 winetricks	winetricks	20250102-1	pool/contrib/w/winetricks

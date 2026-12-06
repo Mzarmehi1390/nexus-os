@@ -3,7 +3,7 @@ set -Eeuo pipefail
 
 ARCHIVE_DIR="${1:-build/source-archives}"
 OUTPUT_DIR="${2:-build/imported-sources}"
-EXPECTED_DSC_COUNT="${3:-53}"
+EXPECTED_DSC_COUNT="${3:-74}"
 
 if ! command -v dpkg-source >/dev/null 2>&1; then
   echo "ERROR: dpkg-source is required (install dpkg-dev)." >&2
@@ -93,8 +93,9 @@ for dsc in sorted(archive.glob("*.dsc")):
         "debian_copyright_present": copyright_file.is_file(),
     })
 
-if len(records) != 53:
-    raise SystemExit(f"Expected 53 provenance records, found {len(records)}")
+expected_count = int(sys.argv[3]) if len(sys.argv) > 3 else 74
+if len(records) != expected_count:
+    raise SystemExit(f"Expected {expected_count} provenance records, found {len(records)}")
 if any(not r["source_package"] or not r["version"] for r in records):
     missing = [r["descriptor"] for r in records if not r["source_package"] or not r["version"]]
     raise SystemExit("Unable to recover source name/version for: " + ", ".join(missing))
@@ -106,7 +107,7 @@ if any(not r["source_package"] or not r["version"] for r in records):
 (output / "LICENSE-AUDIT.txt").write_text("\n".join(license_lines) + "\n")
 print(f"Wrote provenance for {len(records)} Debian source packages")
 PY
-python3 "$OUTPUT_DIR/build-provenance.py" "$ARCHIVE_DIR" "$OUTPUT_DIR"
+python3 "$OUTPUT_DIR/build-provenance.py" "$ARCHIVE_DIR" "$OUTPUT_DIR" "$EXPECTED_DSC_COUNT"
 rm "$OUTPUT_DIR/build-provenance.py"
 
 echo "Source extraction completed. Report: $REPORT"

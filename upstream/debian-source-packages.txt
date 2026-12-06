@@ -54,3 +54,27 @@ wireplumber
 xdg-desktop-portal
 xdg-desktop-portal-kde
 xwayland
+
+# Additional source packages resolved from the current default/developer/compatibility
+# binary package manifests using signed Debian Trixie APT metadata.
+build-essential
+cmake
+distrobox
+firefox-esr
+firmware-nonfree
+fonts-hack
+fonts-noto
+fonts-noto-color-emoji
+gdb
+git
+golang-defaults
+llvm-defaults
+meta-kde
+ninja-build
+pkgconf
+python-pip
+python3-defaults
+rustc
+strace
+virt-manager
+winetricks

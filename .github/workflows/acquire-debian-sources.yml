@@ -30,16 +30,16 @@ jobs:
           ref: engineering/bootable-live-image
       - name: Resolve full install closures and materialize the acquisition lock
         run: |
-          docker run --rm \\
-            -v "$GITHUB_WORKSPACE:/workspace" \\
-            -w /workspace \\
-            debian:trixie \\
+          docker run --rm \
+            -v "$GITHUB_WORKSPACE:/workspace" \
+            -w /workspace \
+            debian:trixie \
             bash -lc '
               set -Eeuo pipefail
               for f in /etc/apt/sources.list.d/*.sources; do
                 [ -f "$f" ] || continue
-                sed -i -E \\
-                  "s/^Types: deb$/Types: deb deb-src/; s/^Components: .*/Components: main contrib non-free non-free-firmware/" \\
+                sed -i -E \
+                  "s/^Types: deb$/Types: deb deb-src/; s/^Components: .*/Components: main contrib non-free non-free-firmware/" \
                   "$f"
               done
               apt-get update

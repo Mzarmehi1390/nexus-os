@@ -1,6 +1,6 @@
 # Foundation source-coverage gap register
 
-**Status:** open engineering gate  
+**Status:** open engineering gate; full 684-source acquisition is now wired to the generated lock  
 **Baseline:** Debian 13 (trixie), amd64 first  
 **Last reviewed:** 2026-12-06  
 **Scope:** reconcile the machine-resolved 684-source lock with the selected default/developer/compatibility package manifests and the mandatory Foundation BOM.
@@ -9,7 +9,7 @@ This register intentionally separates binary package names from Debian source pa
 
 ## Verified baseline
 
-- `upstream/locks/debian-trixie-amd64-source-lock.tsv` now contains 74 manifest entries, resolved to exact Debian source package names, versions and pool directories from signed Trixie metadata.
+- The committed TSV remains a 74-source historical snapshot. The acquisition workflow now regenerates the complete TSV from `SOURCE-LOCK.json` at runtime using `scripts/materialize-debian-source-lock.py`, so acquisition and verification consume the same generated lock rather than the stale snapshot.
 - All 74 locked source descriptors were acquired from signed Debian Trixie metadata, archive checks passed, and CI extracted all 74 source trees with `dpkg-source -x`. The extraction report records 74 expected and 74 extracted descriptors. The provenance JSON contains 74 entries, and all 74 source trees contain `debian/copyright` files. This is a presence audit only, not a complete license-expression or redistribution-rights review.
 - The active default desktop package list is `config/package-lists/nexus-desktop.list.chroot` and is mirrored by `live/config/package-lists/nexus.list.chroot`.
 - The current list includes Plasma, KWin, SDDM, core KDE applications, NetworkManager, PipeWire, BlueZ, fwupd, AppArmor, nftables, cryptsetup, firmware metapackage(s), and Noto/Hack fonts.
@@ -52,4 +52,4 @@ The list above is a resolution queue, not a declaration that all packages must b
 
 ## Current conclusion
 
-The original 53-source extraction milestone is real and reproducible. The expanded 74-source set has been acquired, checksum-verified and extracted in CI; provenance records all 74, with a copyright-file presence check for each. The full APT install closure is now mapped: 1,597 binary package records resolve to 673 exact source package versions with zero unresolved entries; the generated source lock includes 684 sources after adding 11 explicit foundation entries. However, the 684-source lock has not yet been synchronized with the committed TSV acquisition manifest, and those additional archives have not yet been acquired or extracted. The complete extracted-tree artifact for the 74-source run was uploaded in all 18 parts in a subsequent successful run. Complete image SBOM, full license/firmware redistribution review, Secure Boot and accessibility selections remain open. The next source-import expansion must use the generated lock for acquisition, not an independently maintained guessed list.
+The original 53-source extraction milestone is real and reproducible. The expanded 74-source set has been acquired, checksum-verified and extracted in CI; provenance records all 74, with a copyright-file presence check for each. The full APT install closure is now mapped: 1,597 binary package records resolve to 673 exact source package versions with zero unresolved entries; the generated source lock includes 684 sources after adding 11 explicit foundation entries. However, the 684-source lock has not yet been synchronized with the committed TSV acquisition manifest, and those additional archives have not yet been acquired or extracted. The complete extracted-tree artifact for the 74-source run was uploaded in all 18 parts in a subsequent successful run. Complete image SBOM, full license/firmware redistribution review, Secure Boot and accessibility selections remain open. The next acceptance gate is a successful end-to-end acquisition and extraction run proving all 684 generated source pins were downloaded, checksum-verified and extracted.

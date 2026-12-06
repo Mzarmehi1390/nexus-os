@@ -76,10 +76,15 @@ def main():
         }
         for binary in sorted(closure):
             try:
-                binary_paras = paragraphs(run(["apt-cache", "show", binary]))
+                binary_paras = [fields(p) for p in paragraphs(run(["apt-cache", "show", binary]))]
                 if not binary_paras:
                     raise ValueError("no binary metadata")
-                b = fields(binary_paras[0])
+                # apt-cache show can return multiple versions/architectures. Select
+                # the current candidate matching apt-cache policy, not paragraph 0.
+                policy = run(["apt-cache", "policy", binary])
+                candidate_match = re.search(r"Candidate:\\s*(\\S+)", policy)
+                candidate = candidate_match.group(1) if candidate_match else ""
+                b = next((p for p in binary_paras if p.get("Version") == candidate), binary_paras[0])
                 binary_version = b.get("Version", "")
                 architecture = b.get("Architecture", "")
                 source_field = b.get("Source", "")

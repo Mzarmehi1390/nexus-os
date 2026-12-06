@@ -10,11 +10,12 @@ This register intentionally separates binary package names from Debian source pa
 ## Verified baseline
 
 - `upstream/locks/debian-trixie-amd64-source-lock.tsv` now contains 74 manifest entries, resolved to exact Debian source package names, versions and pool directories from signed Trixie metadata.
-- The previous 53-source set passed archive SHA-256 verification and source extraction in CI. The 21-entry expansion is now pinned; acquisition, checksum verification and extraction of all 74 are pending the current CI run.
+- All 74 locked source descriptors were acquired from signed Debian Trixie metadata, archive checks passed, and CI extracted all 74 source trees with `dpkg-source -x`. The extraction report records 74 expected and 74 extracted descriptors. The provenance JSON contains 74 entries, and all 74 source trees contain `debian/copyright` files. This is a presence audit only, not a complete license-expression or redistribution-rights review.
 - The active default desktop package list is `config/package-lists/nexus-desktop.list.chroot` and is mirrored by `live/config/package-lists/nexus.list.chroot`.
 - The current list includes Plasma, KWin, SDDM, core KDE applications, NetworkManager, PipeWire, BlueZ, fwupd, AppArmor, nftables, cryptsetup, firmware metapackage(s), and Noto/Hack fonts.
 - CI generated `BINARY-SOURCE-MAP.json` for 56 direct package-list entries across default (31), developer (23) and compatibility (2) profiles: 0 unresolved and 56 exact source-version matches, covering 49 unique source packages.
 - This is direct package-list coverage, not the full transitive installed-package closure. A complete image SBOM and dependency-closure map remain outstanding.
+- The first successful extraction run split the compressed source-tree archive into 18 parts, but its workflow uploaded only parts 000–003. The workflow has now been corrected to upload the complete `part-*` set as one artifact; a fresh run must confirm that every part is retained and checksums match.
 
 ## Required source-resolution work
 
@@ -51,4 +52,4 @@ The list above is a resolution queue, not a declaration that all packages must b
 
 ## Current conclusion
 
-The original 53-source extraction milestone is real and reproducible. The source manifest and exact-version lock have now expanded to 74 entries, and direct package-list mapping covers 56 entries with no unresolved source mappings. The expanded archives and source trees are not yet verified/imported; transitive package closure, complete SBOM, firmware licensing, Secure Boot and accessibility selections remain open. The next source-import expansion must be driven by the signed binary-to-source mapping of the actual default image and its mandatory runtime dependencies—not by importing every inventoried upstream project indiscriminately.
+The original 53-source extraction milestone is real and reproducible. The expanded 74-source set has now been acquired, checksum-verified and extracted in CI; provenance records all 74, with a copyright-file presence check for each. The complete extracted-tree artifact is being repaired because the first run uploaded only 4 of 18 split parts. Transitive package closure, complete SBOM, full license/firmware redistribution review, Secure Boot and accessibility selections remain open. The next source-import expansion must be driven by the signed binary-to-source mapping of the actual default image and its mandatory runtime dependencies—not by importing every inventoried upstream project indiscriminately.

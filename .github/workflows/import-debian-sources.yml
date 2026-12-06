@@ -1,29 +1,21 @@
 name: Import Debian source trees
 
 on:
-  workflow_run:
-    workflows: ["Acquire Debian source packages"]
-    types: [completed]
-    branches:
-      - engineering/bootable-live-image
   workflow_dispatch:
     inputs:
       source_run_id:
-        description: "Optional successful source-acquisition workflow run ID"
-        required: false
-        default: ""
+        description: "Successful source-acquisition workflow run ID"
+        required: true
       expected_dsc_count:
         description: "Expected number of Debian source descriptors"
-        required: true
+        required: false
         default: "74"
-
 permissions:
   actions: read
   contents: read
 
 jobs:
   extract-source-trees:
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     steps:
       - name: Configure Git for the repository object format
@@ -35,13 +27,12 @@ jobs:
           ref: engineering/bootable-live-image
 
       - name: Download verified source archive artifact
-        if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
         uses: actions/download-artifact@v4
         with:
           name: nexus-debian-trixie-source-archives
           path: build/source-archives
           repository: ${{ github.repository }}
-          run-id: ${{ inputs.source_run_id || github.event.workflow_run.id }}
+          run-id: ${{ inputs.source_run_id }}
           github-token: ${{ github.token }}
 
       - name: Install Debian source extraction tools

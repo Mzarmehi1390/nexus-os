@@ -39,8 +39,8 @@ jobs:
               done
               apt-get update
               apt-get install -y --no-install-recommends apt python3
-              bash scripts/resolve-debian-source-lock.sh build/source-lock
               python3 scripts/resolve-binary-source-coverage.py
+              bash scripts/resolve-debian-source-lock.sh build/source-lock
             '
       - name: Upload source version lock
         uses: actions/upload-artifact@v4

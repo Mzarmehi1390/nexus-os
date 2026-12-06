@@ -1,11 +1,11 @@
 name: Import Debian source trees
 
 on:
-  push:
+  workflow_run:
+    workflows: ["Acquire Debian source packages"]
+    types: [completed]
     branches:
       - engineering/bootable-live-image
-    paths:
-      - ".github/workflows/import-debian-sources.yml"
   workflow_dispatch:
     inputs:
       source_run_id:

@@ -43,7 +43,7 @@ jobs:
               done
               bash scripts/fetch-debian-sources.sh /output
             '
-      - name: Verify downloaded archives against the 53-source lock
+      - name: Verify downloaded archives against the committed source lock
         run: python3 scripts/verify-debian-source-archives.py "$RUNNER_TEMP/debian-sources"
       - name: Upload source archives and checksums
         uses: actions/upload-artifact@v4

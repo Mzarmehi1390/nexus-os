@@ -15,7 +15,7 @@ on:
       expected_dsc_count:
         description: "Expected number of Debian source descriptors"
         required: true
-        default: "53"
+        default: "74"
 
 permissions:
   actions: read
@@ -50,7 +50,7 @@ jobs:
       - name: Extract and validate Debian source trees
         run: |
           chmod +x scripts/import-debian-sources.sh
-          scripts/import-debian-sources.sh build/source-archives build/imported-sources "${{ inputs.expected_dsc_count || '53' }}"
+          scripts/import-debian-sources.sh build/source-archives build/imported-sources "${{ inputs.expected_dsc_count || '74' }}"
 
       - name: Package and split extracted source trees
         run: |

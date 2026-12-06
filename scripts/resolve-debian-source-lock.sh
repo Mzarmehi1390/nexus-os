@@ -32,8 +32,8 @@ def parse_fields(paragraph: str) -> dict[str, str]:
     fields: dict[str, str] = {}
     current = None
     for line in paragraph.splitlines():
-        if line.startswith((" ", "\\t")) and current:
-            fields[current] += "\\n" + line[1:]
+        if line.startswith((" ", "\t")) and current:
+            fields[current] += "\n" + line[1:]
         elif ": " in line:
             current, value = line.split(": ", 1)
             fields[current] = value
@@ -43,7 +43,7 @@ def source_paragraphs(name: str) -> list[dict[str, str]]:
     raw = subprocess.check_output(
         ["apt-cache", "showsrc", name], text=True, stderr=subprocess.PIPE
     )
-    return [parse_fields(p) for p in re.split(r"\\n\\s*\\n", raw.strip()) if p.strip()]
+    return [parse_fields(p) for p in re.split(r"\n\s*\n", raw.strip()) if p.strip()]
 
 # The binary map is authoritative for the complete selected install closures.
 # The explicit source manifest is retained as an additional foundation input.
@@ -108,7 +108,7 @@ document = {
     "packages": rows,
 }
 output.parent.mkdir(parents=True, exist_ok=True)
-output.write_text(json.dumps(document, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
+output.write_text(json.dumps(document, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 print(f"Wrote {len(rows)} exact source package versions ({document['binary_source_package_count']} from binary closures) to {output}")
 PY
 sha256sum "$LOCK_FILE" | tee "$OUTPUT_DIR/SHA256SUMS"

@@ -66,7 +66,7 @@ def main() -> None:
 
     expected_sources: set[str] = set()
     with LOCK.open(encoding="utf-8", newline="") as stream:
-        for row in csv.DictReader(stream, delimiter="\\t"):
+        for row in csv.DictReader(stream, delimiter="\t"):
             expected_sources.add(row["source_package"])
     if len(expected_sources) != 53:
         fail(f"expected 53 unique source names in lock, found {len(expected_sources)}")

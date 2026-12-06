@@ -1,22 +1,15 @@
 name: Import Debian source trees
 
 on:
-  push:
-    branches:
-      - engineering/bootable-live-image
-    paths:
-      - ".github/workflows/import-debian-sources.yml"
-      - "scripts/import-debian-sources.sh"
   workflow_dispatch:
     inputs:
       source_run_id:
         description: "Successful source-acquisition workflow run ID"
         required: true
-        default: "47494159076"
       expected_dsc_count:
         description: "Expected number of Debian source descriptors"
         required: true
-        default: "39"
+        default: "53"
 
 permissions:
   actions: read
@@ -40,7 +33,7 @@ jobs:
           name: nexus-debian-trixie-source-archives
           path: build/source-archives
           repository: ${{ github.repository }}
-          run-id: ${{ inputs.source_run_id || '47494159076' }}
+          run-id: ${{ inputs.source_run_id }}
           github-token: ${{ github.token }}
 
       - name: Install Debian source extraction tools
@@ -53,60 +46,22 @@ jobs:
           chmod +x scripts/import-debian-sources.sh
           scripts/import-debian-sources.sh build/source-archives build/imported-sources "${{ inputs.expected_dsc_count }}"
 
-      - name: Package extracted source trees into downloadable chunks
+      - name: Package extracted source trees
         run: |
           tar --numeric-owner --owner=0 --group=0 -czf build/nexus-debian-trixie-imported-source-trees.tar.gz -C build imported-sources
-          mkdir -p build/source-tree-chunks
-          split --bytes=350m --numeric-suffixes=0 --suffix-length=2 \
-            build/nexus-debian-trixie-imported-source-trees.tar.gz \
-            build/source-tree-chunks/nexus-source-trees.part-
-          (cd build/source-tree-chunks && sha256sum nexus-source-trees.part-* > SHA256SUMS)
-          cp build/source-tree-chunks/SHA256SUMS build/source-tree-chunks/CHUNK-MANIFEST.txt
-          ls -lh build/source-tree-chunks/
+          sha256sum build/nexus-debian-trixie-imported-source-trees.tar.gz > build/nexus-debian-trixie-imported-source-trees.tar.gz.sha256
+          ls -lh build/nexus-debian-trixie-imported-source-trees.tar.gz*
 
-      - name: Upload source tree chunk 00
+      - name: Upload extracted source trees and provenance
         uses: actions/upload-artifact@v4
         with:
-          name: nexus-source-trees-chunk-00
-          path: build/source-tree-chunks/nexus-source-trees.part-00
-          if-no-files-found: error
-          compression-level: 0
-          retention-days: 30
-
-      - name: Upload source tree chunk 01
-        uses: actions/upload-artifact@v4
-        with:
-          name: nexus-source-trees-chunk-01
-          path: build/source-tree-chunks/nexus-source-trees.part-01
-          if-no-files-found: error
-          compression-level: 0
-          retention-days: 30
-
-      - name: Upload source tree chunk 02
-        uses: actions/upload-artifact@v4
-        with:
-          name: nexus-source-trees-chunk-02
-          path: build/source-tree-chunks/nexus-source-trees.part-02
-          if-no-files-found: error
-          compression-level: 0
-          retention-days: 30
-
-      - name: Upload source tree chunk 03
-        uses: actions/upload-artifact@v4
-        with:
-          name: nexus-source-trees-chunk-03
-          path: build/source-tree-chunks/nexus-source-trees.part-03
-          if-no-files-found: error
-          compression-level: 0
-          retention-days: 30
-
-      - name: Upload source tree chunk checksums
-        uses: actions/upload-artifact@v4
-        with:
-          name: nexus-source-trees-checksums
+          name: nexus-debian-trixie-imported-source-trees
           path: |
-            build/source-tree-chunks/SHA256SUMS
-            build/source-tree-chunks/CHUNK-MANIFEST.txt
+            build/nexus-debian-trixie-imported-source-trees.tar.gz
+            build/nexus-debian-trixie-imported-source-trees.tar.gz.sha256
+            build/imported-sources/SOURCE-PROVENANCE.json
+            build/imported-sources/LICENSE-AUDIT.txt
+            build/imported-sources/EXTRACTION-REPORT.txt
           if-no-files-found: error
           compression-level: 0
           retention-days: 30

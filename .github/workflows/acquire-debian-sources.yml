@@ -103,7 +103,7 @@ jobs:
 
       - name: Extract and validate Debian source trees
         run: |
-          expected="$(awk -F '\t' 'NR > 1 && NF == 4 {print $2}' upstream/locks/debian-trixie-amd64-source-lock.tsv | sort -u | wc -l)"
+          expected="$(awk -F '\t' 'NR > 1 && NF == 4 {print $2}' build/source-archives/SOURCE-LOCK.tsv | sort -u | wc -l)"
           chmod +x scripts/import-debian-sources.sh
           scripts/import-debian-sources.sh build/source-archives build/imported-sources "$expected"
 

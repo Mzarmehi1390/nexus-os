@@ -82,9 +82,17 @@ def main():
                 # apt-cache show can return multiple versions/architectures. Select
                 # the current candidate matching apt-cache policy, not paragraph 0.
                 policy = run(["apt-cache", "policy", binary])
-                candidate_match = re.search(r"Candidate:\\s*(\\S+)", policy)
+                candidate_match = re.search(r"Candidate:\s*(\S+)", policy)
                 candidate = candidate_match.group(1) if candidate_match else ""
-                b = next((p for p in binary_paras if p.get("Version") == candidate), binary_paras[0])
+                if not candidate or candidate == "(none)":
+                    raise ValueError(f"APT has no candidate version (policy: {policy.strip()})")
+                b = next((p for p in binary_paras if p.get("Version") == candidate), None)
+                if b is None:
+                    available = sorted({p.get("Version", "") for p in binary_paras})
+                    raise ValueError(
+                        f"candidate {candidate} is absent from apt-cache show metadata; "
+                        f"available versions: {available}"
+                    )
                 binary_version = b.get("Version", "")
                 architecture = b.get("Architecture", "")
                 source_field = b.get("Source", "")

@@ -3,7 +3,7 @@
 **Status:** open engineering gate  
 **Baseline:** Debian 13 (trixie), amd64 first  
 **Last reviewed:** 2026-12-06  
-**Scope:** reconcile the expanded 74-entry Debian source lock with the selected default/developer/compatibility package manifests and the mandatory Foundation BOM.
+**Scope:** reconcile the machine-resolved 684-source lock with the selected default/developer/compatibility package manifests and the mandatory Foundation BOM.
 
 This register intentionally separates binary package names from Debian source package names. They are not interchangeable: metapackages, virtual packages and binary packages can be built from differently named source packages. Do not append a guessed source name to the lock.
 
@@ -52,4 +52,4 @@ The list above is a resolution queue, not a declaration that all packages must b
 
 ## Current conclusion
 
-The original 53-source extraction milestone is real and reproducible. The expanded 74-source set has now been acquired, checksum-verified and extracted in CI; provenance records all 74, with a copyright-file presence check for each. The complete extracted-tree artifact is being repaired because the first run uploaded only 4 of 18 split parts. Transitive package closure, complete SBOM, full license/firmware redistribution review, Secure Boot and accessibility selections remain open. The next source-import expansion must be driven by the signed binary-to-source mapping of the actual default image and its mandatory runtime dependencies—not by importing every inventoried upstream project indiscriminately.
+The original 53-source extraction milestone is real and reproducible. The expanded 74-source set has been acquired, checksum-verified and extracted in CI; provenance records all 74, with a copyright-file presence check for each. The full APT install closure is now mapped: 1,597 binary package records resolve to 673 exact source package versions with zero unresolved entries; the generated source lock includes 684 sources after adding 11 explicit foundation entries. However, the 684-source lock has not yet been synchronized with the committed TSV acquisition manifest, and those additional archives have not yet been acquired or extracted. The complete extracted-tree artifact for the 74-source run was uploaded in all 18 parts in a subsequent successful run. Complete image SBOM, full license/firmware redistribution review, Secure Boot and accessibility selections remain open. The next source-import expansion must use the generated lock for acquisition, not an independently maintained guessed list.

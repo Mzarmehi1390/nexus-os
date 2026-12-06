@@ -9,6 +9,9 @@ on:
       - "upstream/debian-source-packages.txt"
       - "upstream/locks/**"
       - "scripts/fetch-debian-sources.sh"
+      - "scripts/materialize-debian-source-lock.py"
+      - "scripts/resolve-debian-source-lock.sh"
+      - "scripts/resolve-binary-source-coverage.py"
       - "scripts/verify-debian-source-archives.py"
       - ".github/workflows/acquire-debian-sources.yml"
 
@@ -25,6 +28,26 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: engineering/bootable-live-image
+      - name: Resolve full install closures and materialize the acquisition lock
+        run: |
+          docker run --rm \\
+            -v "$GITHUB_WORKSPACE:/workspace" \\
+            -w /workspace \\
+            debian:trixie \\
+            bash -lc '
+              set -Eeuo pipefail
+              for f in /etc/apt/sources.list.d/*.sources; do
+                [ -f "$f" ] || continue
+                sed -i -E \\
+                  "s/^Types: deb$/Types: deb deb-src/; s/^Components: .*/Components: main contrib non-free non-free-firmware/" \\
+                  "$f"
+              done
+              apt-get update
+              apt-get install --yes --no-install-recommends apt python3
+              python3 scripts/resolve-binary-source-coverage.py
+              bash scripts/resolve-debian-source-lock.sh build/source-lock
+              python3 scripts/materialize-debian-source-lock.py
+            '
       - name: Download signed Debian Trixie source packages
         run: |
           mkdir -p "$RUNNER_TEMP/debian-sources"

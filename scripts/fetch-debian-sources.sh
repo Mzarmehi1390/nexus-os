@@ -42,7 +42,9 @@ done
 
 (
   cd "$OUTPUT_DIR"
-  apt-get source --download-only "${packages[@]}"
+  # Force source-name lookup: a binary package can share a name with a different source package.
+  # Without --only-source, APT may select that binary package\x27s source instead of the pinned source.
+  apt-get source --only-source --download-only "${packages[@]}"
   # Cover every downloaded file, including .diff.gz and detached upstream signatures.
   find . -maxdepth 1 -type f ! -name SHA256SUMS -print0 \
     | sort -z | xargs -0 -r sha256sum > SHA256SUMS

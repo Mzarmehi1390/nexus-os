@@ -104,6 +104,15 @@ def main():
                 selected = exact or (source_paras[0] if source_paras else {})
                 if not selected:
                     raise ValueError(f"source metadata not found for {source}")
+                # apt-cache showsrc may resolve a binary-name alias to a differently
+                # named Debian source package. The Source paragraph's Package field
+                # is canonical; never retain the lookup alias as the source name.
+                canonical_source = selected.get("Package", "").strip()
+                if not canonical_source:
+                    raise ValueError(
+                        f"source metadata for lookup {source} has no canonical Package field"
+                    )
+                source = canonical_source
                 rows.append({
                     "profile": profile,
                     "binary_package": binary,

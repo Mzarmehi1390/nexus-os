@@ -1,6 +1,6 @@
 # Nexus OS Foundation Bill of Materials (BOM)
 
-**Status:** selected architecture baseline; exact Debian revisions and source hashes are pending resolution from signed Trixie indexes.  
+**Status:** selected architecture baseline; the full declared APT profile closure has been resolved to 684 Debian Trixie source pins and acquired/extracted in CI. The generated full lock and source artifacts are temporary; the committed TSV is only a 74-source historical snapshot. Full SBOM and human-reviewed license decisions remain pending.  
 **Scope:** mandatory default foundation. Optional profiles and comparison projects are excluded.
 
 This BOM turns the architecture contract into explicit implementation layers. “Selected” means selected as the preferred foundation technology; it does not mean vendored, packaged by Nexus, integrated or runtime-verified.
@@ -57,6 +57,10 @@ For every selected source package, the source lock must record:
 7. SBOM identifiers and mapping from installed binary package to source package.
 
 No exact versions or checksums are asserted in this document. Those must be generated from the signed Debian Trixie source indexes, not guessed.
+
+## Source-acquisition evidence (2026-12-08)
+
+CI run [48039472700](https://github.com/Mzarmehi1390/nexus-os/actions/runs/48039472700) resolved 1,597 binary-package records to 673 unique source packages (zero unresolved) and generated a 684-source lock after 11 explicit foundation entries. All 684 descriptors were downloaded, checksum-verified and extracted. This is acquisition/extraction evidence only; it does not mark any BOM row as built, integrated or runtime-verified. The generated full lock and source trees remain temporary CI artifacts rather than vendored sources.
 
 ## Current gaps against this BOM
 

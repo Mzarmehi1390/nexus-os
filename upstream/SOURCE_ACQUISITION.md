@@ -39,6 +39,20 @@ committed to Git. The script checks source metadata before downloading and
 writes SHA-256 hashes for the downloaded files. The Debian `.dsc` files also
 contain the source package's declared checksums.
 
+## Latest full-closure acquisition (2026-12-08)
+
+The successful end-to-end run is [48039472700](https://github.com/Mzarmehi1390/nexus-os/actions/runs/48039472700).
+
+- Scope: 684 exact Debian Trixie source-package pins generated from the default, developer and compatibility APT install closures, plus explicit foundation entries.
+- Resolution: 1,597 binary-package records mapped to 673 unique source packages with zero unresolved records; the generated lock contains 684 sources after 11 explicit entries.
+- Integrity: 2,385 local SHA-256 entries and 1,701 .dsc payload checksums verified; all 684 locked source descriptors matched.
+- Extraction: all 684 descriptors were extracted with dpkg-source -x.
+- Artifacts: source archives 5,434,885,225 bytes (90-day retention); extracted source trees 12,625,354,440 bytes in 35 parts (30-day retention); provenance/integrity reports (30-day retention).
+- Presence audit: 682 trees contain debian/copyright; libxcb 1.17.0-2 and libxcrypt 4.4.38-1 do not. This is only a file-presence check, not a license clearance.
+- The committed 74-row TSV is historical; the complete 684-row lock is generated during CI and is carried into extraction as an artifact.
+
+Artifacts are temporary and expire. Until a durable mirror or controlled storage is implemented, this is verified CI acquisition/extraction, not permanent vendoring.
+
 ## What this does not claim
 
 A successful download is not the same as integrating or building a component.

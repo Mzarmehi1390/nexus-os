@@ -48,7 +48,7 @@ The successful end-to-end run is [48039472700](https://github.com/Mzarmehi1390/n
 - Integrity: 2,385 local SHA-256 entries and 1,701 .dsc payload checksums verified; all 684 locked source descriptors matched.
 - Extraction: all 684 descriptors were extracted with dpkg-source -x.
 - Artifacts: source archives 5,434,885,225 bytes (90-day retention); extracted source trees 12,625,354,440 bytes in 35 parts (30-day retention); provenance/integrity reports (30-day retention).
-- Presence audit: 682 trees contain debian/copyright; libxcb 1.17.0-2 and libxcrypt 4.4.38-1 do not. This is only a file-presence check, not a license clearance.
+- Presence audit: 682 trees contain the exact debian/copyright path. Debian Sources confirms alternate copyright/license files for the other two: libxcb has debian/copyright.debian and COPYING; libxcrypt has debian/copyright.in, COPYING.LIB and LICENSING. The original MISSING results were filename-assumption false negatives. This is only a file-presence check, not a license clearance.
 - The committed 74-row TSV is historical; the complete 684-row lock is generated during CI and is carried into extraction as an artifact.
 
 Artifacts are temporary and expire. Until a durable mirror or controlled storage is implemented, this is verified CI acquisition/extraction, not permanent vendoring.

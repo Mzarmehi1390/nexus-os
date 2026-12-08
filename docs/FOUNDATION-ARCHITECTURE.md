@@ -55,21 +55,20 @@ The first objective is a complete, stable upstream desktop session. Nexus-specif
 - **Integrated:** wired into the system with configuration, lifecycle and permissions.
 - **Verified:** build, automated tests and relevant runtime tests pass.
 
-These states must never be conflated. The current inventory explicitly reports that upstream code is not yet imported and no submodules are present. The 39 Debian source archives and extracted source-tree artifacts are not, by themselves, a vendored source tree or integrated operating system.
+These states must never be conflated. No upstream source trees are vendored in Git and no submodules are present. The 684 Debian source trees have now been acquired, checksum-verified and extracted in GitHub Actions artifacts; that is an extracted state, not vendoring, packaging, integration or runtime verification. The artifacts are temporary and are not a permanent source mirror.
 
-## Current verified state (2026-12-05)
+## Current verified state (2026-12-08)
 
-- Debian 13 live ISO assembly exists and the package-validation workflow passes.
-- The current default package list installs a Plasma desktop and selected desktop/system packages. It is still an early desktop image, not the complete Nexus foundation described above.
-- The QEMU UEFI check passed its narrow assertion: the guest framebuffer changed beyond the initial firmware boot menu. It does **not** prove SDDM login, Plasma session startup, desktop usability, installer correctness, hardware support or recovery.
-- 47 upstream projects are inventoried.
-- The expanded manifest resolves 53 Debian source package names against signed Trixie metadata; the exact-version lock and source archives were emitted as separate GitHub Actions artifacts, with SHA-256 verification for the downloaded archive files. These artifacts are temporary (90-day retention), not a permanent source mirror or vendored source tree.
-- The 53-entry lock records requested name, resolved Debian source package, exact Debian version, maintainer and pool directory. It does not yet record per-source license decisions, patch provenance, build dependencies or source-to-binary mapping.
-- The current source-license check only checks for the presence of `debian/copyright`; it is not a license compatibility audit.
-- Package validation was corrected to read `live/config/package-lists/`; a successful run after this correction is still required before treating the actual live package list as validated.
-- A complete SPDX/CycloneDX SBOM, source-to-binary traceability, full license review, installer/recovery path and desktop-session test are still outstanding.
+- Debian 13 live ISO assembly exists. The current image remains an early desktop image, not the complete Nexus foundation.
+- The QEMU UEFI check passed only its narrow assertion that the guest framebuffer changed beyond the initial firmware boot menu. It does **not** prove SDDM login, Plasma session startup, desktop usability, installer correctness, hardware support or recovery.
+- 47 upstream projects are inventoried. KDE Plasma 6/KWin remains the primary desktop foundation candidate; it is not the final Nexus shell.
+- The full APT install closures for the default, developer and compatibility profiles were resolved from signed Debian Trixie metadata: 1,597 binary-package records mapped to 673 unique source packages with zero unresolved records. The generated acquisition lock contains 684 sources after 11 explicit foundation source entries were added.
+- CI run [48039472700](https://github.com/Mzarmehi1390/nexus-os/actions/runs/48039472700) acquired all 684 locked Debian source descriptors, verified 2,385 local SHA-256 entries and 1,701 .dsc payload checksums, and extracted all 684 source trees with dpkg-source -x.
+- The extraction provenance contains 684 entries. The presence-only audit found debian/copyright in 682 trees; libxcb 1.17.0-2 and libxcrypt 4.4.38-1 need separate license-material investigation. Presence is not a license compatibility or redistribution-rights decision.
+- The source-archive artifact is about 5.43 GB and retained for 90 days; extracted source-tree parts total about 12.63 GB across 35 parts and reports are retained for 30 days. These GitHub Actions artifacts expire and are **not** a permanent source mirror or Git-vendored source tree.
+- The committed TSV remains a 74-source historical snapshot. The workflow materializes the complete 684-source lock at runtime; it must not be described as a committed 684-row lock.
+- A complete SPDX/CycloneDX SBOM, human-reviewed license compatibility, firmware redistribution review, Secure Boot policy, installer/recovery path, and boot-to-desktop runtime test remain outstanding.
 - The current ISO is therefore a boot-progress milestone only, not a release-quality or complete product foundation.
-
 ## Required next engineering gates
 
 1. **Foundation bill of materials:** resolve each required layer to a maintained upstream project and Debian package/source, record exact versions, checksums, license identifiers, patch status, dependencies and architecture support.

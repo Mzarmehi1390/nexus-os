@@ -1,6 +1,6 @@
 # Nexus OS upstream source collection
 
-Status: initial upstream inventory, 2026-12-05.
+Status: upstream inventory and source-acquisition register; reviewed 2026-12-08.
 This file is a source-selection register, not a claim that upstream code has
 already been vendored or that any component has passed runtime validation.
 
@@ -23,14 +23,18 @@ already been vendored or that any component has passed runtime validation.
 
 ## Current repository audit
 
-The previous Nexus prototype was deliberately cleared. At this inventory's
-creation:
-- No upstream source trees, Git submodules, vendored code, or imported project
-  repositories are present in the working branch.
-- No Plasma, GNOME, COSMIC, kernel, installer, or desktop application source
-  has been imported into the repository.
-- The only content being added in this phase is source provenance and assembly
-  metadata. This avoids pretending that a URL list is a code import.
+The previous Nexus prototype was deliberately cleared. Current verified state:
+- No upstream source trees, Git submodules or vendored project repositories are
+  committed to the working branch.
+- CI run 48039472700 acquired and extracted 684 Debian source packages. Their
+  source archives and 35 extracted-tree parts exist as temporary GitHub Actions
+  artifacts, not as Git content or a permanent source mirror.
+- The extracted set includes KDE/Plasma, kernel, graphics, system services,
+  installer, developer and compatibility source packages through the selected
+  Debian Trixie package closures. This does not mean every inventory candidate
+  has been independently selected, packaged, integrated or runtime-tested.
+- The 47-project registry remains an inventory and selection register; source
+  acquisition status must be tracked separately from integration status.
 
 ## Foundation platform
 

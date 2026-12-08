@@ -46,4 +46,7 @@ with tempfile.NamedTemporaryFile("w", encoding="utf-8", newline="", dir=OUTPUT.p
     writer.writerows(sorted(rows, key=lambda row: row[1]))
     temporary = pathlib.Path(stream.name)
 temporary.replace(OUTPUT)
+# The next CI step runs outside the root-owned resolver container.
+# Publish the generated lock as a normal read-only input for the runner.
+OUTPUT.chmod(0o644)
 print(f"Materialized {len(rows)} exact source package pins to {OUTPUT}")

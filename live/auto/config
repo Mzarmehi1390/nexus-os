@@ -1,6 +1,9 @@
 #!/bin/sh
 set -eu
 
+# console=ttyS0 last: the QEMU boot workflow captures the serial console, and
+# systemd plus session services write to the last console in the kernel command
+# line. Without it the boot evidence is a framebuffer dump with no milestones.
 lb config noauto \
   --mode debian \
   --distribution trixie \
@@ -13,5 +16,5 @@ lb config noauto \
   --iso-application "Nexus OS" \
   --iso-publisher "Nexus OS Project" \
   --iso-volume "NEXUS_OS" \
-  --bootappend-live "boot=live components username=nexus hostname=nexus locales=en_US.UTF-8 keyboard-layouts=us" \
+  --bootappend-live "boot=live components username=nexus hostname=nexus locales=en_US.UTF-8 keyboard-layouts=us console=tty0 console=ttyS0,115200n8" \
   "$@"

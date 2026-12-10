@@ -6,12 +6,21 @@ on:
       - engineering/bootable-live-image
     paths:
       - ".github/workflows/test-live-iso-boot.yml"
+      - "scripts/verify-boot-milestones.py"
+      - "live/auto/config"
   workflow_dispatch:
     inputs:
       iso_run_id:
         description: "Successful live-ISO build workflow run ID"
         required: true
         default: "47494087390"
+      require_desktop:
+        description: "Fail unless the serial log proves SDDM and a Plasma session"
+        type: choice
+        options:
+          - "false"
+          - "true"
+        default: "false"
 
 permissions:
   actions: read
@@ -165,6 +174,16 @@ jobs:
           print("The guest advanced beyond the initial firmware boot menu; desktop readiness is not asserted.")
           PY
 
+      - name: Verify boot milestones from the serial console
+        run: |
+          args=()
+          if [[ "${{ inputs.require_desktop }}" == "true" ]]; then
+            args+=(--strict)
+          fi
+          python3 scripts/verify-boot-milestones.py build/iso/serial.log \
+            --label "qemu-uefi:${{ inputs.iso_run_id || '47494087390' }}" \
+            --output build/iso/BOOT-MILESTONES.json "${args[@]}"
+
       - name: Upload boot-test evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -173,6 +192,7 @@ jobs:
           path: |
             build/iso/SHA256SUMS
             build/iso/serial.log
+            build/iso/BOOT-MILESTONES.json
             build/iso/boot-menu.ppm
             build/iso/boot-screen.ppm
             build/iso/qemu-debug.log

@@ -31,13 +31,37 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
+      - name: Configure Git for the repository object format
+        run: git config --global init.defaultObjectFormat sha256
+      - name: Check out Nexus OS
+        uses: actions/checkout@v4
+        with:
+          ref: engineering/bootable-live-image
+      - name: Resolve the newest successful live-ISO build run
+        id: build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -Eeuo pipefail
+          run_id="${{ inputs.iso_run_id }}"
+          if [[ -z "$run_id" ]]; then
+            run_id="$(gh run list --workflow build-live-iso.yml \
+              --branch engineering/bootable-live-image --status success \
+              --limit 1 --json databaseId --jq '.[0].databaseId')"
+          fi
+          if [[ -z "$run_id" || "$run_id" == "null" ]]; then
+            echo "No successful live-ISO build run found." >&2
+            exit 1
+          fi
+          echo "Resolved live-ISO build run $run_id"
+          echo "run_id=$run_id" >> "$GITHUB_OUTPUT"
       - name: Download built Nexus ISO artifact
         uses: actions/download-artifact@v4
         with:
           name: nexus-os-debian-trixie-amd64-iso
           path: build/iso
           repository: ${{ github.repository }}
-          run-id: ${{ inputs.iso_run_id || '47494087390' }}
+          run-id: ${{ steps.build.outputs.run_id }}
           github-token: ${{ github.token }}
 
       - name: Install QEMU and image inspection tools
@@ -181,7 +205,7 @@ jobs:
             args+=(--strict)
           fi
           python3 scripts/verify-boot-milestones.py build/iso/serial.log \
-            --label "qemu-uefi:${{ inputs.iso_run_id || '47494087390' }}" \
+            --label "qemu-uefi:${{ steps.build.outputs.run_id }}" \
             --output build/iso/BOOT-MILESTONES.json "${args[@]}"
 
       - name: Upload boot-test evidence

@@ -41,6 +41,19 @@ jobs:
               lb config
               lb build
             '
+      - name: Emit generated bootloader configuration
+        if: always()
+        run: |
+          set -x
+          find live/binary -maxdepth 4 -type f 2>/dev/null | grep -Ei 'grub|efi|isolinux|syslinux' | sort || true
+          for f in $(find live/binary/boot -type f -name '*.cfg' 2>/dev/null | sort); do
+            echo "=== $f ==="
+            cat "$f"
+          done
+          for f in $(find live/binary -maxdepth 3 -type f -name 'grub.cfg' 2>/dev/null | sort); do
+            echo "=== $f ==="
+            cat "$f"
+          done
       - name: Verify ISO output
         run: |
           shopt -s nullglob

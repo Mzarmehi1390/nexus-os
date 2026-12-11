@@ -11,9 +11,9 @@ on:
   workflow_dispatch:
     inputs:
       iso_run_id:
-        description: "Successful live-ISO build workflow run ID"
-        required: true
-        default: "47494087390"
+        description: "Successful live-ISO build workflow run ID; empty resolves the newest successful run"
+        required: false
+        default: ""
       require_desktop:
         description: "Fail unless the serial log proves SDDM and a Plasma session"
         type: choice

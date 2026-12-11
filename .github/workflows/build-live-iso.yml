@@ -40,6 +40,24 @@ jobs:
               chmod +x auto/config
               lb config
               lb build
+              # GRUB writes its own messages and any kernel-load error only to
+              # the VGA terminal, which the boot test cannot read; the serial
+              # log stops after BdsDxe even though the image contains
+              # /live/vmlinuz and a correct grub.cfg. Append the serial
+              # terminal to the generated GRUB config, then rebuild the ISO
+              # from the patched binary tree so the next boot test shows
+              # GRUBs own output on the serial console.
+              if [ -f binary/boot/grub/config.cfg ] && ! grep -q "^serial " binary/boot/grub/config.cfg; then
+                printf "%s\n" \
+                  "serial --unit=0 --speed=115200 --word=8 --parity=no --stop=1" \
+                  "terminal_input --append serial" \
+                  "terminal_output --append serial" \
+                  >> binary/boot/grub/config.cfg
+              fi
+              if [ -f binary/boot/grub/config.cfg ]; then
+                rm -f live-image-amd64.hybrid.iso
+                lb binary_iso
+              fi
             '
       - name: Emit generated bootloader configuration
         if: always()

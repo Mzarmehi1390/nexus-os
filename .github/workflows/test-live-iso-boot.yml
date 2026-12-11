@@ -198,6 +198,33 @@ jobs:
           print("The guest advanced beyond the initial firmware boot menu; desktop readiness is not asserted.")
           PY
 
+      # Run #12 reported every boot milestone as missing, including the kernel,
+      # while the guest framebuffer did progress past the firmware menu, so the
+      # guest booted but the serial log was never inspected. This prints the log
+      # size, head, tail, kernel command line and milestone pattern counts into
+      # the job log so the next run identifies whether the log is empty, whether
+      # the guest reached Linux at all, or whether the console arguments never
+      # reached the kernel command line.
+      - name: Summarize the serial console evidence
+        run: |
+          set -uo pipefail
+          log=build/iso/serial.log
+          if [[ ! -f "$log" ]]; then
+            echo "serial.log was not produced by QEMU" >&2
+            exit 1
+          fi
+          echo "serial console bytes: $(wc -c < "$log")"
+          echo "serial console lines: $(wc -l < "$log")"
+          echo "--- first 25 lines ---"
+          head -25 "$log" || true
+          echo "--- last 25 lines ---"
+          tail -25 "$log" || true
+          echo "--- pattern counts ---"
+          for pattern in "Linux version" "Begin: Running" "systemd\[1\]" "Reached target" "sddm" "plasma" "kwin" "Command line" "Command-line" "Booting" "GRUB" "EFI stub" "overlayfs" "random: crng"; do
+            echo "count ${pattern}: $(grep -ci -- "$pattern" "$log" || true)"
+          done
+          echo "--- kernel command line, if present ---"
+          grep -a -i -o "command.line.*" "$log" | head -1 || true
       - name: Verify boot milestones from the serial console
         run: |
           args=()

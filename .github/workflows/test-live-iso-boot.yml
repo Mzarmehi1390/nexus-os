@@ -67,7 +67,7 @@ jobs:
       - name: Install QEMU and image inspection tools
         run: |
           sudo apt-get update
-          sudo apt-get install --yes qemu-system-x86 ovmf python3-pil
+          sudo apt-get install --yes qemu-system-x86 ovmf python3-pil xorriso
 
       - name: Verify exactly one ISO and record checksum
         id: iso
@@ -77,6 +77,25 @@ jobs:
           test "${#images[@]}" -eq 1
           echo "path=${images[0]}" >> "$GITHUB_OUTPUT"
           sha256sum "${images[0]}" | tee build/iso/SHA256SUMS
+
+      # The kernel never started in run #12 and the serial log held only OVMF
+      # firmware output, so the bootloader stage on the image itself is now the
+      # prime suspect. Extract the ISO's bootloader configuration and print it
+      # into the job log: the menu entries, the kernel paths and the kernel
+      # command line that GRUB actually passes to the guest.
+      - name: Show the ISO's bootloader configuration
+        env:
+          ISO_PATH: ${{ steps.iso.outputs.path }}
+        run: |
+          set -Eeuo pipefail
+          xorriso -indev "$ISO_PATH" -find / -type f 2>/dev/null | sort | head -120 || true
+          xorriso -osirrox on -indev "$ISO_PATH" -extract /boot build/iso/iso-boot || true
+          xorriso -osirrox on -indev "$ISO_PATH" -extract /EFI build/iso/iso-efi || true
+          find build/iso/iso-boot build/iso/iso-efi -type f 2>/dev/null | sort || true
+          for f in $(find build/iso/iso-boot build/iso/iso-efi -type f \( -name '*.cfg' -o -name '*.txt' \) 2>/dev/null | sort); do
+            echo "=== $f ==="
+            cat "$f"
+          done
 
       - name: Boot ISO with QEMU UEFI
         env:

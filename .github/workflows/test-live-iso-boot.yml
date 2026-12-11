@@ -88,7 +88,7 @@ jobs:
           ISO_PATH: ${{ steps.iso.outputs.path }}
         run: |
           set -Eeuo pipefail
-          xorriso -indev "$ISO_PATH" -find / -type f 2>/dev/null | sort | head -120 || true
+          xorriso -indev "$ISO_PATH" -find / -type f 2>/dev/null | sort | head -400 || true
           xorriso -osirrox on -indev "$ISO_PATH" -extract /boot build/iso/iso-boot || true
           xorriso -osirrox on -indev "$ISO_PATH" -extract /EFI build/iso/iso-efi || true
           find build/iso/iso-boot build/iso/iso-efi -type f 2>/dev/null | sort || true
@@ -96,6 +96,30 @@ jobs:
             echo "=== $f ==="
             cat "$f"
           done
+
+      # The generated grub.cfg on the image is correct: it loads
+      # /live/vmlinuz-6.12.121+deb13-amd64 with the serial console last, yet the
+      # serial log stops after BdsDxe and the kernel never prints. The remaining
+      # suspects are the ISO's /live tree itself and GRUB's error output, which
+      # currently goes only to the VGA terminal. Prove the kernel files exist in
+      # the image before drawing any other conclusion.
+      - name: Verify the ISO's live kernel files
+        env:
+          ISO_PATH: ${{ steps.iso.outputs.path }}
+        run: |
+          set -Eeuo pipefail
+          xorriso -indev "$ISO_PATH" -find /live -type f 2>/dev/null | sort || true
+          xorriso -osirrox on -indev "$ISO_PATH" -extract /live build/iso/iso-live || true
+          find build/iso/iso-live -maxdepth 1 -type f -printf '%f %s bytes\n' 2>/dev/null | sort || true
+          if ! find build/iso/iso-live -maxdepth 1 -type f -name 'vmlinuz-*' | grep -q .; then
+            echo "FATAL: the ISO has no /live/vmlinuz; GRUB cannot start a kernel and the firmware-only serial log is explained." >&2
+            exit 1
+          fi
+          if ! find build/iso/iso-live -maxdepth 1 -type f -name 'initrd.img-*' | grep -q .; then
+            echo "FATAL: the ISO has no /live/initrd.img; GRUB cannot start a live system." >&2
+            exit 1
+          fi
+          echo "Live kernel files are present in the ISO."
 
       - name: Boot ISO with QEMU UEFI
         env:

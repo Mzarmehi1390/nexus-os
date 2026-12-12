@@ -193,7 +193,9 @@ jobs:
           fi
 
           # Capture the firmware boot menu, select the default live entry,
-          # then require visible guest-screen progress beyond that menu.
+          # then require visible guest-screen progress beyond that menu. Run #18
+          # proved the kernel and systemd come up inside 240s but graphical
+          # output needed longer under TCG, so give the guest six minutes.
           python3 - <<'PY'
           import socket
           import time
@@ -218,7 +220,7 @@ jobs:
 
           monitor_command("screendump build/iso/boot-menu.ppm")
           monitor_command("sendkey ret", delay=3)
-          time.sleep(240)
+          time.sleep(360)
           monitor_command("screendump build/iso/boot-screen.ppm", delay=3)
           PY
           test -s build/iso/boot-menu.ppm
@@ -233,12 +235,12 @@ jobs:
           stats = ImageStat.Stat(guest)
           difference = ImageStat.Stat(ImageChops.difference(menu_aligned, guest)).mean
           mean_difference = sum(difference) / 3
-          # Run #17 proved a uniform framebuffer after 240s is consistent with a
-          # booting kernel sitting on a black splash or console, so the serial
-          # milestones below are the authoritative boot evidence: warn, never
-          # fail, here.
+          # Run #17 proved a uniform framebuffer after the capture window is
+          # consistent with a booting kernel sitting on a black splash or
+          # console, so the serial milestones below are the authoritative boot
+          # evidence: warn, never fail, here.
           if max(stats.stddev) < 3:
-              print("Framebuffer is uniform after 240s; boot evidence comes from the serial milestones.")
+              print("Framebuffer is uniform after the capture window; boot evidence comes from the serial milestones.")
           elif mean_difference < 4:
               print("Screen did not visibly progress beyond the firmware boot menu; boot evidence comes from the serial milestones.")
           else:
@@ -253,7 +255,11 @@ jobs:
       # the job log so the next run identifies whether the log is empty, whether
       # the guest reached Linux at all, or whether the console arguments never
       # reached the kernel command line. The serial evidence must surface even
-      # when the QEMU step above fails, so it runs always.
+      # when the QEMU step above fails, so it runs always. Run #18 left two
+      # puzzles: the sddm word exists in the log but the verifier's word-boundary
+      # pattern did not match it, so dump that line's raw bytes; and no
+      # "Reached target Graphical Interface" line appeared, so print the last
+      # target lines to see how far systemd got.
       - name: Summarize the serial console evidence
         if: always()
         run: |
@@ -275,6 +281,11 @@ jobs:
           done
           echo "--- kernel command line, if present ---"
           grep -a -i -o "command.line.*" "$log" | head -1 || true
+          echo "--- sddm line, raw bytes ---"
+          grep -a -n -i "sddm" "$log" | head -3 || true
+          grep -a -i "sddm" "$log" | head -1 | od -c | head -10 || true
+          echo "--- last Reached target lines ---"
+          grep -a "Reached target" "$log" | tail -12 || true
       - name: Verify boot milestones from the serial console
         if: always()
         run: |

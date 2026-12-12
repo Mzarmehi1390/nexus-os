@@ -1,0 +1,3 @@
+# Optional compatibility profile. Not part of the default installation.
+wine
+winetricks

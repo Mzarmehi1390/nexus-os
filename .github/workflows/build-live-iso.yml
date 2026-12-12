@@ -12,6 +12,7 @@ on:
 
 permissions:
   contents: read
+  actions: write
 
 concurrency:
   group: nexus-live-iso-${{ github.ref }}
@@ -46,12 +47,15 @@ jobs:
               # /live/vmlinuz and a correct grub.cfg. Append the serial
               # terminal to the generated GRUB config, then rebuild the ISO
               # from the patched binary tree so the next boot test shows
-              # GRUBs own output on the serial console.
+              # GRUBs own output on the serial console. Run #16 proved the
+              # guest waits forever on the GRUB menu because no timeout is
+              # configured, so set one too.
               if [ -f binary/boot/grub/config.cfg ] && ! grep -q "^serial " binary/boot/grub/config.cfg; then
                 printf "%s\n" \
                   "serial --unit=0 --speed=115200 --word=8 --parity=no --stop=1" \
                   "terminal_input --append serial" \
                   "terminal_output --append serial" \
+                  "set timeout=10" \
                   >> binary/boot/grub/config.cfg
               fi
               if [ -f binary/boot/grub/config.cfg ]; then
@@ -93,3 +97,12 @@ jobs:
             live/SHA256SUMS
           if-no-files-found: error
           retention-days: 14
+      - name: Trigger the boot test for this ISO
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh workflow run test-live-iso-boot.yml \
+            --ref engineering/bootable-live-image \
+            -f "iso_run_id=${{ github.run_id }}"
+          echo "Dispatched test-live-iso-boot.yml for ISO from run ${{ github.run_id }}"

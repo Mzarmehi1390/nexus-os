@@ -26,7 +26,10 @@ EXCERPT_LIMIT = 200
 
 # name, pattern, required. Patterns match the serial console of a Debian live
 # image that reaches a Plasma session; see live/auto/config for the console
-# kernel arguments that make the session log there at all.
+# kernel arguments that make the session log there at all. display-manager must
+# match the real SDDM unit or process, not the bare word: run #20 proved a
+# live-config keyboard hook prints "sddm keyboard-configuration" long before
+# SDDM itself starts, which produced a false first match and an order violation.
 MILESTONES = (
     ("kernel", re.compile(r"Linux version \d+\.\d+", re.IGNORECASE), True),
     ("live-initramfs", re.compile(r"live-boot|Begin: Running /scripts/", re.IGNORECASE), True),
@@ -36,7 +39,7 @@ MILESTONES = (
         re.compile(r"Reached target (Graphical Interface|graphical\.target)", re.IGNORECASE),
         True,
     ),
-    ("display-manager", re.compile(r"\bsddm\b", re.IGNORECASE), True),
+    ("display-manager", re.compile(r"\bsddm\.service\b|\bsddm\[\d+\]", re.IGNORECASE), True),
     (
         "desktop-session",
         re.compile(r"startplasma|plasmawayland|Plasma session", re.IGNORECASE),
@@ -95,21 +98,36 @@ def examine(text: str, allowed_missing: set[str]) -> list[dict[str, object]]:
 
 
 def order_violations(results: list[dict[str, object]]) -> list[str]:
+    """Report milestones that appear out of order.
+
+    Journal forwarding can deliver a record long after it was generated, so a
+    later line can carry an earlier kernel timestamp; run #20 showed the
+    graphical.target record arriving about forty seconds after the sddm records
+    that logically precede it. Order is therefore judged by the kernel timestamp
+    when both milestones carry one, and by the line number only as a fallback.
+    """
     problems: list[str] = []
-    highest_line = 0
-    highest_name = ""
+    previous: tuple[str, int, float | None] | None = None
     for result in results:
         if result["status"] != "matched":
             continue
-        line = int(result["line"])
         name = str(result["name"])
-        if line < highest_line:
-            problems.append(
-                f"{name} appeared at line {line} before {highest_name} at line {highest_line}"
-            )
-        else:
-            highest_line = line
-            highest_name = name
+        line = int(result["line"])
+        kernel_time = result["kernel_time"]
+        if previous is not None:
+            previous_name, previous_line, previous_time = previous
+            if kernel_time is not None and previous_time is not None:
+                out_of_order = float(kernel_time) < previous_time
+                detail = (
+                    f"at {float(kernel_time):.3f}s before {previous_name} "
+                    f"at {previous_time:.3f}s"
+                )
+            else:
+                out_of_order = line < previous_line
+                detail = f"at line {line} before {previous_name} at line {previous_line}"
+            if out_of_order:
+                problems.append(f"{name} appeared {detail}")
+        previous = (name, line, kernel_time)
     return problems
 
 
@@ -181,6 +199,8 @@ def main(argv: list[str] | None = None) -> int:
             if result["kernel_time"] is not None:
                 location += f" at {result['kernel_time']:.3f}s"
         print(f"{marker:8} {result['name']:18} {location}".rstrip())
+        if result["status"] == "matched":
+            print(f"          {result['excerpt']}")
     print(f"Evidence: {output}")
     if missing:
         print(f"Missing required milestones: {', '.join(missing)}")

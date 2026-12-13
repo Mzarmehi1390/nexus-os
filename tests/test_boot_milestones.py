@@ -21,12 +21,14 @@ def load_script(filename: str):
 
 milestones = load_script("verify-boot-milestones.py")
 
+# The verifier orders display-manager before graphical-target because systemd
+# only completes graphical.target once the display manager is active.
 GOOD_LOG = """\
 [    0.000000] Linux version 6.12.57-amd64 (debian-kernel@lists.debian.org)
 [    0.412345] Begin: Running /scripts/live-premount ... done.
 [    1.500000] systemd[1]: Detected architecture x86-64.
-[    9.700000] systemd[1]: Reached target Graphical Interface.
-[   12.300000] sddm[812]: Starting up SDDM 0.21.0
+[    9.700000] sddm[812]: Starting up SDDM 0.21.0
+[   12.300000] systemd[1]: Reached target Graphical Interface.
 [   18.900000] startplasma-wayland[1024]: Starting Plasma session
 [   24.500000] plasmashell[1200]: Loading shell
 """
@@ -99,8 +101,8 @@ class MilestoneEvidenceTests(MilestoneTestCase):
                 "kernel",
                 "live-initramfs",
                 "systemd",
-                "graphical-target",
                 "display-manager",
+                "graphical-target",
                 "desktop-session",
             ],
         )
@@ -124,8 +126,8 @@ class MilestoneEvidenceTests(MilestoneTestCase):
                     "[    0.000000] Linux version 6.12.57-amd64 (debian-kernel)",
                     "[    0.412345] Begin: Running /scripts/live-premount ... done.",
                     "[    1.500000] systemd[1]: Detected architecture x86-64.",
-                    "[    9.700000] systemd[1]: Reached target Graphical Interface.",
-                    "[   12.300000] sddm[812]: Starting up SDDM 0.21.0",
+                    "[    9.700000] sddm[812]: Starting up SDDM 0.21.0",
+                    "[   12.300000] systemd[1]: Reached target Graphical Interface.",
                 )
             )
         )
@@ -133,8 +135,9 @@ class MilestoneEvidenceTests(MilestoneTestCase):
         self.assertEqual(self.run_verifier(), 0)
 
         violations = self.document()["order_violations"]
-        self.assertEqual(len(violations), 1)
-        self.assertIn("desktop-session", violations[0])
+        self.assertEqual(len(violations), 2)
+        self.assertIn("graphical-target", violations[0])
+        self.assertIn("desktop-session", violations[1])
 
         with self.assertRaises(SystemExit):
             self.run_verifier("--strict")

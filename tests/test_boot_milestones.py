@@ -118,6 +118,9 @@ class MilestoneEvidenceTests(MilestoneTestCase):
         with self.assertRaises(SystemExit):
             self.run_verifier("--strict")
 
+    # graphical.target is reached before SDDM starts here, so the time-based
+    # check flags graphical-target, and the untimestamped first line then
+    # violates the line-order fallback for desktop-session.
     def test_order_violation_is_reported(self) -> None:
         self.write_log(
             "\n".join(
@@ -126,8 +129,8 @@ class MilestoneEvidenceTests(MilestoneTestCase):
                     "[    0.000000] Linux version 6.12.57-amd64 (debian-kernel)",
                     "[    0.412345] Begin: Running /scripts/live-premount ... done.",
                     "[    1.500000] systemd[1]: Detected architecture x86-64.",
-                    "[    9.700000] sddm[812]: Starting up SDDM 0.21.0",
-                    "[   12.300000] systemd[1]: Reached target Graphical Interface.",
+                    "[    9.700000] systemd[1]: Reached target Graphical Interface.",
+                    "[   12.300000] sddm[812]: Starting up SDDM 0.21.0",
                 )
             )
         )

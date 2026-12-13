@@ -104,5 +104,6 @@ jobs:
         run: |
           gh workflow run test-live-iso-boot.yml \
             --ref engineering/bootable-live-image \
-            -f "iso_run_id=${{ github.run_id }}"
-          echo "Dispatched test-live-iso-boot.yml for ISO from run ${{ github.run_id }}"
+            -f "iso_run_id=${{ github.run_id }}" \
+            -f "require_desktop=true"
+          echo "Dispatched test-live-iso-boot.yml for ISO from run ${{ github.run_id }} with require_desktop=true"

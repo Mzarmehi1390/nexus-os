@@ -30,16 +30,20 @@ EXCERPT_LIMIT = 200
 # match the real SDDM unit or process, not the bare word: run #20 proved a
 # live-config keyboard hook prints "sddm keyboard-configuration" long before
 # SDDM itself starts, which produced a false first match and an order violation.
+# The display-manager milestone precedes graphical-target because systemd only
+# completes graphical.target once the display manager is active; run #21
+# recorded SDDM starting (line 1729) before graphical.target was reached
+# (line 1759), which the previous milestone order mislabelled a violation.
 MILESTONES = (
     ("kernel", re.compile(r"Linux version \d+\.\d+", re.IGNORECASE), True),
     ("live-initramfs", re.compile(r"live-boot|Begin: Running /scripts/", re.IGNORECASE), True),
     ("systemd", re.compile(r"systemd\[1\]", re.IGNORECASE), True),
+    ("display-manager", re.compile(r"\bsddm\.service\b|\bsddm\[\d+\]", re.IGNORECASE), True),
     (
         "graphical-target",
         re.compile(r"Reached target (Graphical Interface|graphical\.target)", re.IGNORECASE),
         True,
     ),
-    ("display-manager", re.compile(r"\bsddm\.service\b|\bsddm\[\d+\]", re.IGNORECASE), True),
     (
         "desktop-session",
         re.compile(r"startplasma|plasmawayland|Plasma session", re.IGNORECASE),
@@ -81,7 +85,11 @@ def examine(text: str, allowed_missing: set[str]) -> list[dict[str, object]]:
             )
             continue
         line_number = text.count("\n", 0, match.start()) + 1
-        line = text.splitlines()[line_number - 1] if text.splitlines() else ""
+        # split("\n"), not splitlines(): the serial console separates lines with
+        # \r\n (and sometimes \r\r\n), and splitlines() also splits on a bare
+        # \r, which made the excerpt come from a different physical line than
+        # the counted match.
+        line = text.split("\n")[line_number - 1]
         timestamp = KERNEL_TIME.match(line)
         results.append(
             {

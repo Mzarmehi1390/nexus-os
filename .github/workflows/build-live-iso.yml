@@ -88,6 +88,24 @@ jobs:
           fi
           test -s "${images[0]}"
           sha256sum "${images[0]}" | tee live/SHA256SUMS
+      - name: Gate the installer into the image
+        run: |
+          set -Eeuo pipefail
+          sudo apt-get update
+          sudo apt-get install --yes squashfs-tools
+          squashfs_file="$(find live/binary/live -name 'filesystem.squashfs' -print -quit)"
+          if [[ -z "$squashfs_file" ]]; then
+            echo "FATAL: no filesystem.squashfs under live/binary/live." >&2
+            find live/binary -maxdepth 2 -name '*.squashfs' -print >&2 || true
+            exit 1
+          fi
+          echo "Inspecting $squashfs_file"
+          listing="$(unsquashfs -ls "$squashfs_file")"
+          if ! echo "$listing" | grep -q '/usr/bin/calamares'; then
+            echo "FATAL: calamares is not inside the image; Nexus OS must be installable." >&2
+            exit 1
+          fi
+          echo "calamares is inside the image."
       - name: Upload bootable ISO
         uses: actions/upload-artifact@v4
         with:

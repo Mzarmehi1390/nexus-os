@@ -100,8 +100,12 @@ jobs:
             exit 1
           fi
           echo "Inspecting $squashfs_file"
-          listing="$(unsquashfs -ls "$squashfs_file")"
-          if ! echo "$listing" | grep -q '/usr/bin/calamares'; then
+          # grep -c reads the whole listing, so pipefail cannot turn grep's
+          # early exit into a SIGPIPE failure: run #14 reported "calamares is
+          # not inside the image" purely because echo died of a broken pipe.
+          matches="$(unsquashfs -ls "$squashfs_file" | grep -c '/usr/bin/calamares' || true)"
+          echo "calamares matches: ${matches:-0}"
+          if [ "${matches:-0}" -eq 0 ]; then
             echo "FATAL: calamares is not inside the image; Nexus OS must be installable." >&2
             exit 1
           fi

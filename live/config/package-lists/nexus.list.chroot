@@ -30,3 +30,6 @@ firmware-linux
 fonts-noto
 fonts-noto-color-emoji
 fonts-hack
+# System installer: Calamares runs inside the live session to install Nexus OS.
+calamares
+calamares-settings-debian

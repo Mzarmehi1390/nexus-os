@@ -132,3 +132,16 @@ jobs:
             -f "require_desktop=true" \
             -f "iso_run_id=${{ github.run_id }}"
           echo "Dispatched test-live-iso-boot.yml (strict) for ISO from run ${{ github.run_id }}"
+
+      - name: Trigger the install test for this ISO
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # The scripted base installer in the live image installs onto a blank
+          # disk attached by the install test; this hands the fresh ISO to that
+          # test so the install-to-disk gate runs on every build.
+          gh workflow run test-live-install.yml \
+            --ref engineering/bootable-live-image \
+            -f "iso_run_id=${{ github.run_id }}"
+          echo "Dispatched test-live-install.yml for ISO from run ${{ github.run_id }}"

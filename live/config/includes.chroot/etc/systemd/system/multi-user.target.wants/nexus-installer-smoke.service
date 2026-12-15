@@ -1,0 +1,21 @@
+# Nexus OS installer readiness probe.
+#
+# Enabled in the live image through multi-user.target.wants. The probe script
+# exits immediately unless a blank virtio target disk is attached, so it stays
+# out of the way of the ordinary desktop boot.
+
+[Unit]
+Description=Nexus OS installer readiness probe
+Documentation=https://github.com/Mzarmehi1390/nexus-os
+After=graphical.target sddm.service
+Wants=graphical.target
+
+[Service]
+Type=simple
+ExecStart=/bin/bash /usr/local/bin/nexus-installer-smoke.sh
+StandardOutput=journal
+StandardError=journal
+TimeoutStartSec=0
+
+[Install]
+WantedBy=multi-user.target

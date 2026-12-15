@@ -1,0 +1,257 @@
+name: Probe the Nexus installer in a live session
+
+on:
+  push:
+    branches:
+      - engineering/bootable-live-image
+    paths:
+      - ".github/workflows/test-live-install.yml"
+      - "live/config/includes.chroot/usr/local/bin/nexus-installer-smoke.sh"
+  workflow_dispatch:
+    inputs:
+      iso_run_id:
+        description: "Successful live-ISO build workflow run ID; empty resolves the newest successful run"
+        required: false
+        default: ""
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  install-probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Configure Git for the repository object format
+        run: git config --global init.defaultObjectFormat sha256
+      - name: Check out Nexus OS
+        uses: actions/checkout@v4
+        with:
+          ref: engineering/bootable-live-image
+      - name: Resolve the newest successful live-ISO build run
+        id: build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -Eeuo pipefail
+          run_id="${{ inputs.iso_run_id }}"
+          if [[ -z "$run_id" ]]; then
+            run_id="$(gh run list --workflow build-live-iso.yml \
+              --branch engineering/bootable-live-image --status success \
+              --limit 1 --json databaseId --jq '.[0].databaseId')"
+          fi
+          if [[ -z "$run_id" || "$run_id" == "null" ]]; then
+            echo "No successful live-ISO build run found." >&2
+            exit 1
+          fi
+          echo "Resolved live-ISO build run $run_id"
+          echo "run_id=$run_id" >> "$GITHUB_OUTPUT"
+      - name: Download built Nexus ISO artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: nexus-os-debian-trixie-amd64-iso
+          path: build/iso
+          repository: ${{ github.repository }}
+          run-id: ${{ steps.build.outputs.run_id }}
+          github-token: ${{ github.token }}
+
+      - name: Install QEMU and image tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes qemu-system-x86 qemu-utils ovmf
+
+      - name: Verify exactly one ISO and create the blank target disk
+        id: media
+        run: |
+          set -Eeuo pipefail
+          mapfile -t images < <(find build/iso -type f -name '*.iso')
+          test "${#images[@]}" -eq 1
+          mkdir -p build/install
+          echo "iso=${images[0]}" >> "$GITHUB_OUTPUT"
+          sha256sum "${images[0]}" | tee build/install/SHA256SUMS
+          qemu-img create -f qcow2 build/install/target.qcow2 20G
+          qemu-img info build/install/target.qcow2 | tee build/install/target-disk-info.txt
+
+      # The live image carries an installer readiness probe that is a no-op
+      # unless a blank virtio target disk is attached. This run attaches one:
+      # once the live user's Plasma Wayland session is up, the probe starts
+      # Calamares on that session as root with debug logging, so the serial
+      # console records whether the installer configuration shipped in the
+      # image is accepted by the real Calamares binary. Nothing is installed
+      # to the target disk in this step; the disk only triggers the probe.
+      - name: Boot the live ISO with a blank virtio target disk
+        env:
+          ISO_PATH: ${{ steps.media.outputs.iso }}
+        run: |
+          set -Eeuo pipefail
+          command -v qemu-system-x86_64
+          qemu-system-x86_64 --version
+
+          OVMF_CODE="$(find /usr/share -type f -name 'OVMF_CODE_4M.fd' -print -quit)"
+          OVMF_VARS="$(find /usr/share -type f -name 'OVMF_VARS_4M.fd' -print -quit)"
+          if [[ -z "$OVMF_CODE" ]]; then
+            OVMF_CODE="$(find /usr/share -type f -name 'OVMF_CODE.fd' -print -quit)"
+            OVMF_VARS="$(find /usr/share -type f -name 'OVMF_VARS.fd' -print -quit)"
+          fi
+          if [[ -z "$OVMF_CODE" ]]; then
+            echo "No compatible OVMF_CODE firmware image found." >&2
+            find /usr/share \( -iname '*ovmf*' -o -iname '*edk2*' \) -print | head -100 >&2 || true
+            exit 1
+          fi
+          echo "Using UEFI code: $OVMF_CODE"
+          rm -f /tmp/nexus-qemu-monitor /tmp/nexus-qemu.pid
+          qemu_args=(
+            -machine q35
+            -accel tcg
+            -cpu max
+            -m 4096
+            -smp 4
+            -drive "if=pflash,format=raw,readonly=on,file=$OVMF_CODE"
+            -drive "file=$ISO_PATH,media=cdrom,readonly=on"
+            -drive "file=build/install/target.qcow2,if=virtio,format=qcow2"
+            -vga std
+            -boot order=d,menu=on
+            -display none
+            -serial file:build/install/serial.log
+            -monitor unix:/tmp/nexus-qemu-monitor,server=on,wait=off
+            -D build/install/qemu-debug.log
+            -d guest_errors
+            -no-reboot
+          )
+          if [[ -n "$OVMF_VARS" ]]; then
+            cp "$OVMF_VARS" build/install/OVMF_VARS.fd
+            qemu_args+=( -drive "if=pflash,format=raw,file=$PWD/build/install/OVMF_VARS.fd" )
+          fi
+
+          qemu-system-x86_64 "${qemu_args[@]}" >build/install/qemu-stdout.log 2>&1 &
+          qemu_pid=$!
+          cleanup() {
+            kill "$qemu_pid" 2>/dev/null || true
+            wait "$qemu_pid" 2>/dev/null || true
+          }
+          trap cleanup EXIT
+
+          for attempt in $(seq 1 120); do
+            if [[ -S /tmp/nexus-qemu-monitor ]]; then break; fi
+            if ! kill -0 "$qemu_pid" 2>/dev/null; then
+              echo "QEMU exited during startup." >&2
+              cat build/install/qemu-stdout.log >&2 || true
+              cat build/install/qemu-debug.log >&2 || true
+              cat build/install/serial.log >&2 || true
+              exit 1
+            fi
+            sleep 1
+          done
+          if [[ ! -S /tmp/nexus-qemu-monitor ]]; then
+            echo "QEMU monitor socket was not created." >&2
+            cat build/install/qemu-stdout.log >&2 || true
+            cat build/install/qemu-debug.log >&2 || true
+            exit 1
+          fi
+
+          # The desktop took ~90s of kernel time under TCG in the boot test. The
+          # probe waits for the Wayland socket and then keeps Calamares running
+          # for 240s, so capture at 480s: the welcome page should be on screen
+          # and the probe's debug lines should be in the serial log by then.
+          python3 - <<'PY'
+          import socket
+          import time
+
+          def monitor_command(command, delay=2):
+              s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+              s.settimeout(5)
+              s.connect("/tmp/nexus-qemu-monitor")
+              time.sleep(1)
+              try:
+                  s.recv(4096)
+              except socket.timeout:
+                  pass
+              s.sendall(command.encode() + bytes([10]))
+              time.sleep(delay)
+              try:
+                  response = s.recv(4096)
+              except socket.timeout:
+                  response = b""
+              s.close()
+              return response
+
+          monitor_command("screendump build/install/boot-menu.ppm")
+          monitor_command("sendkey ret", delay=3)
+          time.sleep(480)
+          monitor_command("screendump build/install/installer-screen.ppm", delay=3)
+          PY
+          test -s build/install/boot-menu.ppm
+          test -s build/install/installer-screen.ppm
+
+      # The probe writes its own status and Calamares' debug log to the journal,
+      # which the live image forwards to the serial console. Print those lines
+      # first so the evidence is in the job log even when the gate below fails.
+      - name: Summarize the installer probe evidence
+        if: always()
+        run: |
+          set -uo pipefail
+          log=build/install/serial.log
+          if [[ ! -f "$log" ]]; then
+            echo "serial.log was not produced by QEMU" >&2
+            exit 1
+          fi
+          echo "serial console bytes: $(wc -c < "$log")"
+          echo "serial console lines: $(wc -l < "$log")"
+          echo "--- installer probe lines ---"
+          grep -a "nexus-installer-smoke" "$log" | tail -40 || true
+          echo "--- calamares debug lines ---"
+          grep -a "calamares:" "$log" | head -120 || true
+          echo "--- last 20 lines ---"
+          tail -20 "$log" || true
+
+      - name: Require the installer probe to have started Calamares
+        if: always()
+        run: |
+          set -uo pipefail
+          log=build/install/serial.log
+          if [[ ! -f "$log" ]]; then
+            echo "FATAL: no serial log, so the installer probe cannot be judged." >&2
+            exit 1
+          fi
+          if grep -aq "nexus-installer-smoke: no /dev/vda attached" "$log"; then
+            echo "FATAL: the guest did not see the blank virtio target disk." >&2
+            exit 1
+          fi
+          if ! grep -aq "nexus-installer-smoke: Wayland session is up" "$log"; then
+            echo "FATAL: the live user's Wayland session never appeared; the installer probe did not reach Calamares." >&2
+            exit 1
+          fi
+          if grep -aq "nexus-installer-smoke: calamares exited within 30s of launch" "$log"; then
+            echo "FATAL: Calamares exited within 30s of launch: the installer configuration in the image was rejected." >&2
+            exit 1
+          fi
+          if ! grep -aq "nexus-installer-smoke: calamares is still running 30s after launch" "$log"; then
+            echo "FATAL: the installer probe produced no verdict on Calamares staying up." >&2
+            exit 1
+          fi
+          echo "The installer probe reached Calamares on the live session and it stayed up."
+
+      - name: Verify the live boot milestones under the install probe
+        if: always()
+        run: |
+          python3 scripts/verify-boot-milestones.py build/install/serial.log \
+            --label "qemu-uefi-install-probe:${{ steps.build.outputs.run_id }}" \
+            --output build/install/BOOT-MILESTONES.json --strict
+
+      - name: Upload installer probe evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nexus-os-installer-probe-evidence
+          path: |
+            build/install/SHA256SUMS
+            build/install/serial.log
+            build/install/BOOT-MILESTONES.json
+            build/install/boot-menu.ppm
+            build/install/installer-screen.ppm
+            build/install/qemu-debug.log
+            build/install/qemu-stdout.log
+            build/install/target-disk-info.txt
+          if-no-files-found: warn
+          retention-days: 30

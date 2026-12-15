@@ -67,7 +67,7 @@ jobs:
       - name: Install QEMU and image inspection tools
         run: |
           sudo apt-get update
-          sudo apt-get install --yes qemu-system-x86 ovmf python3-pil xorriso
+          sudo apt-get install --yes qemu-system-x86 ovmf python3-pil xorriso squashfs-tools
 
       - name: Verify exactly one ISO and record checksum
         id: iso
@@ -120,6 +120,36 @@ jobs:
             exit 1
           fi
           echo "Live kernel files are present in the ISO."
+
+      # The live image now ships Calamares. Before Nexus can own the installer,
+      # the configuration Debian ships inside the image must be read from the
+      # image itself: the settings.conf module sequence and the branding
+      # directory are what a Nexus override has to replace. Extract them from
+      # the squashfs into the job log, so the next change is based on the real
+      # configuration and not on a guess.
+      - name: Emit Calamares configuration from the image
+        run: |
+          set -uo pipefail
+          squashfs=build/iso/iso-live/filesystem.squashfs
+          if [[ ! -f "$squashfs" ]]; then
+            echo "FATAL: /live/filesystem.squashfs was not extracted from the ISO." >&2
+            exit 1
+          fi
+          echo "--- calamares entries ---"
+          unsquashfs -ls "$squashfs" 2>/dev/null | grep -i 'calamares' | head -200 || true
+          echo "--- /etc/calamares/settings.conf ---"
+          unsquashfs -cat "$squashfs" etc/calamares/settings.conf 2>/dev/null | tee build/iso/calamares-settings.conf || echo "MISSING: etc/calamares/settings.conf"
+          echo "--- branding.desc files ---"
+          for path in usr/share/calamares/branding/debian/branding.desc etc/calamares/branding/debian/branding.desc usr/share/calamares/branding/nexus/branding.desc; do
+            if unsquashfs -cat "$squashfs" "$path" >/dev/null 2>&1; then
+              echo "=== $path ==="
+              unsquashfs -cat "$squashfs" "$path"
+              echo
+            fi
+          done
+          echo "--- calamares modules installed ---"
+          unsquashfs -ls "$squashfs" 2>/dev/null | grep -E '/calamares/modules/' | awk '{print $NF}' | xargs -r -n1 basename | sort -u | tr '\n' ' ' || true
+          echo
 
       - name: Boot ISO with QEMU UEFI
         env:

@@ -33,3 +33,8 @@ fonts-hack
 # System installer: Calamares runs inside the live session to install Nexus OS.
 calamares
 calamares-settings-debian
+# Base installer tooling: the scripted install path formats the ESP and the root
+# filesystem and unpacks the live filesystem with these tools.
+dosfstools
+squashfs-tools
+e2fsprogs

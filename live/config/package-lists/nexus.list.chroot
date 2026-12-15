@@ -38,3 +38,10 @@ calamares-settings-debian
 dosfstools
 squashfs-tools
 e2fsprogs
+# GRUB userspace inside the image: the base installer runs grub-install and
+# update-grub in the installed root, so the EFI modules must exist in the live
+# filesystem (live-build only puts them on the ISO from the build host). Run #2
+# of the install gate failed with exit code 127 at that step.
+grub-common
+grub2-common
+grub-efi-amd64-bin

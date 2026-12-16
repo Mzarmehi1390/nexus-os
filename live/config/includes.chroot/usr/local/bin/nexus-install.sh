@@ -49,7 +49,7 @@ done
 [ -n "$MEDIUM" ] || die "live medium with live/filesystem.squashfs not found"
 log "live medium: $MEDIUM"
 
-for tool in sfdisk mkfs.vfat mkfs.ext4 unsquashfs blkid mount chroot; do
+for tool in sfdisk mkfs.vfat mkfs.ext4 unsquashfs blkid mount chroot cryptsetup; do
   command -v "$tool" >/dev/null || die "required tool is missing from the live image: $tool"
 done
 
@@ -67,12 +67,22 @@ for attempt in $(seq 1 30); do
 done
 [ -b "${DISK}1" ] && [ -b "${DISK}2" ] || die "partition device nodes ${DISK}1/${DISK}2 did not appear"
 
-log "formatting the ESP and the root filesystem"
+log "formatting the ESP and the encrypted root filesystem"
 mkfs.vfat -F 32 -n NEXUS-ESP "${DISK}1" >/dev/null
-mkfs.ext4 -F -L NEXUS-ROOT "${DISK}2" >/dev/null
+head -c 64 /dev/urandom > /tmp/nexus-luks.key
+chmod 400 /tmp/nexus-luks.key
+# pbkdf2 with few iterations is a test-machine choice: argon2 defaults would
+# spend minutes of TCG boot time. A real key policy is a later gate.
+cryptsetup luksFormat --type luks2 --cipher aes-xts-plain64 --key-size 512 \
+  --pbkdf pbkdf2 --pbkdf-force-iterations 1000 \
+  --batch-mode --key-file /tmp/nexus-luks.key "${DISK}2"
+printf 'nexus\n' | cryptsetup luksAddKey --batch-mode \
+  --key-file /tmp/nexus-luks.key "${DISK}2"
+cryptsetup luksOpen --key-file /tmp/nexus-luks.key "${DISK}2" nexus-root
+mkfs.ext4 -F -L NEXUS-ROOT /dev/mapper/nexus-root >/dev/null
 
 mkdir -p "$TARGET"
-mount "${DISK}2" "$TARGET"
+mount /dev/mapper/nexus-root "$TARGET"
 mkdir -p "$TARGET/boot/efi"
 mount "${DISK}1" "$TARGET/boot/efi"
 

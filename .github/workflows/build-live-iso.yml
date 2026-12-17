@@ -1,0 +1,147 @@
+name: Build Nexus live ISO
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - engineering/bootable-live-image
+    paths:
+      - "live/**"
+      - "config/package-lists/nexus-desktop.list.chroot"
+      - ".github/workflows/build-live-iso.yml"
+
+permissions:
+  contents: read
+  actions: write
+
+concurrency:
+  group: nexus-live-iso-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-live-iso:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Configure Git for the repository object format
+        run: git config --global init.defaultObjectFormat sha256
+      - name: Check out Nexus OS
+        uses: actions/checkout@v4
+        with:
+          ref: engineering/bootable-live-image
+      - name: Build Debian Trixie live image
+        run: |
+          docker run --rm --privileged \
+            -v "$GITHUB_WORKSPACE/live:/build" \
+            -w /build \
+            debian:trixie \
+            bash -euxo pipefail -c '
+              apt-get update
+              apt-get install -y --no-install-recommends live-build ca-certificates xorriso
+              chmod +x auto/config
+              lb config
+              lb build
+              # GRUB writes its own messages and any kernel-load error only to
+              # the VGA terminal, which the boot test cannot read; the serial
+              # log stops after BdsDxe even though the image contains
+              # /live/vmlinuz and a correct grub.cfg. Append the serial
+              # terminal to the generated GRUB config, then rebuild the ISO
+              # from the patched binary tree so the next boot test shows
+              # GRUBs own output on the serial console. Run #16 proved the
+              # guest waits forever on the GRUB menu because no timeout is
+              # configured, so set one too.
+              if [ -f binary/boot/grub/config.cfg ] && ! grep -q "^serial " binary/boot/grub/config.cfg; then
+                printf "%s\n" \
+                  "serial --unit=0 --speed=115200 --word=8 --parity=no --stop=1" \
+                  "terminal_input --append serial" \
+                  "terminal_output --append serial" \
+                  "set timeout=10" \
+                  >> binary/boot/grub/config.cfg
+              fi
+              if [ -f binary/boot/grub/config.cfg ]; then
+                rm -f .build/binary_iso
+                rm -f live-image-amd64.hybrid.iso
+                lb binary_iso
+              fi
+            '
+      - name: Emit generated bootloader configuration
+        if: always()
+        run: |
+          set -x
+          find live/binary -maxdepth 4 -type f 2>/dev/null | grep -Ei 'grub|efi|isolinux|syslinux' | sort || true
+          for f in $(find live/binary/boot -type f -name '*.cfg' 2>/dev/null | sort); do
+            echo "=== $f ==="
+            cat "$f"
+          done
+          for f in $(find live/binary -maxdepth 3 -type f -name 'grub.cfg' 2>/dev/null | sort); do
+            echo "=== $f ==="
+            cat "$f"
+          done
+      - name: Verify ISO output
+        run: |
+          shopt -s nullglob
+          images=(live/*.iso)
+          if [ "${#images[@]}" -ne 1 ]; then
+            echo "Expected exactly one ISO, found ${#images[@]}" >&2
+            find live -maxdepth 2 -type f -printf "%p %s bytes\n"
+            exit 1
+          fi
+          test -s "${images[0]}"
+          sha256sum "${images[0]}" | tee live/SHA256SUMS
+      - name: Gate the installer into the image
+        run: |
+          set -Eeuo pipefail
+          sudo apt-get update
+          sudo apt-get install --yes squashfs-tools
+          squashfs_file="$(find live/binary/live -name 'filesystem.squashfs' -print -quit)"
+          if [[ -z "$squashfs_file" ]]; then
+            echo "FATAL: no filesystem.squashfs under live/binary/live." >&2
+            find live/binary -maxdepth 2 -name '*.squashfs' -print >&2 || true
+            exit 1
+          fi
+          echo "Inspecting $squashfs_file"
+          # grep -c reads the whole listing, so pipefail cannot turn grep's
+          # early exit into a SIGPIPE failure: run #14 reported "calamares is
+          # not inside the image" purely because echo died of a broken pipe.
+          matches="$(unsquashfs -ls "$squashfs_file" | grep -c '/usr/bin/calamares' || true)"
+          echo "calamares matches: ${matches:-0}"
+          if [ "${matches:-0}" -eq 0 ]; then
+            echo "FATAL: calamares is not inside the image; Nexus OS must be installable." >&2
+            exit 1
+          fi
+          echo "calamares is inside the image."
+      - name: Upload bootable ISO
+        uses: actions/upload-artifact@v4
+        with:
+          name: nexus-os-debian-trixie-amd64-iso
+          path: |
+            live/*.iso
+            live/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 14
+      - name: Trigger the boot test for this ISO
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Run #22 proved the whole GRUB-to-Plasma chain with every milestone
+          # matched in order, so the gate is now strict: a missing or out-of-order
+          # boot milestone fails the automatically dispatched boot test.
+          gh workflow run test-live-iso-boot.yml \
+            --ref engineering/bootable-live-image \
+            -f "require_desktop=true" \
+            -f "iso_run_id=${{ github.run_id }}"
+          echo "Dispatched test-live-iso-boot.yml (strict) for ISO from run ${{ github.run_id }}"
+
+      - name: Trigger the install test for this ISO
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # The scripted base installer in the live image installs onto a blank
+          # disk attached by the install test; this hands the fresh ISO to that
+          # test so the install-to-disk gate runs on every build.
+          gh workflow run test-live-install.yml \
+            --ref engineering/bootable-live-image \
+            -f "iso_run_id=${{ github.run_id }}"
+          echo "Dispatched test-live-install.yml for ISO from run ${{ github.run_id }}"

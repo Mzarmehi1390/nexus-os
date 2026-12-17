@@ -1,0 +1,33 @@
+name: Boot evidence validation
+
+on:
+  push:
+    branches:
+      - engineering/bootable-live-image
+    paths:
+      - "scripts/verify-boot-milestones.py"
+      - "tests/test_boot_milestones.py"
+      - ".github/workflows/boot-evidence-validation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Configure Git for the repository object format
+        run: git config --global init.defaultObjectFormat sha256
+      - name: Check out Nexus OS
+        uses: actions/checkout@v4
+        with:
+          ref: engineering/bootable-live-image
+      - name: Run the boot milestone verifier tests
+        run: |
+          python3 -m unittest discover \
+            --start-directory tests \
+            --pattern "test_boot_milestones.py" \
+            --verbose
+      - name: Smoke the command-line interface
+        run: python3 scripts/verify-boot-milestones.py --help

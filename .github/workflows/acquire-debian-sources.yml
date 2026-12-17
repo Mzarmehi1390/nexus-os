@@ -1,0 +1,140 @@
+name: Acquire Debian source packages
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - engineering/bootable-live-image
+    paths:
+      - "upstream/debian-source-packages.txt"
+      - "upstream/locks/**"
+      - "scripts/fetch-debian-sources.sh"
+      - "scripts/materialize-debian-source-lock.py"
+      - "scripts/resolve-debian-source-lock.sh"
+      - "scripts/resolve-binary-source-coverage.py"
+      - "scripts/verify-debian-source-archives.py"
+      - ".github/workflows/acquire-debian-sources.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  acquire-sources:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Configure Git for the repository object format
+        run: git config --global init.defaultObjectFormat sha256
+      - name: Check out Nexus OS
+        uses: actions/checkout@v4
+        with:
+          ref: engineering/bootable-live-image
+      - name: Resolve full install closures and materialize the acquisition lock
+        run: |
+          docker run --rm \
+            -v "$GITHUB_WORKSPACE:/workspace" \
+            -w /workspace \
+            debian:trixie \
+            bash -lc '
+              set -Eeuo pipefail
+              for f in /etc/apt/sources.list.d/*.sources; do
+                [ -f "$f" ] || continue
+                sed -i -E \
+                  "s/^Types: deb$/Types: deb deb-src/; s/^Components: .*/Components: main contrib non-free non-free-firmware/" \
+                  "$f"
+              done
+              apt-get update
+              apt-get install --yes --no-install-recommends apt python3
+              python3 scripts/resolve-binary-source-coverage.py
+              bash scripts/resolve-debian-source-lock.sh build/source-lock
+              python3 scripts/materialize-debian-source-lock.py build/source-lock/SOURCE-LOCK.json upstream/locks/debian-trixie-amd64-source-lock.tsv
+            '
+      - name: Download signed Debian Trixie source packages
+        run: |
+          mkdir -p "$RUNNER_TEMP/debian-sources"
+          docker run --rm \
+            -v "$GITHUB_WORKSPACE:/workspace:ro" \
+            -v "$RUNNER_TEMP/debian-sources:/output" \
+            -w /workspace \
+            debian:trixie \
+            bash -lc '
+              set -euo pipefail
+              for f in /etc/apt/sources.list.d/*.sources; do
+                [ -f "$f" ] || continue
+                sed -i -E \
+                  "s/^Types: deb$/Types: deb deb-src/; s/^Components: .*/Components: main contrib non-free non-free-firmware/" \
+                  "$f"
+              done
+              bash scripts/fetch-debian-sources.sh /output
+            '
+          cp upstream/locks/debian-trixie-amd64-source-lock.tsv "$RUNNER_TEMP/debian-sources/SOURCE-LOCK.tsv"
+      - name: Verify downloaded archives against the committed source lock
+        run: python3 scripts/verify-debian-source-archives.py "$RUNNER_TEMP/debian-sources"
+      - name: Upload source archives and checksums
+        uses: actions/upload-artifact@v4
+        with:
+          name: nexus-debian-trixie-source-archives
+          path: ${{ runner.temp }}/debian-sources/
+          if-no-files-found: error
+          retention-days: 90
+
+  extract-source-trees:
+    needs: acquire-sources
+    if: needs.acquire-sources.result == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Configure Git for the repository object format
+        run: git config --global init.defaultObjectFormat sha256
+
+      - name: Check out Nexus OS
+        uses: actions/checkout@v4
+        with:
+          ref: engineering/bootable-live-image
+
+      - name: Download verified source archive artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: nexus-debian-trixie-source-archives
+          path: build/source-archives
+
+      - name: Install Debian source extraction tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes dpkg-dev debian-keyring
+
+      - name: Extract and validate Debian source trees
+        run: |
+          expected="$(awk -F '\t' 'NR > 1 && NF == 4 {print $2}' build/source-archives/SOURCE-LOCK.tsv | sort -u | wc -l)"
+          chmod +x scripts/import-debian-sources.sh
+          scripts/import-debian-sources.sh build/source-archives build/imported-sources "$expected"
+
+      - name: Package and split extracted source trees
+        run: |
+          tar --numeric-owner --owner=0 --group=0 -czf build/nexus-debian-trixie-imported-source-trees.tar.gz -C build imported-sources
+          sha256sum build/nexus-debian-trixie-imported-source-trees.tar.gz > build/nexus-debian-trixie-imported-source-trees.tar.gz.sha256
+          mkdir -p build/source-tree-parts
+          split --bytes=350M --numeric-suffixes=0 --suffix-length=3 build/nexus-debian-trixie-imported-source-trees.tar.gz build/source-tree-parts/part-
+          (cd build/source-tree-parts && sha256sum part-* > PARTS-SHA256SUMS)
+          ls -lh build/nexus-debian-trixie-imported-source-trees.tar.gz build/source-tree-parts/*
+
+      - name: Upload all extracted source-tree parts
+        uses: actions/upload-artifact@v4
+        with:
+          name: nexus-debian-trixie-source-trees
+          path: build/source-tree-parts/part-*
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
+
+      - name: Upload source provenance and integrity reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: nexus-debian-trixie-source-tree-reports
+          path: |
+            build/nexus-debian-trixie-imported-source-trees.tar.gz.sha256
+            build/source-tree-parts/PARTS-SHA256SUMS
+            build/imported-sources/SOURCE-PROVENANCE.json
+            build/imported-sources/LICENSE-AUDIT.txt
+            build/imported-sources/EXTRACTION-REPORT.txt
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30

@@ -1,0 +1,350 @@
+name: Install Nexus OS to a disk and boot it
+
+on:
+  workflow_dispatch:
+    inputs:
+      iso_run_id:
+        description: "Successful live-ISO build workflow run ID; empty resolves the newest successful run"
+        required: false
+        default: ""
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  install-and-boot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - name: Configure Git for the repository object format
+        run: git config --global init.defaultObjectFormat sha256
+      - name: Check out Nexus OS
+        uses: actions/checkout@v4
+        with:
+          ref: engineering/bootable-live-image
+      - name: Resolve the newest successful live-ISO build run
+        id: build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -Eeuo pipefail
+          run_id="${{ inputs.iso_run_id }}"
+          if [[ -z "$run_id" ]]; then
+            run_id="$(gh run list --workflow build-live-iso.yml \
+              --branch engineering/bootable-live-image --status success \
+              --limit 1 --json databaseId --jq '.[0].databaseId')"
+          fi
+          if [[ -z "$run_id" || "$run_id" == "null" ]]; then
+            echo "No successful live-ISO build run found." >&2
+            exit 1
+          fi
+          echo "Resolved live-ISO build run $run_id"
+          echo "run_id=$run_id" >> "$GITHUB_OUTPUT"
+      - name: Download built Nexus ISO artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: nexus-os-debian-trixie-amd64-iso
+          path: build/iso
+          repository: ${{ github.repository }}
+          run-id: ${{ steps.build.outputs.run_id }}
+          github-token: ${{ github.token }}
+
+      - name: Install QEMU and image tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes qemu-system-x86 qemu-utils ovmf
+
+      - name: Verify exactly one ISO and create the blank target disk
+        id: media
+        run: |
+          set -Eeuo pipefail
+          mapfile -t images < <(find build/iso -type f -name '*.iso')
+          test "${#images[@]}" -eq 1
+          mkdir -p build/install
+          echo "iso=${images[0]}" >> "$GITHUB_OUTPUT"
+          sha256sum "${images[0]}" | tee build/install/SHA256SUMS
+          qemu-img create -f qcow2 build/install/target.qcow2 20G
+          qemu-img info build/install/target.qcow2 | tee build/install/target-disk-info.txt
+
+      # First boot: the live ISO with one blank virtio disk. The installer starts
+      # from the SDDM drop-in, partitions and formats the disk, unpacks the live
+      # root filesystem onto it, installs GRUB for UEFI into the ESP, then powers
+      # the guest off. The job waits for that power-off, so a failed install ends
+      # the boot quickly instead of idling until the timeout.
+      - name: Install the live system onto the blank disk
+        env:
+          ISO_PATH: ${{ steps.media.outputs.iso }}
+        run: |
+          set -Eeuo pipefail
+          command -v qemu-system-x86_64
+          qemu-system-x86_64 --version
+
+          OVMF_CODE="$(find /usr/share -type f -name 'OVMF_CODE_4M.fd' -print -quit)"
+          OVMF_VARS="$(find /usr/share -type f -name 'OVMF_VARS_4M.fd' -print -quit)"
+          if [[ -z "$OVMF_CODE" ]]; then
+            OVMF_CODE="$(find /usr/share -type f -name 'OVMF_CODE.fd' -print -quit)"
+            OVMF_VARS="$(find /usr/share -type f -name 'OVMF_VARS.fd' -print -quit)"
+          fi
+          if [[ -z "$OVMF_CODE" ]]; then
+            echo "No compatible OVMF_CODE firmware image found." >&2
+            exit 1
+          fi
+          echo "Using UEFI code: $OVMF_CODE"
+          rm -f /tmp/nexus-qemu-monitor
+          qemu_args=(
+            -machine q35
+            -accel tcg
+            -cpu max
+            -m 4096
+            -smp 4
+            -drive "if=pflash,format=raw,readonly=on,file=$OVMF_CODE"
+            -drive "file=$ISO_PATH,media=cdrom,readonly=on"
+            -drive "file=build/install/target.qcow2,if=virtio,format=qcow2"
+            -vga std
+            -boot order=d,menu=on
+            -display none
+            -serial file:build/install/serial-install.log
+            -monitor unix:/tmp/nexus-qemu-monitor,server=on,wait=off
+            -D build/install/qemu-install-debug.log
+            -d guest_errors
+            -no-reboot
+          )
+          if [[ -n "$OVMF_VARS" ]]; then
+            cp "$OVMF_VARS" build/install/OVMF_VARS-install.fd
+            qemu_args+=( -drive "if=pflash,format=raw,file=$PWD/build/install/OVMF_VARS-install.fd" )
+          fi
+
+          qemu-system-x86_64 "${qemu_args[@]}" >build/install/qemu-install-stdout.log 2>&1 &
+          qemu_pid=$!
+          cleanup() {
+            kill "$qemu_pid" 2>/dev/null || true
+            wait "$qemu_pid" 2>/dev/null || true
+          }
+          trap cleanup EXIT
+
+          for attempt in $(seq 1 120); do
+            if [[ -S /tmp/nexus-qemu-monitor ]]; then break; fi
+            if ! kill -0 "$qemu_pid" 2>/dev/null; then
+              echo "QEMU exited during startup." >&2
+              cat build/install/qemu-install-stdout.log >&2 || true
+              cat build/install/serial-install.log >&2 || true
+              exit 1
+            fi
+            sleep 1
+          done
+          if [[ ! -S /tmp/nexus-qemu-monitor ]]; then
+            echo "QEMU monitor socket was not created." >&2
+            exit 1
+          fi
+
+          python3 - <<'PY'
+          import socket
+          import time
+
+          def monitor_command(command, delay=2):
+              s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+              s.settimeout(5)
+              s.connect("/tmp/nexus-qemu-monitor")
+              time.sleep(1)
+              try:
+                  s.recv(4096)
+              except socket.timeout:
+                  pass
+              s.sendall(command.encode() + bytes([10]))
+              time.sleep(delay)
+              try:
+                  response = s.recv(4096)
+              except socket.timeout:
+                  response = b""
+              s.close()
+              return response
+
+          monitor_command("sendkey ret", delay=3)
+          PY
+
+          deadline=$((SECONDS + 2700))
+          while kill -0 "$qemu_pid" 2>/dev/null; do
+            if (( SECONDS > deadline )); then
+              echo "FATAL: the guest did not power off within 2700s of the install boot." >&2
+              tail -60 build/install/serial-install.log >&2 || true
+              exit 1
+            fi
+            sleep 5
+          done
+          echo "QEMU exited after the install boot."
+
+      - name: Summarize the install evidence
+        if: always()
+        run: |
+          set -uo pipefail
+          log=build/install/serial-install.log
+          if [[ ! -f "$log" ]]; then
+            echo "serial-install.log was not produced by QEMU" >&2
+            exit 1
+          fi
+          echo "install serial bytes: $(wc -c < "$log")"
+          echo "install serial lines: $(wc -l < "$log")"
+          echo "--- installer lines ---"
+          grep -a "nexus-install:" "$log" | tail -60 || true
+          echo "--- last 25 lines ---"
+          tail -25 "$log" || true
+
+      - name: Require the installer to have completed
+        if: always()
+        run: |
+          set -uo pipefail
+          log=build/install/serial-install.log
+          if [[ ! -f "$log" ]]; then
+            echo "FATAL: no install serial log, so the install cannot be judged." >&2
+            exit 1
+          fi
+          if grep -aq "nexus-install: FAILED at line" "$log"; then
+            echo "FATAL: the installer failed; see the installer lines above." >&2
+            exit 1
+          fi
+          if grep -aq "nexus-install: no /dev/vda attached" "$log"; then
+            echo "FATAL: the guest did not see the blank virtio target disk." >&2
+            exit 1
+          fi
+          if ! grep -aq "nexus-install: install complete" "$log"; then
+            echo "FATAL: the installer did not log an installed disk." >&2
+            exit 1
+          fi
+          echo "The installer completed and the guest powered off."
+
+      # Second boot: the same disk without the live ISO. Nothing from the live
+      # medium is attached, so the UEFI firmware boots the GRUB that the
+      # installer put into the ESP, and the installed kernel and journal reach
+      # the serial console through the console= arguments the installer wrote
+      # into /etc/default/grub.d. The same milestone verifier is the gate, with
+      # live-initramfs demoted because an installed system has no live boot.
+      - name: Boot the installed disk without the live ISO
+        run: |
+          set -Eeuo pipefail
+          OVMF_CODE="$(find /usr/share -type f -name 'OVMF_CODE_4M.fd' -print -quit)"
+          OVMF_VARS="$(find /usr/share -type f -name 'OVMF_VARS_4M.fd' -print -quit)"
+          if [[ -z "$OVMF_CODE" ]]; then
+            OVMF_CODE="$(find /usr/share -type f -name 'OVMF_CODE.fd' -print -quit)"
+            OVMF_VARS="$(find /usr/share -type f -name 'OVMF_VARS.fd' -print -quit)"
+          fi
+          if [[ -z "$OVMF_CODE" ]]; then
+            echo "No compatible OVMF_CODE firmware image found." >&2
+            exit 1
+          fi
+          rm -f /tmp/nexus-qemu-monitor
+          qemu_args=(
+            -machine q35
+            -accel tcg
+            -cpu max
+            -m 4096
+            -smp 4
+            -drive "if=pflash,format=raw,readonly=on,file=$OVMF_CODE"
+            -drive "file=build/install/target.qcow2,if=virtio,format=qcow2"
+            -vga std
+            -boot order=c
+            -display none
+            -serial file:build/install/serial-installed.log
+            -monitor unix:/tmp/nexus-qemu-monitor,server=on,wait=off
+            -D build/install/qemu-installed-debug.log
+            -d guest_errors
+            -no-reboot
+          )
+          if [[ -n "$OVMF_VARS" ]]; then
+            cp "$OVMF_VARS" build/install/OVMF_VARS-installed.fd
+            qemu_args+=( -drive "if=pflash,format=raw,file=$PWD/build/install/OVMF_VARS-installed.fd" )
+          fi
+
+          qemu-system-x86_64 "${qemu_args[@]}" >build/install/qemu-installed-stdout.log 2>&1 &
+          qemu_pid=$!
+          cleanup() {
+            kill "$qemu_pid" 2>/dev/null || true
+            wait "$qemu_pid" 2>/dev/null || true
+          }
+          trap cleanup EXIT
+
+          for attempt in $(seq 1 120); do
+            if [[ -S /tmp/nexus-qemu-monitor ]]; then break; fi
+            if ! kill -0 "$qemu_pid" 2>/dev/null; then
+              echo "QEMU exited during startup." >&2
+              cat build/install/qemu-installed-stdout.log >&2 || true
+              exit 1
+            fi
+            sleep 1
+          done
+          if [[ ! -S /tmp/nexus-qemu-monitor ]]; then
+            echo "QEMU monitor socket was not created." >&2
+            exit 1
+          fi
+
+          python3 - <<'PY'
+          import socket
+          import time
+
+          def monitor_command(command, delay=2):
+              s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+              s.settimeout(5)
+              s.connect("/tmp/nexus-qemu-monitor")
+              time.sleep(1)
+              try:
+                  s.recv(4096)
+              except socket.timeout:
+                  pass
+              s.sendall(command.encode() + bytes([10]))
+              time.sleep(delay)
+              try:
+                  response = s.recv(4096)
+              except socket.timeout:
+                  response = b""
+              s.close()
+              return response
+
+          time.sleep(420)
+          monitor_command("screendump build/install/installed-screen.ppm", delay=3)
+          PY
+          test -s build/install/installed-screen.ppm
+
+      - name: Summarize the installed-boot evidence
+        if: always()
+        run: |
+          set -uo pipefail
+          log=build/install/serial-installed.log
+          if [[ ! -f "$log" ]]; then
+            echo "serial-installed.log was not produced by QEMU" >&2
+            exit 1
+          fi
+          echo "installed serial bytes: $(wc -c < "$log")"
+          echo "installed serial lines: $(wc -l < "$log")"
+          echo "--- kernel command line ---"
+          grep -a -i -o "Kernel command line:.*" "$log" | head -2 || true
+          echo "--- first 20 lines ---"
+          head -20 "$log" || true
+          echo "--- last 25 lines ---"
+          tail -25 "$log" || true
+
+      - name: Verify installed-system boot milestones
+        if: always()
+        run: |
+          python3 scripts/verify-boot-milestones.py build/install/serial-installed.log \
+            --allow-missing live-initramfs \
+            --label "qemu-uefi-installed-disk:${{ steps.build.outputs.run_id }}" \
+            --output build/install/BOOT-MILESTONES-INSTALLED.json --strict
+
+      - name: Upload install evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nexus-os-installed-boot-evidence
+          path: |
+            build/install/SHA256SUMS
+            build/install/serial-install.log
+            build/install/serial-installed.log
+            build/install/BOOT-MILESTONES-INSTALLED.json
+            build/install/installed-screen.ppm
+            build/install/qemu-install-debug.log
+            build/install/qemu-install-stdout.log
+            build/install/qemu-installed-debug.log
+            build/install/qemu-installed-stdout.log
+            build/install/target-disk-info.txt
+          if-no-files-found: warn
+          retention-days: 30

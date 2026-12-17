@@ -1,0 +1,26 @@
+---
+# Nexus OS branding for the Calamares installer.
+#
+# Calamares reads this file from /usr/share/calamares/branding/<id>/ and the
+# installer settings select it by name. Only keys whose values are known are
+# set here: artwork (images, slideshow) is added once Nexus owns its own
+# graphics, and missing artwork must not block the installer.
+componentName: nexus
+
+strings:
+    productName: Nexus OS
+    shortProductName: Nexus
+    version: "0.1"
+    shortVersion: "0.1"
+    versionedName: Nexus OS 0.1
+    shortVersionedName: Nexus 0.1
+    bootloaderEntryName: Nexus OS
+    productUrl: https://github.com/Mzarmehi1390/nexus-os
+    supportUrl: https://github.com/Mzarmehi1390/nexus-os/issues
+    releaseNotesUrl: https://github.com/Mzarmehi1390/nexus-os/releases
+
+style:
+    sidebarBackground: "#101418"
+    sidebarText: "#e6e9ef"
+    sidebarTextSelect: "#ffffff"
+    sidebarTextHighlight: "#4c8dff"

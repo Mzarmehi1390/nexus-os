@@ -91,14 +91,25 @@ unsquashfs -f -d "$TARGET" "$MEDIUM/live/filesystem.squashfs" >/dev/null 2>&1 ||
 sync
 log "root filesystem unpacked"
 
-ROOT_UUID="$(blkid -s UUID -o value "${DISK}2")"
+ROOT_UUID="$(blkid -s UUID -o value /dev/mapper/nexus-root)"
+CRYPT_UUID="$(blkid -s UUID -o value "${DISK}2")"
 ESP_UUID="$(blkid -s UUID -o value "${DISK}1")"
-[ -n "$ROOT_UUID" ] && [ -n "$ESP_UUID" ] || die "could not read the filesystem UUIDs"
+[ -n "$ROOT_UUID" ] && [ -n "$CRYPT_UUID" ] && [ -n "$ESP_UUID" ] || die "could not read the filesystem UUIDs"
 
 cat > "$TARGET/etc/fstab" <<EOF
 # /etc/fstab — written by the Nexus OS base installer
 UUID=$ROOT_UUID  /          ext4  errors=remount-ro  0  1
 UUID=$ESP_UUID   /boot/efi  vfat  umask=0077         0  1
+EOF
+
+cat > "$TARGET/etc/crypttab" <<EOF
+# /etc/crypttab - written by the Nexus OS base installer
+nexus-root  UUID=$CRYPT_UUID  /etc/nexus-luks.key  luks,discard
+EOF
+install -m 0400 -o root -g root /tmp/nexus-luks.key "$TARGET/etc/nexus-luks.key"
+mkdir -p "$TARGET/etc/cryptsetup-initramfs"
+cat > "$TARGET/etc/cryptsetup-initramfs/conf-hook" <<EOF
+KEYFILE_PATTERN="/etc/nexus-luks.key"
 EOF
 
 echo "nexus" > "$TARGET/etc/hostname"

@@ -26,6 +26,7 @@ fwupd
 apparmor
 nftables
 cryptsetup
+cryptsetup-initramfs
 firmware-linux
 fonts-noto
 fonts-noto-color-emoji

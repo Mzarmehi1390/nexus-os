@@ -143,6 +143,8 @@ GRUB_CMDLINE_LINUX_DEFAULT=""
 GRUB_CMDLINE_LINUX="console=tty0 console=ttyS0,115200n8"
 EOF
 
+log "finalizing the encrypted root in the installed system"
+chroot "$TARGET" bash /usr/local/bin/nexus-finalize.sh "$ROOT_UUID" "$CRYPT_UUID"
 log "installing GRUB for UEFI into the ESP and generating grub.cfg"
 chroot "$TARGET" grub-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=nexus --removable --no-nvram
 chroot "$TARGET" update-grub

@@ -16,16 +16,16 @@ Build a lightweight graphical Linux-based OS for software development and AI age
 | Init / supervision | systemd |
 | Boot | UEFI + systemd-boot |
 | First architecture / validation | x86_64; QEMU + OVMF |
-| Graphics | Wayland; Smithay (Rust) compositor foundation |
+| Graphics | Wayland; Smithay (Rust) compositor foundation; XWayland optional compatibility layer |
 | Drivers / rendering | Linux DRM/KMS + Mesa; hardware acceleration only on tested devices |
-| Input / device discovery | libinput + systemd-udev |
-| Desktop IPC | D-Bus |
+| Input / device discovery | libinput + systemd-udev; libxkbcommon for keyboard handling |
+| Desktop IPC | D-Bus; xdg-desktop-portal for sandboxed desktop integration |
 | Audio | PipeWire, optional profile |
 | Networking | Linux networking + systemd-networkd |
 | Filesystem | ext4 initially |
 | Packages | Debian APT/dpkg + signed repositories initially |
 | Nexus services | Rust |
-| IDE | Upstream Code - OSS / VS Code with Electron + Chromium + Node.js retained initially |
+| IDE | Upstream Code - OSS / VS Code with Electron + Chromium + Node.js retained initially; GTK 3, fontconfig, FreeType, HarfBuzz, NSS and libsecret as required by the pinned build |
 | Agent isolation | cgroups v2, namespaces, seccomp-BPF, Linux capabilities and Landlock where supported |
 | Build | Pinned Debian build container, pinned toolchains and source revisions |
 

@@ -3,8 +3,8 @@
 This roadmap is intentionally finite. The target is a usable v1, not an endless OS research program. Every milestone has one deliverable and an exit gate. Anything not required for v1 goes to the post-v1 backlog.
 
 ## M0 — Architecture lock and repository baseline
-**Deliver:** consistent docs, ADR-0004, pinned scope and repository/CI baseline.  
-**Exit:** no document instructs agents to use Redox; all core stack decisions match `CONTEXT.md`.
+**Deliver:** consistent docs, ADR-0004, pinned v1 scope and verified repository-state inventory.  
+**Exit:** no active guidance instructs agents to use Redox; all current stack decisions match `CONTEXT.md`. M0 is documentation-only; no OS implementation or CI is implied.
 
 ## M1 — Bootable Linux base
 **Deliver:** reproducible x86_64 UEFI image using pinned Linux LTS + Debian Stable Minimal, systemd-boot, systemd, glibc and ext4; QEMU/OVMF logs and initial benchmarks.  

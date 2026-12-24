@@ -1,68 +1,85 @@
-# NEXUS OS — Agent Context
+# NEXUS OS — Agent Operating Contract
 
-> Read this file before making any change. The detailed source of truth is in `docs/`.
+> Highest-priority project contract. Read first. If another document conflicts, follow this file and fix the stale document; never blend contradictory architectures.
 
-## Project state (2026-12-24)
+## Mission
 
-- Repository was empty at initialization.
-- Current documentation branch: `context/architecture-and-roadmap`.
-- This branch contains the initial architecture, requirements, ADRs, compatibility matrix, development workflow, and roadmap.
-- **No operating-system implementation is claimed.**
-- No Redox fork is checked in.
-- No VS Code fork or port is checked in.
-- No Nexus desktop, Agent Manager, Orchestrator, or Model Center implementation is checked in.
-- No build, boot, compatibility, or performance test has yet been run by this project.
+Build a lightweight graphical Linux-based OS for software development and AI agents. v1 includes Nexus Desktop, the real upstream VS Code / Code - OSS workbench, Agent Manager, Agent Orchestrator and Model Center. The goal is a polished usable v1, not a new-kernel experiment or endless research project.
 
-## Product objective
+## Locked foundation — do not change without an accepted ADR
 
-Build a genuinely lightweight, independent, x86-64-first OS for software development and AI agents. It must provide a graphical desktop, a VS Code-derived IDE, a native Agent Manager, a native Agent Orchestrator, and optional installable model runtimes.
+| Area | Selected foundation |
+|---|---|
+| Kernel | Upstream Linux LTS; pin an exact stable patch release per build |
+| Base userspace | Debian Stable Minimal, trimmed to Nexus profiles |
+| C library / ABI | glibc |
+| Init / supervision | systemd |
+| Boot | UEFI + systemd-boot |
+| First architecture / validation | x86_64; QEMU + OVMF |
+| Graphics | Wayland; Smithay (Rust) compositor foundation |
+| Drivers / rendering | Linux DRM/KMS + Mesa; hardware acceleration only on tested devices |
+| Input / device discovery | libinput + systemd-udev |
+| Desktop IPC | D-Bus |
+| Audio | PipeWire, optional profile |
+| Networking | Linux networking + systemd-networkd |
+| Filesystem | ext4 initially |
+| Packages | Debian APT/dpkg + signed repositories initially |
+| Nexus services | Rust |
+| IDE | Upstream Code - OSS / VS Code with Electron + Chromium + Node.js retained initially |
+| Agent isolation | cgroups v2, namespaces, seccomp-BPF, Linux capabilities and Landlock where supported |
+| Build | Pinned Debian build container, pinned toolchains and source revisions |
 
-The IDE must preserve upstream VS Code capabilities. Do not replace it with a smaller editor or remove features just to make the port easier. Keep Electron/Chromium/Node.js initially if necessary; optimize or replace components only after compatibility tests prove equivalent behavior.
+Nexus is a Linux-based distribution/product, not a new kernel. Do not start a kernel, libc, init system, graphics driver, filesystem, network stack, package manager, browser engine, JavaScript runtime or editor from scratch.
 
-## Architecture hypothesis
+## Engineering autonomy
 
-- OS base candidate: Redox OS, subject to feasibility gates.
-- Kernel: reuse an upstream microkernel; do not write a new kernel for the first release.
-- First target: x86_64 UEFI, QEMU + OVMF.
-- Nexus native services: Rust-first.
-- C/C++ and relibc compatibility: required for ecosystem ports.
-- IDE: Code - OSS / upstream VS Code source fork with a Nexus platform backend.
-- Local Node.js extension host: required desktop capability to prove.
-- Models and language toolchains: optional packages, not part of the minimal image.
-- Security: default-deny agent permissions, workspace-scoped capabilities, resource limits.
+The implementation agent owns code quality and chooses the best algorithms, data structures and internal design. Do not prescribe trivial coding steps, variable names or file-by-file implementation recipes in project context. Respect the locked architecture and measurable acceptance criteria.
 
-## Mandatory reading
+Optimize in this order: correctness/security; measured memory and runtime efficiency; startup/responsiveness; maintainability/upstream compatibility; binary/image size. Avoid unnecessary dependencies, daemons, allocations, copies, polling and duplicate work. Load optional features on demand. Never sacrifice correctness, security, accessibility or required VS Code capabilities for a smaller benchmark.
 
-1. `docs/00-project-charter.md`
-2. `docs/01-architecture-overview.md`
-3. `docs/02-platform-and-kernel.md`
-4. `docs/03-vscode-porting-strategy.md`
-5. `docs/04-graphics-and-desktop.md`
-6. `docs/05-agent-platform.md`
-7. `docs/06-storage-networking-security.md`
-8. `docs/07-build-test-release.md`
-9. `docs/08-roadmap-and-milestones.md`
-10. `docs/09-development-context.md`
-11. `docs/10-compatibility-matrix.md`
-12. `docs/11-platform-api-contracts.md`
-13. `docs/12-security-threat-model.md`
-14. `docs/decisions/README.md`
+Performance claims require repeatable measurements against a recorded baseline. No unsupported claims such as "fastest" or "minimum possible RAM".
 
-## Before implementation
+## Scope and anti-drift rules
 
-- Inspect repository, branch, status, history, tests, and CI.
-- Identify milestone and acceptance criteria.
-- Pin all upstream commits.
-- Prove Redox boot and basic devices in QEMU before creating a large fork.
-- Probe process, pthread, mmap, dynamic linking, sockets, TLS, file watchers, PTY, Node.js, Electron, and Chromium before promising IDE support.
-- Record every architecture-changing decision in an ADR.
-- Do not claim compatibility without a test on the target.
-- Keep model files, secrets, and generated binaries out of Git.
+- v1 scope is fixed by `docs/08-roadmap-and-milestones.md`. New ideas go to a post-v1 backlog.
+- No new architecture alternatives or framework comparisons unless a reproducible blocker triggers an ADR.
+- Reopen an accepted decision only for a reproducible blocker, security defect, licensing issue or material regression.
+- Each blocker gets at most two focused investigation/implementation iterations. Then choose a supported fallback, explicitly reduce the v1-supported feature subset, or mark the item BLOCKED. Do not research indefinitely.
+- Every task maps to one milestone, has measurable acceptance criteria and ends in PASS, BLOCKED or NOT STARTED.
+- No task may end only with "continue researching". It must produce an artifact, decision, test result or blocker report.
+- Do not repeat completed investigations or re-plan the whole OS at every session.
+- Do not add milestones beyond M5 for v1. When M5 passes, freeze features and prepare release.
 
-## Required completion report
+## Scope protection
 
-State branch/base commit, milestone, changed files, exact tests/commands and results, skipped checks, artifacts/hashes, measurements, limitations, risks, and next task.
+- Preserve real VS Code capabilities. No custom lookalike editor and no silent feature removal.
+- Use the existing Linux application ecosystem wherever possible.
+- Keep the base image minimal. IDE, toolchains, agents and model runtimes/weights are optional packages or profiles.
+- Do not run agents or model runtimes in the background unless enabled.
+- Agent permissions must be enforced by OS mechanisms, not just UI prompts.
+- Do not create a compatibility layer for APIs Linux already provides.
+- Keep upstream patches small and isolated.
+
+## Mandatory start of every coding session
+
+1. Read this file and the active milestone.
+2. Inspect branch, status, recent commits, tree, CI, tests and existing implementation.
+3. Identify the single deliverable and its exit criteria.
+4. Reuse existing system components and upstream APIs.
+5. Implement a coherent change; add tests and update docs.
+6. Measure resource impact when relevant.
+7. Report PASS/BLOCKED/NOT STARTED with evidence.
+
+Do not ask the user to re-approve decisions already locked here.
+
+## Truth and reporting
+
+Never claim code, builds, tests, compatibility, security isolation or performance work that was not verified. Every handoff states branch/base commit, milestone, changes, exact commands and results, skipped checks, artifacts/hashes, measurements and conditions, limitations, blocker disposition, and the next bounded task.
+
+## Current repository state
+
+The architecture and roadmap are documented on `context/architecture-and-roadmap`. This is a documentation branch. Unless verified otherwise, do not claim a kernel image, desktop, IDE port, agent platform, CI pipeline or performance baseline exists.
 
 ## Current next task
 
-**M1 — Upstream baseline and feasibility lab.** Pin the current Redox revision, reproduce its documented build, boot x86_64 UEFI in QEMU/OVMF, capture logs and baseline resource use, and fill the compatibility matrix. Do not start a full IDE port before the Node.js/Electron/Chromium feasibility report exists.
+M0 — Reconcile every document with the accepted Linux-based architecture and finite v1 roadmap. Then proceed to M1.

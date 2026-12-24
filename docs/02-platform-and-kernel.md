@@ -32,7 +32,7 @@ Nexus v1 requires the real Electron/Chromium/Node.js VS Code desktop and broad d
 | Agent isolation | namespaces, seccomp-BPF, Linux capabilities, Landlock where supported |
 
 ## 3. Build prerequisites
-Use a pinned Debian build container matching the target release. Required tools: Git and source verification; GCC/G++ and binutils; Clang/LLVM where upstream requires; pinned Rust stable toolchain; Python 3; CMake, Ninja, Meson, Make and pkg-config as required; QEMU + OVMF; image/partition tooling and signing utilities; reproducible package and artifact manifests.
+Use a pinned Debian build container matching the target release. Required tools: Git and source verification; GCC/G++ and binutils; Clang/LLVM where upstream requires; pinned Rust stable toolchain; Python 3; CMake, Ninja, Meson, Make and pkg-config as required; mmdebstrap to create a reproducible minimal Debian root filesystem; QEMU + OVMF; systemd-boot/UKI tooling (including ukify); image/partition tooling and signing utilities; reproducible package and artifact manifests.
 
 Prefer Debian source packages and upstream documented build processes. Never build from arbitrary unpinned host environments.
 

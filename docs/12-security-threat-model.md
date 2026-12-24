@@ -52,7 +52,7 @@
 
 ## 5. Residual risks
 
-Microkernel architecture does not automatically make the system secure. Bugs in user-space drivers, IPC protocols, libraries, boot chain, package manager, or permission broker can still compromise the system.
+Linux-based architecture does not automatically make the system secure. Bugs in kernel drivers, privileged services, IPC protocols, libraries, boot chain, package manager, or permission broker can still compromise the system.
 
 A sandbox that is not backed by OS-enforced isolation must be labeled as a convenience boundary, not a security boundary.
 

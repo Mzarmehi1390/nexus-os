@@ -1,48 +1,40 @@
 # VS Code Dependency Inventory
 
-**Status:** Not yet audited against a pinned upstream commit. This is the inventory template and expected investigation scope.
+**Status:** Not yet audited against a pinned upstream VS Code commit. This is the investigation checklist, not evidence of compatibility.
 
-## Required pinned inputs
-
-- VS Code repository URL: https://github.com/microsoft/vscode
+## Pinned inputs
+- VS Code repository: https://github.com/microsoft/vscode
 - exact commit/tag: TBD
-- Electron version from that commit: TBD
-- Chromium version inherited from Electron: TBD
-- Node.js version/ABI: TBD
-- target architecture: x86_64
-- target OS ABI revision: TBD
-- build host/toolchain: TBD
+- Electron version: TBD from pinned VS Code source
+- Chromium version: inherited from Electron
+- Node.js version/ABI: inherited from pinned source
+- target: x86_64 Linux
+- OS base: pinned Debian Stable Minimal + glibc
+- build host/toolchain: pinned Debian container; exact versions TBD
 
 ## Dependency categories
-
-| Area | Investigate | Required evidence |
+| Area | Inspect | Evidence |
 |---|---|---|
-| Electron main process | APIs used by VS Code | Build and launch on target |
-| Chromium renderer | compositor, GPU, fonts, sandbox | Renderer smoke and graphics tests |
-| Node.js | libc, threads, mmap, sockets, signals | Node test suite |
-| Native Node modules | N-API/V8 ABI and OS assumptions | Module-by-module build/test |
-| Extension host | process launch, IPC, Node APIs | Extension activation tests |
-| PTY | terminal backend and process semantics | Terminal acceptance suite |
-| File watching | inotify/FSEvents/other abstraction | Correctness and stress tests |
-| Git | executable, SSH, credential helper | Git end-to-end tests |
+| Electron main | Linux APIs used by VS Code | Build and launch on Nexus |
+| Chromium renderer | Wayland/X11 path, GPU, fonts, sandbox | Renderer/graphics tests |
+| Node.js | glibc, threads, mmap, sockets, signals | Node test suite |
+| Native Node modules | N-API/V8 ABI, Linux native dependencies | Module-by-module build/test |
+| Extension host | process launch, IPC, Node APIs | Extension activation |
+| PTY | Linux PTY backend and process semantics | Terminal tests |
+| File watching | inotify and overflow/recovery behavior | Correctness/stress tests |
+| Git | executable, SSH, credential helper | Git end-to-end |
 | Debugging | DAP and subprocess lifecycle | Debug adapter tests |
-| Language services | LSP, process and filesystem needs | Representative language server tests |
-| Secret storage | OS keychain integration | Secure storage tests |
-| Updates | product updater assumptions | Nexus package integration |
+| Language services | LSP, process and filesystem needs | Representative server tests |
+| Secret storage | Linux keyring/secret-service integration | Secure storage tests |
+| Updates | upstream updater assumptions | Nexus package integration |
 
 ## Required initial probes
+1. Build the unmodified pinned Code - OSS desktop on the pinned Debian host.
+2. Build the same source against the Nexus image/runtime.
+3. Launch Electron and verify Wayland session behavior.
+4. Run the local Node.js extension host.
+5. Verify native modules from the declared v1 extension set.
+6. Test PTY, filesystem watcher, Git/SSH, TLS and secret storage.
+7. Test GPU acceleration and software fallback.
 
-1. Compile a C program against the target libc.
-2. Create and join pthreads.
-3. Map/unmap memory and change protections.
-4. Load a shared library dynamically.
-5. Spawn a child process and collect exit status.
-6. Open TCP sockets and perform verified TLS.
-7. Watch a directory and detect create/rename/delete.
-8. Create a PTY, resize it, and deliver terminal signals.
-9. Run a small Node.js binary and its test suite.
-10. Build and launch a minimal Electron app.
-11. Build and launch a minimal Chromium renderer.
-12. Test GPU and software rendering paths.
-
-Record command, source commit, target image hash, output, failure, and next action for each probe.
+Record exact command, source commit, target image hash, output, failure and next bounded action. Do not repeat probes already recorded in the work log.

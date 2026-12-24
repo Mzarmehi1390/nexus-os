@@ -16,11 +16,11 @@ Every status change needs a test result, upstream issue/commit or reproducible i
 ## 1. Linux base and hardware
 | Capability | Selected foundation | Nexus status | Evidence |
 |---|---|---|---|
-| x86_64 / UEFI | Linux LTS + systemd-boot | Unknown | QEMU/OVMF boot log |
-| Storage | Linux block layer + ext4 | Unknown | read/write/recovery |
-| Network | Linux networking + systemd-networkd | Unknown | DHCP/DNS/TCP/TLS |
-| Input | Linux input + libinput | Unknown | keyboard/mouse events |
-| Graphics | DRM/KMS + Mesa + Wayland | Unknown | compositor and rendering |
+| x86_64 / UEFI | Linux LTS + systemd-boot | Verified (QEMU/OVMF TCG) | M1 smoke test 2026-12-24; OVMF + systemd-boot menu; kernel + systemd; `docs/evidence/m1/boot-serial.txt` |
+| Storage | Linux block layer + ext4 | Verified (QEMU/OVMF TCG) | M1 smoke: ext4 rw root, 4 MiB write/read, rescue.target |
+| Network | Linux networking + systemd-networkd | Verified (QEMU/OVMF TCG, user-mode) | M1 smoke: DHCP 10.0.2.15/24, gateway ping, DNS, HTTPS client |
+| Input | Linux input + libinput | Prototype (QEMU/OVMF TCG) | M1 smoke: `/dev/input/event*` and virtio keyboard detected; libinput/desktop input not tested until M2 |
+| Graphics | DRM/KMS + Mesa + Wayland (Sway) | Unknown | compositor and rendering |
 | NVMe/SATA | Upstream Linux drivers | Unknown | named device tests |
 | Intel/AMD GPU | Upstream driver + Mesa | Unknown | named GPU, acceleration/stability |
 | Wi-Fi | Upstream driver/firmware | Unknown | named chipset tests |
@@ -34,7 +34,7 @@ Every status change needs a test result, upstream issue/commit or reproducible i
 | mmap/mprotect/event polling | Chromium/Node | Unknown | API tests |
 | filesystem watcher | IDE/tooling | Unknown | create/rename/delete/overflow |
 | PTY | IDE terminal | Unknown | resize/signals/Unicode |
-| TCP/UDP/DNS/TLS | IDE/providers | Unknown | socket and certificate tests |
+| TCP/UDP/DNS/TLS | IDE/providers | Partial | M1 smoke: DHCP, DNS lookup, HTTPS client to deb.debian.org; full socket/certificate suite pending |
 | Wayland clipboard/notifications | Desktop/IDE | Unknown | cross-app tests |
 | secret storage | IDE/providers | Unknown | access-control tests |
 | cgroups v2/namespaces/seccomp | agents | Unknown | resource and negative tests |
@@ -64,4 +64,11 @@ Every status change needs a test result, upstream issue/commit or reproducible i
 | GPU inference | Hardware-dependent | Unknown | runtime/driver benchmark |
 
 ## 5. Updating this matrix
+
 Record Nexus commit, upstream commit, VM/hardware configuration, test/log link, limitations, date and reviewer. Never use a global "Linux supported" or "VS Code supported" label when only one subcomponent has passed.
+
+### M1 update (2026-12-24)
+
+- Build: Debian 13.8 trixie snapshot `20261224T083628Z`, Linux `6.12.117+deb13-amd64`, systemd `257.13-1~deb13u1`, image sha256 `265509def211c910e9cc72347ddc019fce8e35416f045007b314b166897fde30` (fresh build).
+- Environment: QEMU 8.2.2, OVMF 2024.02, `q35`, `accel=tcg`, 512 MiB RAM, 2 vCPU, virtio devices, user-mode network; no KVM or physical hardware.
+- Tests: `tests/smoke/qemu_boot_test.py` PASS; probe, interactive serial login and `rescue.target` recovery verified. Evidence: `docs/evidence/m1/`. Limitations: see `docs/13-m1-bootable-base.md` (test root password, TCG timings, read-write test boots, recovery menu selection not automated, CI not yet run on GitHub).

@@ -1,0 +1,17 @@
+image=nexus-m1-amd64.img
+build_date_utc=2026-12-24T13:47:11Z
+source_commit=d18126e
+debian_suite=trixie
+debian_version=13.8
+debian_mirror=https://snapshot.debian.org/archive/debian/20261224T083628Z
+kernel_release=6.12.117+deb13-amd64
+kernel_package=linux-image-6.12.117+deb13-amd64 6.12.117-1
+systemd_version=257.13-1~deb13u1
+systemd_boot_sha256=5adb30d5e8f56313a0c6a333d2b5512c167f8102e011ff028f468564f77f668d
+rootfs_used_bytes=347207721
+esp_bytes=134217728
+rootfs_ext4_bytes=805306368
+image_bytes=940590080
+root_partuuid=6e657875-732d-4d31-8000-000000000002
+kernel_sha256=14159c607ad9762133db41e479dafecde1d6a5fe715a8d65d292a3262e4b6bed
+initrd_sha256=b847e5efef9557f2738e0d1ff71a79080f610ce723c1381979245fa093a7d125

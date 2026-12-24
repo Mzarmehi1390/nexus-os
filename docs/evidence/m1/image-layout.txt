@@ -1,0 +1,7 @@
+image: out/nexus-m1-amd64.img
+total_bytes: 940590080
+esp_offset_bytes: 1048576
+esp_size_bytes: 134217728
+root_offset_bytes: 135266304
+root_size_bytes: 805306368
+root_partuuid: 6e657875-732d-4d31-8000-000000000002

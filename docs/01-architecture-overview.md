@@ -16,7 +16,7 @@ Build Nexus on the **upstream Linux LTS kernel with Debian Stable Minimal usersp
 | Package foundation | APT/dpkg, signed repositories |
 | Filesystem | ext4 initially |
 | Graphics protocol | Wayland |
-| Compositor | Smithay-based Rust compositor |
+| Compositor | Sway (wlroots) v1 compositor; Nexus Shell as a separate Wayland client (ADR-0005) |
 | Drivers / rendering | Linux DRM/KMS, Mesa |
 | Input / devices | libinput, systemd-udev |
 | Desktop IPC | D-Bus |

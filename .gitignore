@@ -1,0 +1,7 @@
+# Build outputs and caches
+build/
+out/
+*.img
+*.log
+__pycache__/
+*.pyc

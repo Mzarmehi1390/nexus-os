@@ -11,8 +11,8 @@ This roadmap is intentionally finite. The target is a usable v1, not an endless 
 **Exit:** clean build and repeatable boot, networking, storage, input, serial logs and recovery path. Record image size, boot time and idle RAM.
 
 ## M2 — Minimal graphical desktop
-**Deliver:** Wayland session using Smithay, DRM/KMS + Mesa path, libinput, D-Bus, Nexus Shell and Settings; software-rendering fallback.  
-**Exit:** multi-window desktop, keyboard/input, clipboard, RTL text smoke tests, crash recovery and measured desktop footprint.
+**Deliver:** Wayland session using Sway (wlroots) from Debian Stable with Nexus Shell as a separate client, DRM/KMS + Mesa path, libinput, D-Bus, Settings and the compositor adapter; software-rendering fallback (ADR-0005).  
+**Exit:** multi-window desktop, window/workspace actions through the compositor adapter, keyboard/input, clipboard, RTL text smoke tests, crash recovery and measured desktop footprint.
 
 ## M3 — Developer environment / real VS Code
 **Deliver:** upstream Code - OSS build running on Nexus with Electron, Chromium, Node.js local extension host, terminal, Git, file access and declared v1 extensions.  

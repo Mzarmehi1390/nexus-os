@@ -7,7 +7,7 @@ Read `../CONTEXT.md` first. It is the highest-priority agent contract. The archi
 2. [Architecture overview](01-architecture-overview.md) — layers, process boundaries, IPC and performance principles.
 3. [Kernel and prerequisites](02-platform-and-kernel.md) — Linux LTS, Debian userspace, named upstream components and build prerequisites.
 4. [VS Code preservation](03-vscode-porting-strategy.md) — upstream workbench, Electron/Chromium/Node and acceptance tests.
-5. [Graphics and desktop](04-graphics-and-desktop.md) — Wayland, Smithay, shell, rendering and accessibility.
+5. [Graphics and desktop](04-graphics-and-desktop.md) — Wayland, Sway (wlroots) compositor, Nexus Shell, rendering and accessibility.
 6. [Agent platform](05-agent-platform.md) — adapters, workflows, scheduling, isolation, models and credentials.
 7. [Storage/network/security](06-storage-networking-security.md) — ext4, APT/dpkg, networking, trust boundaries and updates.
 8. [Build/test/release](07-build-test-release.md) — reproducibility, CI, tests and release gates.
@@ -16,6 +16,7 @@ Read `../CONTEXT.md` first. It is the highest-priority agent contract. The archi
 11. [Compatibility matrix](10-compatibility-matrix.md) — evidence-backed platform status.
 12. [Platform API contracts](11-platform-api-contracts.md) — APIs provided by Nexus services.
 13. [Threat model](12-security-threat-model.md) — assets, trust boundaries and mitigations.
+14. [M1 bootable base report](13-m1-bootable-base.md) — implemented Base image, build/test commands, QEMU/OVMF evidence, measurements and limitations.
 
 ## Working documents
 - [VS Code dependency inventory](ide/DEPENDENCY-INVENTORY.md)

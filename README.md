@@ -6,7 +6,7 @@ It combines a custom desktop, the real upstream VS Code / Code - OSS workbench, 
 
 ## Project status
 
-**Status: architecture and documentation baseline.** This repository branch does not yet prove that a bootable Nexus image, desktop, IDE port, agent platform, CI pipeline or performance baseline exists. Check the milestone reports before assuming implementation status.
+**Status: M1 headless Base image prototype verified in QEMU/OVMF (TCG).** The Debian 13.8 + Linux 6.12 LTS + systemd + systemd-boot + ext4 base image builds from the scripts in this repository and boots in QEMU/OVMF. Desktop, real VS Code, Agent Manager/Orchestrator, Model Center, CI execution and physical hardware support are **not implemented or verified yet**. See [M1 report](docs/13-m1-bootable-base.md) for measured evidence, limitations and exact reproduce commands.
 
 ## Start here
 - [Agent operating contract](CONTEXT.md)
@@ -24,10 +24,11 @@ It combines a custom desktop, the real upstream VS Code / Code - OSS workbench, 
 - [Compatibility matrix](docs/10-compatibility-matrix.md)
 - [Platform API contracts](docs/11-platform-api-contracts.md)
 - [Security threat model](docs/12-security-threat-model.md)
+- [M1 bootable base report](docs/13-m1-bootable-base.md)
 - [Architecture decisions](docs/decisions/README.md)
 
 ## Locked foundation
-Linux LTS + Debian Stable Minimal + glibc + systemd + UEFI/systemd-boot + x86_64 + Wayland/Smithay + DRM/KMS/Mesa + libinput + D-Bus + ext4 + APT/dpkg. Nexus-native services use Rust. The IDE retains upstream Code - OSS/VS Code, Electron, Chromium and Node.js. Agent isolation uses Linux cgroups v2, namespaces, seccomp-BPF, capabilities and Landlock where supported.
+Linux LTS + Debian Stable Minimal + glibc + systemd + UEFI/systemd-boot + x86_64 + Wayland/Sway (wlroots) + DRM/KMS/Mesa + libinput + D-Bus + ext4 + APT/dpkg. Nexus-native services use Rust. The IDE retains upstream Code - OSS/VS Code, Electron, Chromium and Node.js. Agent isolation uses Linux cgroups v2, namespaces, seccomp-BPF, capabilities and Landlock where supported.
 
 ## Engineering principles
 1. Reuse mature upstream components; do not rebuild foundational OS infrastructure.

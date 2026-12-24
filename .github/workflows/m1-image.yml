@@ -1,0 +1,66 @@
+name: M1 bootable base image
+
+on:
+  push:
+    paths:
+      - "scripts/**"
+      - "config/**"
+      - "tests/smoke/**"
+      - "docs/decisions/0005-compositor-foundation.md"
+      - ".github/workflows/m1-image.yml"
+  pull_request:
+    paths:
+      - "scripts/**"
+      - "config/**"
+      - "tests/smoke/**"
+      - "docs/decisions/0005-compositor-foundation.md"
+      - ".github/workflows/m1-image.yml"
+  workflow_dispatch:
+
+jobs:
+  build-and-boot:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install build and test tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            mmdebstrap debian-archive-keyring \
+            dosfstools mtools e2fsprogs \
+            qemu-system-x86 ovmf \
+            python3 fakeroot zstd gcc
+
+      - name: Validate scripts
+        run: |
+          bash -n scripts/build-rootfs.sh scripts/configure-rootfs.sh scripts/build-image.sh scripts/run-qemu.sh
+
+      - name: Build root filesystem (Debian 13 trixie, pinned snapshot)
+        run: |
+          sudo env KEYRING_FILE=/usr/share/keyrings/debian-archive-keyring.gpg \
+            ./scripts/build-rootfs.sh
+
+      - name: Configure root filesystem and build UEFI image
+        run: |
+          sudo env DEBIAN_MIRROR="${DEBIAN_MIRROR:-https://snapshot.debian.org/archive/debian/20261224T083628Z}" \
+            ./scripts/build-image.sh
+
+      - name: Boot image in QEMU/OVMF and run smoke tests
+        run: |
+          # The image is root-owned and the guest mounts it read-write.
+          sudo python3 -u tests/smoke/qemu_boot_test.py
+
+      - name: Upload serial log and image metadata
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: m1-evidence
+          path: |
+            build/test-logs/
+            out/m1-build-info.txt
+            out/package-manifest.txt
+            out/SHA256SUMS
+            out/image-layout.txt
+          if-no-files-found: warn

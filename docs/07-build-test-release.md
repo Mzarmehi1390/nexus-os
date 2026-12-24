@@ -7,10 +7,12 @@ Record host/container version, kernel source revision, Debian snapshot, GCC/binu
 
 Required tools include Git/source verification, GCC/G++ and binutils, Clang/LLVM where required, pinned Rust stable, Python 3, CMake/Ninja/Meson/Make/pkg-config as required, QEMU/OVMF, image/partition tooling and signing utilities.
 
+M1 build/test commands are documented in `docs/13-m1-bootable-base.md`. The scripts currently present are the source of truth for the Base image build.
+
 ## 2. Repository layout policy
 Keep Nexus integration, configs, tests and patches separate from upstream sources. Pin upstream dependencies as packages, submodules or reproducible source references. Do not vendor large upstream trees without a documented reason.
 
-Target layout (not a claim that these paths already exist):
+Target layout (M1 currently provides `config/base/`, `scripts/`, `tests/smoke/` and `.github/workflows/`; other paths are planned for M2+):
 ```
 config/{base,desktop,developer}/
 packages/nexus/

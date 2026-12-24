@@ -23,5 +23,6 @@ ADRs record decisions that materially affect architecture, compatibility, securi
 - [ADR-0002: x86_64 UEFI as first target](0002-x86_64-uefi-first.md)
 - [ADR-0003: Preserve upstream VS Code capabilities](0003-vscode-capability-preservation.md)
 - [ADR-0004: Linux LTS + Debian Minimal base — accepted](0004-linux-lts-debian-base.md)
+- [ADR-0005: Sway (wlroots) as the v1 compositor foundation — accepted](0005-compositor-foundation.md)
 
 The highest-priority operational contract is `../../CONTEXT.md`.

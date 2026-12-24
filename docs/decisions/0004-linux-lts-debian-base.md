@@ -4,6 +4,8 @@
 - **Date:** 2026-12-24
 - **Supersedes:** ADR-0001 (Redox candidate)
 
+> **Note (2026-12-24):** the compositor element of this ADR (Smithay compositor foundation) is superseded by [ADR-0005](0005-compositor-foundation.md), which selects Sway (wlroots) with Nexus Shell as a separate Wayland client. All other decisions in this ADR remain in force.
+
 ## Context
 Nexus v1 must be a lightweight graphical developer OS that runs the actual upstream VS Code / Code - OSS desktop, including Electron, Chromium, Node.js, local extension host, native modules, terminal, Git and developer tools. It also needs mature hardware drivers, graphics, networking, package management and OS-enforced process isolation.
 

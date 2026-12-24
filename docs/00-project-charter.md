@@ -2,7 +2,7 @@
 
 **Project:** Nexus OS  
 **Architecture:** Linux-based lightweight operating system/distribution  
-**Status:** Architecture baseline; implementation status must be verified from repository evidence.
+**Status:** Architecture baseline plus M1 headless Base image prototype verified in QEMU/OVMF (TCG); see `docs/13-m1-bootable-base.md`. Desktop, IDE, agents and release engineering are not implemented yet.
 
 ## Product definition
 Nexus OS is a lightweight graphical OS for software development and AI-agent workflows. v1 includes Nexus Desktop and Settings, the real upstream VS Code / Code - OSS workbench, Agent Manager, Agent Orchestrator and Model Center.
@@ -11,7 +11,7 @@ Nexus OS is a lightweight graphical OS for software development and AI-agent wor
 - Upstream Linux LTS kernel, exact patch release pinned per build.
 - Debian Stable Minimal userspace, glibc and systemd.
 - UEFI + systemd-boot; x86_64 first; QEMU + OVMF for validation.
-- Wayland; Smithay compositor foundation; Linux DRM/KMS + Mesa.
+- Wayland; Sway (wlroots) v1 compositor with Nexus Shell as a separate Wayland client (ADR-0005); Linux DRM/KMS + Mesa.
 - libinput, systemd-udev, D-Bus; PipeWire optional.
 - Linux networking + systemd-networkd; ext4 initially.
 - APT/dpkg and signed repositories initially.

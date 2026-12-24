@@ -1,0 +1,10 @@
+[Unit]
+Description=Run Nexus M1 boot probe shortly after boot
+
+[Timer]
+OnBootSec=2s
+AccuracySec=1s
+Unit=nexus-m1-probe.service
+
+[Install]
+WantedBy=timers.target

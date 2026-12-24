@@ -16,7 +16,7 @@ Build a lightweight graphical Linux-based OS for software development and AI age
 | Init / supervision | systemd |
 | Boot | UEFI + systemd-boot |
 | First architecture / validation | x86_64; QEMU + OVMF |
-| Graphics | Wayland; Smithay (Rust) compositor foundation; XWayland optional compatibility layer |
+| Graphics | Wayland; Sway (wlroots) v1 compositor with Nexus Shell as a separate Wayland client (ADR-0005); XWayland optional compatibility layer |
 | Drivers / rendering | Linux DRM/KMS + Mesa; hardware acceleration only on tested devices |
 | Input / device discovery | libinput + systemd-udev; libxkbcommon for keyboard handling |
 | Desktop IPC | D-Bus; xdg-desktop-portal for sandboxed desktop integration |
@@ -78,8 +78,8 @@ Never claim code, builds, tests, compatibility, security isolation or performanc
 
 ## Current repository state
 
-The architecture and roadmap are documented on `context/architecture-and-roadmap`. This is a documentation branch. Unless verified otherwise, do not claim a kernel image, desktop, IDE port, agent platform, CI pipeline or performance baseline exists.
+M1 Base image implementation exists in `scripts/`, `config/base/`, `tests/smoke/` and `.github/workflows/m1-image.yml`. A Debian 13.8 (`trixie`) + Linux `6.12.117+deb13-amd64` LTS + systemd 257 + systemd-boot + ext4 x86_64 UEFI image was built and boot-verified in QEMU/OVMF with TCG on 2026-12-24. Probe, serial login, storage, networking (DHCP/DNS/TLS), input nodes and `rescue.target` recovery passed; evidence and measurements are in `docs/13-m1-bootable-base.md` and `docs/evidence/m1/`. `tests/smoke/qemu_boot_test.py` passes. The GitHub Actions workflow has not been run on GitHub, and KVM/physical hardware boot is not verified. Desktop (Sway + Nexus Shell), real VS Code, Agent Manager/Orchestrator and Model Center do not exist yet. Do not claim features beyond this evidence.
 
 ## Current next task
 
-**M1 — Build a reproducible x86_64 UEFI image from the pinned Linux LTS + Debian Stable Minimal foundation, boot it in QEMU/OVMF, and record boot, storage, network, input, recovery, image-size and idle-RAM evidence.** Do not begin desktop or IDE work before M1 passes.
+**M2 — Minimal graphical desktop:** Sway (wlroots) session from pinned Debian packages with `WLR_RENDERER=pixman` software rendering in QEMU/OVMF, a minimal Nexus Shell layer-shell client, the compositor adapter contract and desktop footprint measurements (ADR-0005). Before or alongside this, run the M1 CI workflow on a normal root runner and record the result. Do not begin M3 IDE work before M2 passes.

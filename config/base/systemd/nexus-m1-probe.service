@@ -1,0 +1,10 @@
+[Unit]
+Description=Nexus M1 boot probe (serial and log evidence)
+After=multi-user.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/sbin/nexus-m1-probe.sh
+StandardOutput=journal+console
+StandardError=journal+console

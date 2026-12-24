@@ -1,0 +1,33 @@
+# Nexus Base profile package list (M1)
+# One Debian package per line, installed into the minbase root via mmdebstrap.
+# Versions are resolved from the pinned Debian stable repository/snapshot and
+# recorded in the generated package manifest. Keep this list minimal.
+
+# Kernel (upstream Debian Linux LTS packages)
+linux-image-amd64
+
+# Init, supervision and boot
+systemd
+systemd-sysv
+systemd-boot
+systemd-boot-efi
+udev
+kmod
+initramfs-tools
+
+# Base services: networking and time
+# (systemd-networkd is shipped by the systemd package in Debian 13)
+systemd-resolved
+systemd-timesyncd
+
+# Networking diagnostics and TLS trust
+iproute2
+iputils-ping
+curl
+ca-certificates
+
+# Storage, filesystem and process utilities
+e2fsprogs
+dosfstools
+util-linux
+procps

@@ -16,7 +16,7 @@ Nexus v1 requires the real Electron/Chromium/Node.js VS Code desktop and broad d
 | Init and service supervision | systemd |
 | UEFI boot manager | systemd-boot |
 | Graphics protocol | Wayland; XWayland optional compatibility layer |
-| Compositor foundation | Smithay |
+| Compositor | Sway (wlroots); Nexus Shell runs as a separate Wayland client (ADR-0005) |
 | Kernel graphics interfaces | DRM/KMS |
 | Open graphics stack | Mesa |
 | Input devices | libinput + libxkbcommon |

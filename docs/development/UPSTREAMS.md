@@ -4,41 +4,27 @@
 
 | Project | Purpose | URL | Status |
 |---|---|---|---|
-| Redox OS | OS base candidate | https://github.com/redox-os/redox | Candidate; revision not pinned |
-| Redox Book | Build and architecture reference | https://gitlab.redox-os.org/redox-os/book | Reference |
-| Redox drivers | Driver inventory/reference | https://github.com/redox-os/drivers | Reference |
-| relibc | C library compatibility | https://github.com/redox-os/relibc | Candidate dependency |
-| VS Code | IDE source | https://github.com/microsoft/vscode | Required source base; revision not pinned |
-| Node.js | Extension host/runtime | https://github.com/nodejs/node | Port feasibility required |
-| Electron | VS Code desktop shell | https://github.com/electron/electron | Port feasibility required |
-| Chromium | Renderer/browser engine | https://chromium.googlesource.com/chromium/src | Port feasibility required |
+| Linux kernel | OS kernel and drivers | https://kernel.org/ | Selected; exact LTS patch to pin in M1 |
+| Debian | Minimal userspace, packages and base tooling | https://www.debian.org/ | Selected; stable release/snapshot to pin |
+| systemd | Init, service supervision, boot integration and udev | https://systemd.io/ | Selected; version follows pinned Debian |
+| Smithay | Wayland compositor framework | https://github.com/Smithay/smithay | Selected foundation; integrate/test on target |
+| Wayland | Display protocol | https://wayland.freedesktop.org/ | Selected |
+| Mesa | Open graphics stack | https://mesa3d.org/ | Selected; driver support hardware-dependent |
+| libinput | Input device handling | https://www.freedesktop.org/wiki/Software/libinput/ | Selected |
+| PipeWire | Audio/media services | https://pipewire.org/ | Optional profile |
+| VS Code / Code - OSS | IDE source | https://github.com/microsoft/vscode | Required; exact commit to pin |
+| Electron | IDE desktop runtime | https://www.electronjs.org/ | Required initially; version follows VS Code |
+| Node.js | IDE extension host/runtime | https://nodejs.org/ | Required; version follows VS Code |
 
 ## 2. Pinning policy
 
-Every upstream dependency used in a build must be pinned to:
-- immutable commit SHA or signed release,
-- source URL,
-- license,
-- build toolchain,
-- patch set,
-- artifact hash.
+- Pin exact source commits, package versions or immutable Debian snapshots before producing release artifacts.
+- Do not float kernel, Rust, Electron, Chromium, Node.js or system library versions in release builds.
+- Record licenses, security advisories, build flags, source hashes and update policy.
+- Prefer distribution-maintained packages where they meet the pinned compatibility requirements.
+- Keep Nexus patches minimal and isolated; upstream generic fixes where practical.
+- Do not add a dependency without checking target support, maintenance, license, security and measured footprint.
 
-Floating branches such as `main` or `master` are not acceptable as production build inputs.
+## 3. Historical note
 
-## 3. Patch policy
-
-- Keep patches minimal and grouped by purpose.
-- Include upstream file/path references.
-- Include tests for behavioral changes.
-- Document whether the patch is submitted upstream, rejected upstream, or Nexus-only.
-- Rebase on upstream only in a dedicated change with full tests.
-- Do not overwrite local changes while syncing upstream.
-
-## 4. Supply-chain policy
-
-- Verify source and release checksums/signatures where available.
-- Audit licenses before distribution.
-- Generate an SBOM for release images.
-- Record transitive dependencies for IDE and agent runtimes.
-- Never commit API keys, model credentials, signing keys, or private tokens.
-- Do not commit large model weights or build artifacts.
+Redox was evaluated as an initial candidate and superseded by ADR-0004. It is not a v1 dependency.

@@ -1,0 +1,27 @@
+# Architecture Decision Records
+
+ADRs record decisions that materially affect architecture, compatibility, security, or long-term maintenance.
+
+## Status vocabulary
+- **Proposed:** under evaluation.
+- **Accepted:** selected, implementation may proceed.
+- **Superseded:** replaced by a later ADR.
+- **Rejected:** considered and not selected.
+
+## Required ADR format
+1. Title and number.
+2. Status and date.
+3. Context/problem.
+4. Options considered.
+5. Decision.
+6. Consequences and trade-offs.
+7. Evidence required or links to proof.
+8. Revisit conditions.
+
+## Current decision records
+
+- [ADR-0001: Redox as the initial OS base candidate](0001-redox-as-base-candidate.md)
+- [ADR-0002: x86_64 UEFI as the first target](0002-x86_64-uefi-first.md)
+- [ADR-0003: Preserve upstream VS Code capabilities](0003-vscode-capability-preservation.md)
+
+A decision is not final merely because it appears in a document. The status field is authoritative.

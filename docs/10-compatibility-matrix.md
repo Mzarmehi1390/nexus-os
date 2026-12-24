@@ -1,92 +1,67 @@
 # 10 — Platform and Application Compatibility Matrix
 
-**Status:** Initial inventory. Unknown means not yet verified; it does not mean supported or unsupported.
+**Status:** Initial inventory. Unknown means Nexus has not yet tested the exact capability; it does not mean the upstream Linux feature is absent.
 
-## 1. Status definitions
+## Status definitions
+- **Unknown:** no Nexus test evidence.
+- **Investigating:** bounded source/API investigation.
+- **Prototype:** limited proof only.
+- **Partial:** some behavior works; limitations listed.
+- **Verified:** defined tests pass on a named Nexus build/target.
+- **Blocked:** a known blocker prevents progress.
+- **Not planned:** outside v1.
 
-- **Unknown:** no test evidence collected.
-- **Investigating:** source/API investigation in progress.
-- **Prototype:** a limited proof exists; not a supported feature.
-- **Partial:** some behavior works; limitations are listed.
-- **Verified:** defined tests pass on a named build/target.
-- **Blocked:** known blocker prevents progress.
-- **Not planned:** explicitly outside current scope.
+Every status change needs a test result, upstream issue/commit or reproducible investigation note.
 
-Every status change must include a test result, upstream issue/commit, or reproducible investigation note.
-
-## 2. OS and hardware
-
-| Capability | Initial target | Status | Evidence required |
+## 1. Linux base and hardware
+| Capability | Selected foundation | Nexus status | Evidence |
 |---|---|---|---|
-| x86_64 CPU | QEMU/OVMF | Investigating | Boot log and CPU feature report |
-| UEFI boot | QEMU/OVMF | Investigating | Reproducible image boot |
-| QEMU storage | Virtual block device | Unknown | Read/write and recovery tests |
-| QEMU network | Supported virtual NIC | Unknown | DHCP/DNS/TCP/TLS tests |
-| QEMU display | Supported virtual display | Unknown | Desktop rendering test |
-| Keyboard/mouse | QEMU input | Unknown | Input event test |
-| NVMe | Named controller models | Unknown | Hardware test matrix |
-| SATA/AHCI | Named controller models | Unknown | Hardware test matrix |
-| Intel GPU | Named GPU generations | Unknown | Driver, rendering, stability test |
-| AMD GPU | Named GPU generations | Unknown | Driver, rendering, stability test |
-| Wi-Fi | Named chipsets | Unknown | Firmware, association, roaming test |
-| Audio | Named chipsets | Unknown | Playback/capture test |
+| x86_64 / UEFI | Linux LTS + systemd-boot | Unknown | QEMU/OVMF boot log |
+| Storage | Linux block layer + ext4 | Unknown | read/write/recovery |
+| Network | Linux networking + systemd-networkd | Unknown | DHCP/DNS/TCP/TLS |
+| Input | Linux input + libinput | Unknown | keyboard/mouse events |
+| Graphics | DRM/KMS + Mesa + Wayland | Unknown | compositor and rendering |
+| NVMe/SATA | Upstream Linux drivers | Unknown | named device tests |
+| Intel/AMD GPU | Upstream driver + Mesa | Unknown | named GPU, acceleration/stability |
+| Wi-Fi | Upstream driver/firmware | Unknown | named chipset tests |
+| Audio | PipeWire + upstream drivers | Unknown | playback/capture |
 
-## 3. OS API compatibility
-
-| API | Required consumers | Status | Test |
+## 2. Platform APIs
+| Capability | Consumer | Nexus status | Test |
 |---|---|---|---|
-| Process spawn/wait | IDE, extensions, agents | Unknown | Child lifecycle and exit status |
-| Dynamic linking | Node, native modules | Unknown | Load shared library |
-| pthreads | Node and libraries | Unknown | Thread/synchronization stress |
-| mmap/mprotect | Chromium, runtimes | Unknown | Mapping/protection tests |
-| epoll or equivalent | Node, Chromium | Unknown | Event-loop semantics |
-| filesystem watcher | IDE, language tools | Unknown | Create/rename/delete/overflow |
-| PTY | Integrated terminal | Unknown | Resize, signals, Unicode |
-| TCP/UDP | IDE, providers | Unknown | Socket and timeout tests |
-| TLS | Package/model providers | Unknown | Certificate validation |
-| DNS | Network clients | Unknown | Resolver behavior |
-| Clipboard | Desktop/IDE | Unknown | Copy/paste across apps |
-| Notifications | Desktop/IDE | Unknown | Delivery and dismissal |
-| Secret storage | IDE/providers | Unknown | Secure store and access policy |
-| GPU acceleration | Chromium/desktop | Unknown | Supported driver and frame test |
+| process spawn/wait/signals | IDE, agents | Unknown | lifecycle/exit |
+| glibc, pthreads, dynamic linking | Node/native modules | Unknown | runtime tests |
+| mmap/mprotect/event polling | Chromium/Node | Unknown | API tests |
+| filesystem watcher | IDE/tooling | Unknown | create/rename/delete/overflow |
+| PTY | IDE terminal | Unknown | resize/signals/Unicode |
+| TCP/UDP/DNS/TLS | IDE/providers | Unknown | socket and certificate tests |
+| Wayland clipboard/notifications | Desktop/IDE | Unknown | cross-app tests |
+| secret storage | IDE/providers | Unknown | access-control tests |
+| cgroups v2/namespaces/seccomp | agents | Unknown | resource and negative tests |
 
-## 4. IDE compatibility
-
-| Component | Goal | Status | Evidence |
+## 3. IDE compatibility
+| Component | v1 goal | Nexus status | Evidence |
 |---|---|---|---|
-| Code - OSS workbench | Preserve | Unknown | Launch and UI test suite |
-| Chromium renderer | Preserve initially | Unknown | Renderer launch and graphics test |
-| Electron main process | Preserve initially | Unknown | Native app lifecycle |
-| Node.js runtime | Required for desktop extensions | Unknown | Node test suite |
-| Local extension host | Required | Unknown | Activation and API tests |
-| Web extension host | Desired | Unknown | Web extension test suite |
-| Native Node modules | Best-effort then catalogued | Unknown | Per-module test |
-| Terminal | Required | Unknown | PTY acceptance suite |
-| Git integration | Required | Unknown | End-to-end Git test |
-| Debugging | Required | Unknown | Debug adapter suite |
-| Language servers | Required for declared languages | Unknown | LSP conformance tests |
-| Marketplace | Policy/technical review | Unknown | Legal and API compatibility review |
+| Code - OSS workbench | Preserve | Unknown | launch and UI tests |
+| Chromium renderer | Preserve | Unknown | renderer/graphics test |
+| Electron main process | Preserve | Unknown | lifecycle test |
+| Node.js runtime | Required | Unknown | Node test suite |
+| Local extension host | Required | Unknown | activation/API tests |
+| Native Node modules | Declared set | Unknown | per-module build/test |
+| Terminal / Git / debugging | Required | Unknown | end-to-end tests |
+| Language servers | Declared set | Unknown | LSP tests |
+| Marketplace | Separate review | Unknown | legal/API review |
 
-## 5. Agent and model compatibility
-
-| Capability | Goal | Status | Evidence |
+## 4. Agent and model
+| Capability | Goal | Nexus status | Evidence |
 |---|---|---|---|
-| Agent adapter lifecycle | Required | Unknown | Start/stop/cancel tests |
-| Workflow DAG | Required | Unknown | Ordering and cycle tests |
-| Workspace isolation | Required | Unknown | Negative access tests |
-| Resource limits | Required | Unknown | CPU/RAM/time enforcement |
-| Local model runtime | Optional package | Unknown | Runtime smoke test |
-| Remote model provider | Optional integration | Unknown | TLS/auth/streaming test |
-| GPU inference | Hardware-dependent | Unknown | Runtime + driver benchmark |
+| adapter lifecycle | Required | Unknown | start/stop/cancel |
+| workflow DAG | Required | Unknown | ordering/cycle tests |
+| workspace isolation | Required | Unknown | negative access tests |
+| resource limits | Required | Unknown | CPU/RAM/time enforcement |
+| local model runtime | Optional | Unknown | runtime smoke test |
+| remote provider | Optional | Unknown | TLS/auth/streaming |
+| GPU inference | Hardware-dependent | Unknown | runtime/driver benchmark |
 
-## 6. Updating this matrix
-
-When changing a row:
-- name the tested Nexus commit,
-- name the upstream commit,
-- name the hardware/VM configuration,
-- link the test or log,
-- record limitations,
-- record date and reviewer.
-
-Never use a global "Redox supported" or "VS Code supported" label when only one subcomponent has passed.
+## 5. Updating this matrix
+Record Nexus commit, upstream commit, VM/hardware configuration, test/log link, limitations, date and reviewer. Never use a global "Linux supported" or "VS Code supported" label when only one subcomponent has passed.

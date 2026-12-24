@@ -28,3 +28,12 @@ Append one entry per meaningful development session or milestone. Do not rewrite
 - Known limitations:
 - Risks:
 - Next task:
+
+
+## 2026-12-24 — Architecture decision correction
+
+- The initial Redox candidate proposal was superseded by ADR-0004.
+- Selected v1 foundation: upstream Linux LTS + Debian Stable Minimal + glibc + systemd.
+- Updated core architecture, kernel prerequisites, VS Code strategy, graphics, security, build process, compatibility matrix and finite M0–M5 roadmap.
+- This remains documentation-only work. No Linux image, kernel build, desktop, IDE or performance benchmark is claimed.
+- Next bounded task: M1 bootable Linux base in QEMU/OVMF.

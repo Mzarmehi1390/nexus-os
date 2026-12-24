@@ -82,4 +82,4 @@ The architecture and roadmap are documented on `context/architecture-and-roadmap
 
 ## Current next task
 
-M0 — Reconcile every document with the accepted Linux-based architecture and finite v1 roadmap. Then proceed to M1.
+**M1 — Build a reproducible x86_64 UEFI image from the pinned Linux LTS + Debian Stable Minimal foundation, boot it in QEMU/OVMF, and record boot, storage, network, input, recovery, image-size and idle-RAM evidence.** Do not begin desktop or IDE work before M1 passes.

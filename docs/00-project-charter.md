@@ -1,92 +1,47 @@
 # 00 — Project Charter
 
 **Project:** Nexus OS  
-**Document status:** Baseline proposal; decisions remain subject to recorded feasibility gates.  
-**Target branch:** `context/architecture-and-roadmap`  
-**Implementation status:** No kernel, desktop, IDE port, or agent runtime is claimed to exist yet.
+**Architecture:** Linux-based lightweight operating system/distribution  
+**Status:** Architecture baseline; implementation status must be verified from repository evidence.
 
-## 1. Product definition
+## Product definition
+Nexus OS is a lightweight graphical OS for software development and AI-agent workflows. v1 includes Nexus Desktop and Settings, the real upstream VS Code / Code - OSS workbench, Agent Manager, Agent Orchestrator and Model Center.
 
-Nexus OS is an independent, lightweight, x86-64-first operating system designed around software development and AI-agent workflows.
+## Locked technology foundation
+- Upstream Linux LTS kernel, exact patch release pinned per build.
+- Debian Stable Minimal userspace, glibc and systemd.
+- UEFI + systemd-boot; x86_64 first; QEMU + OVMF for validation.
+- Wayland; Smithay compositor foundation; Linux DRM/KMS + Mesa.
+- libinput, systemd-udev, D-Bus; PipeWire optional.
+- Linux networking + systemd-networkd; ext4 initially.
+- APT/dpkg and signed repositories initially.
+- Rust for Nexus-native services.
+- Upstream Code - OSS / VS Code with Electron, Chromium and Node.js retained initially.
+- Agent isolation with cgroups v2, namespaces, seccomp-BPF, Linux capabilities and Landlock where supported.
 
-The product has four first-class experiences:
+The complete contract is in `CONTEXT.md`. These choices are locked unless an accepted ADR documents a reproducible blocker. Do not start foundational components from scratch.
 
-1. **Nexus Desktop:** a graphical workspace, window management, settings, notifications, input, and display services.
-2. **Nexus IDE:** a maintained fork/adaptation of the upstream VS Code source. The goal is capability preservation, not a visual imitation or a replacement editor.
-3. **Nexus Agent Manager:** install, configure, start, observe, pause, stop, and remove compatible agents and their runtimes.
-4. **Nexus Agent Orchestrator:** plan workflows, assign tasks, coordinate agents, manage artifacts, enforce permissions, and report results.
+## Product invariants
+- Preserve real VS Code functionality; no lookalike editor.
+- Keep the base system small; developer tools, IDE, agents and model runtimes are optional profiles.
+- Optional services are off until needed.
+- Security boundaries are OS-enforced, not cosmetic UI.
+- Performance is measured against a reproducible baseline.
+- Upstream versions, toolchains and package manifests are pinned.
+- Each milestone has finite deliverables and pass/fail exit gates.
+- No unbounded research loops or repeated architecture debates.
 
-A Model Center installs and configures local model runtimes and remote providers. Models are optional payloads; they are not part of the minimal operating-system image.
+## v1 non-goals
+New kernel, libc, init system, filesystem, network stack, graphics driver, browser engine, JavaScript runtime, package manager or editor; every hardware device or extension; ARM64/RISC-V before x86_64 v1; large models in the base image; unrestricted autonomous agents; replacing Electron/Chromium/Node before a tested equivalent exists.
 
-## 2. Product invariants
+## Profiles
+- **Nexus Base:** boot, core services, terminal, package/update/recovery tools.
+- **Nexus Desktop:** Base + Wayland desktop and settings.
+- **Nexus Developer:** Desktop + VS Code and developer tools.
+- **Optional packages:** SDKs, language servers, agent adapters, model runtimes and model weights.
 
-These invariants apply to every implementation decision.
+## Definition of lightweight
+Report image size, boot time, idle RAM, desktop RAM, IDE RAM, per-agent RAM/CPU, model memory and disk footprint separately. Compare against a pinned Debian-minimal baseline on the same VM/hardware. Set numeric budgets after M1 baseline; enforce them thereafter.
 
-- **No fictional capability claims.** A feature is supported only when a reproducible test demonstrates it on a named build and target.
-- **No silent IDE feature removal.** Changes to the VS Code fork must preserve upstream behavior or document an explicit compatibility exception approved through an ADR.
-- **Small idle footprint.** Optional components must not run when unused. Model weights, build toolchains, language servers, and large runtimes are not included in the base image by default.
-- **Measured performance.** Report cold boot, warm boot, idle RAM, peak RAM, CPU use, disk footprint, application launch, and agent concurrency with test conditions.
-- **Security boundaries first.** Agents are untrusted workloads. They do not receive unrestricted host access by default.
-- **Reproducible builds.** Toolchain versions, upstream commits, package hashes, and build instructions are pinned.
-- **Upstream maintainability.** Keep Nexus-specific changes isolated where possible and regularly compare against upstream Redox and VS Code.
-- **Incremental delivery.** Every milestone produces a bootable or testable artifact, tests, known limitations, and a rollback path.
-
-## 3. Explicit non-goals for the first release
-
-- A new general-purpose kernel written from scratch.
-- Support for every PC, GPU, Wi-Fi chipset, printer, or peripheral.
-- ARM64 and RISC-V support before x86-64 is stable.
-- Running every Linux binary unchanged.
-- Guaranteeing every VS Code extension works without modification.
-- Bundling large AI models into the OS image.
-- Shipping an unrestricted autonomous agent with root-equivalent permissions.
-- Replacing Chromium or Node.js before a tested compatible alternative exists.
-- Marketing claims such as "fastest OS", "zero RAM", or "all extensions supported" without evidence.
-
-## 4. Initial target profile
-
-- CPU architecture: x86_64.
-- Boot: UEFI.
-- Development and CI target: QEMU with OVMF.
-- Initial graphics target: QEMU virtual display path supported by the selected upstream base.
-- Initial storage: virtual block device and a documented filesystem.
-- Initial network: virtual NIC supported by the upstream base.
-- Physical hardware: only models listed in the hardware compatibility matrix after testing.
-
-## 5. Definition of "lightweight"
-
-The word lightweight is not a single binary-size number. Nexus will report at least:
-
-| Metric | Measurement boundary |
-|---|---|
-| Kernel image | Kernel binary only, compressed and uncompressed |
-| Base image | Bootable image with essential services |
-| Idle RAM | After boot and desktop stabilization, no IDE, no models, no agents |
-| Desktop RAM | Desktop plus compositor and shell, no IDE |
-| IDE RAM | IDE after opening a representative workspace |
-| Agent RAM | Per agent, per runtime, with model memory reported separately |
-| Model storage/RAM | Model file size, mapped memory, resident memory, accelerator memory |
-| Boot time | Firmware handoff to usable desktop; VM configuration recorded |
-
-Initial goals are hypotheses, not guarantees. The first benchmark milestone records an upstream Redox baseline before setting numeric product budgets. Budgets are then set per profile and enforced in CI where reliable.
-
-## 6. User-visible installation profiles
-
-- **Nexus Base:** bootable system, core services, terminal, package manager, basic settings and recovery tools.
-- **Nexus Desktop:** Base plus graphical shell and desktop applications.
-- **Nexus Developer:** Desktop plus IDE and essential developer tooling.
-- **Optional packages:** language toolchains, SDKs, language servers, model runtimes, local models, agent adapters, and additional drivers.
-
-The default installation should not download or install local model weights.
-
-## 7. Release language
-
-Use these states consistently:
-- **Planned:** documented, not implemented.
-- **Prototype:** experimental implementation, not feature-complete.
-- **Implemented:** code exists and basic tests pass.
-- **Verified:** acceptance tests pass on named targets.
-- **Supported:** verified and maintained across the declared release support window.
-- **Blocked:** a dependency or technical issue prevents progress.
-
-Do not use "complete", "production-ready", or "fully compatible" unless the corresponding release gate is met.
+## Release states
+Planned, Prototype, Implemented, Verified, Supported, Blocked. Never use "complete", "stable" or "fully compatible" without the corresponding release gate.

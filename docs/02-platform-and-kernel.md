@@ -15,19 +15,19 @@ Nexus v1 requires the real Electron/Chromium/Node.js VS Code desktop and broad d
 | C runtime | glibc |
 | Init and service supervision | systemd |
 | UEFI boot manager | systemd-boot |
-| Graphics protocol | Wayland |
+| Graphics protocol | Wayland; XWayland optional compatibility layer |
 | Compositor foundation | Smithay |
 | Kernel graphics interfaces | DRM/KMS |
 | Open graphics stack | Mesa |
-| Input devices | libinput |
+| Input devices | libinput + libxkbcommon |
 | Device discovery | systemd-udev |
-| Local desktop IPC | D-Bus |
+| Local desktop IPC | D-Bus + xdg-desktop-portal |
 | Audio | PipeWire, optional profile |
 | Network configuration | systemd-networkd |
 | Filesystem | ext4 initially |
 | Package installation/signatures | APT/dpkg and signed repositories |
 | IDE | Upstream Code - OSS / VS Code |
-| IDE desktop runtime | Electron + Chromium + Node.js |
+| IDE desktop runtime | Electron + Chromium + Node.js; GTK 3, fontconfig, FreeType, HarfBuzz, NSS and libsecret as required by pinned upstream build |
 | Agent resource limits | cgroups v2 |
 | Agent isolation | namespaces, seccomp-BPF, Linux capabilities, Landlock where supported |
 

@@ -1,10 +1,10 @@
 # Architecture Decision Records
 
-ADRs record decisions that materially affect architecture, compatibility, security, or long-term maintenance.
+ADRs record decisions that materially affect architecture, compatibility, security or long-term maintenance.
 
 ## Status vocabulary
 - **Proposed:** under evaluation.
-- **Accepted:** selected, implementation may proceed.
+- **Accepted:** selected; implementation may proceed.
 - **Superseded:** replaced by a later ADR.
 - **Rejected:** considered and not selected.
 
@@ -19,9 +19,9 @@ ADRs record decisions that materially affect architecture, compatibility, securi
 8. Revisit conditions.
 
 ## Current decision records
-
-- [ADR-0001: Redox as the initial OS base candidate](0001-redox-as-base-candidate.md)
-- [ADR-0002: x86_64 UEFI as the first target](0002-x86_64-uefi-first.md)
+- [ADR-0001: Redox as initial base candidate — superseded](0001-redox-as-base-candidate.md)
+- [ADR-0002: x86_64 UEFI as first target](0002-x86_64-uefi-first.md)
 - [ADR-0003: Preserve upstream VS Code capabilities](0003-vscode-capability-preservation.md)
+- [ADR-0004: Linux LTS + Debian Minimal base — accepted](0004-linux-lts-debian-base.md)
 
-A decision is not final merely because it appears in a document. The status field is authoritative.
+The highest-priority operational contract is `../../CONTEXT.md`.

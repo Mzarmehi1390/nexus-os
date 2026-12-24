@@ -1,146 +1,56 @@
 # 07 — Build, Test, CI, and Release Engineering
 
-## 1. Build host
+## 1. Build environment
+Use a pinned Debian build container matching the target Debian Stable release. Build from pinned Linux LTS source/package revision and pinned Debian snapshots. Use upstream documented build processes; do not invent a replacement OS build system before the standard package/image tooling is proven.
 
-The upstream Redox build system is the initial build path. Use the host/container environment documented by the pinned upstream revision. Do not invent a separate build system until the upstream one is understood.
+Record host/container version, kernel source revision, Debian snapshot, GCC/binutils/Clang/LLVM versions, Rust toolchain, package manifest, build flags, environment, source hashes and generated image hash.
 
-Record:
-- host OS and version,
-- container engine/version,
-- compiler and linker versions,
-- Rust toolchain,
-- Redox upstream commit,
-- submodule revisions,
-- package recipe revisions,
-- build environment variables,
-- generated image hash.
-
-Build scripts must fail on missing dependencies rather than silently using host tools.
+Required tools include Git/source verification, GCC/G++ and binutils, Clang/LLVM where required, pinned Rust stable, Python 3, CMake/Ninja/Meson/Make/pkg-config as required, QEMU/OVMF, image/partition tooling and signing utilities.
 
 ## 2. Repository layout policy
+Keep Nexus integration, configs, tests and patches separate from upstream sources. Pin upstream dependencies as packages, submodules or reproducible source references. Do not vendor large upstream trees without a documented reason.
 
-The repository is for Nexus-specific integration, configuration, documentation, tests, and patches. Large upstream source trees should be pinned as submodules or reproducible source dependencies unless the project has a documented reason to vendor them.
-
-Proposed future layout:
+Target layout (not a claim that these paths already exist):
 ```
-.
-├── README.md
-├── docs/
-│   ├── decisions/
-│   ├── ide/
-│   ├── platform/
-│   └── development/
-├── upstream/
-│   └── redox.lock
-├── config/
-│   ├── base/
-│   ├── desktop/
-│   └── developer/
-├── packages/
-│   └── nexus/
-├── services/
-│   ├── nexus-core/
-│   ├── agent-manager/
-│   └── orchestrator/
-├── ide/
-│   └── vscode-patches/
-├── tests/
-│   ├── smoke/
-│   ├── compatibility/
-│   ├── security/
-│   └── performance/
-├── scripts/
-└── .github/workflows/
+config/{base,desktop,developer}/
+packages/nexus/
+services/{nexus-core,agent-manager,orchestrator}/
+desktop/
+ide/vscode-patches/
+upstream/manifest.lock
+tests/{smoke,compatibility,security,performance}/
+scripts/
+.github/workflows/
 ```
-
-This is a target layout, not a statement that these directories already exist.
 
 ## 3. Test layers
+**Static:** formatting, lint, dependency/license audit, unsafe Rust review, secret scan, shell lint and config validation.
 
-### Static checks
-- formatting,
-- linting,
-- dependency/license audit,
-- unsafe Rust review,
-- secret scanning,
-- shell script lint,
-- configuration validation.
+**Unit:** IPC codecs, permission policy, scheduler state, package/profile metadata, DAG validation, model registry and resource accounting.
 
-### Unit tests
-- IPC protocol codecs,
-- permission policy,
-- scheduler state transitions,
-- package metadata,
-- workflow DAG validation,
-- model registry,
-- resource accounting.
+**Integration:** systemd services, IPC, filesystem, network/TLS, process execution, PTY, Wayland clients, package install/update/rollback.
 
-### Integration tests
-- service startup/shutdown,
-- IPC reconnect,
-- filesystem operations,
-- network/TLS,
-- process execution,
-- terminal/PTY,
-- graphics client,
-- package install/update/rollback.
+**System:** UEFI boot in QEMU, recovery, desktop, IDE, extension host, Git, terminal, agent workflow and optional model-runtime smoke test.
 
-### System tests
-- UEFI boot in QEMU,
-- recovery mode,
-- desktop launch,
-- IDE launch,
-- extension host,
-- Git,
-- terminal,
-- agent workflow,
-- model runtime smoke test.
+**Performance:** image size, cold/warm boot, idle RAM, desktop/IDE RAM, CPU wakeups, frame pacing, workspace indexing, agent concurrency and model memory/inference.
 
-### Performance tests
-- idle RAM,
-- cold/warm boot,
-- service startup,
-- desktop frame pacing,
-- IDE startup and workspace load,
-- file search/indexing,
-- agent concurrency,
-- model memory and inference throughput.
-
-Every performance report records machine/VM configuration, commit, build profile, test data, warm/cold state, and repetitions.
+Every benchmark records hardware/VM, commit, build profile, test data, warm/cold state and repetitions.
 
 ## 4. CI stages
-
 1. Validate docs and repository structure.
 2. Run formatting and static checks.
-3. Build changed Rust crates/services.
+3. Build changed Rust services and packages.
 4. Run unit tests.
-5. Build the minimal image.
+5. Build minimal image from pinned inputs.
 6. Boot image in QEMU/OVMF.
-7. Run smoke tests through serial/guest test harness.
-8. Run compatibility tests for changed subsystems.
-9. Publish artifacts only for successful, pinned builds.
+7. Run guest smoke tests.
+8. Run compatibility/security tests for changed subsystems.
+9. Publish artifacts only for successful pinned builds.
 
-Do not make CI depend on downloading multi-gigabyte model weights. Model tests use small deterministic fixtures or a separately gated integration job.
+Do not download multi-gigabyte model weights in ordinary CI. Use deterministic small fixtures or separately gated integration jobs.
 
 ## 5. Release channels
-
-- **Nightly:** developer artifacts, no stability promise.
-- **Alpha:** boot and core service experiments.
-- **Beta:** feature-complete target scope, known issue list, upgrade tests.
-- **Stable:** all release gates met, signed artifacts, recovery procedure, published hardware matrix.
+Nightly (developer artifacts); Alpha (boot/core experiments); Beta (v1 feature-complete scope and upgrade tests); Stable (all gates, signed artifacts, recovery procedure and hardware matrix).
 
 ## 6. Release checklist
-
-- source revision pinned,
-- build reproducible,
-- license notices included,
-- image hash generated,
-- package manifest generated,
-- signature verification tested,
-- clean install tested,
-- upgrade tested,
-- rollback/recovery tested,
-- security review completed,
-- known limitations published,
-- hardware compatibility matrix updated,
-- benchmark report attached.
+Pinned sources; reproducible build; license notices; image hash; package manifest; signature verification; clean install; upgrade; rollback/recovery; security review; known limitations; hardware matrix; benchmark report.

@@ -1,0 +1,114 @@
+[nexus] M1 gate stage 1/4: build release image (root locked, no test credential)
+[nexus] applying Nexus Base configuration to build/rootfs (profile: release)
+[nexus] configuring rootfs at /workspace/chats/6a54aa7f7a7c738610393750/build/rootfs (profile: release)
+root account configured for profile release
+[nexus] release profile: root locked, serial/local getty masked, probe absent
+[nexus] rootfs configuration complete
+[nexus] kernel release: 6.12.117+deb13-amd64
+[nexus] creating 128 MiB FAT32 ESP image
+[nexus] creating 768 MiB ext4 root filesystem (rootfs uses 342 MiB)
+restore-ownership: applied 15660 ownership entries from 149 packages
+created build/rootfs.ext4 (768 MiB)
+[nexus] assembling GPT disk image: out/nexus-m1-amd64.img
+image: out/nexus-m1-amd64.img
+total_bytes: 940590080
+esp_offset_bytes: 1048576
+esp_size_bytes: 134217728
+root_offset_bytes: 135266304
+root_size_bytes: 805306368
+root_partuuid: 6e657875-732d-4d31-8000-000000000002
+[nexus] build complete: out/nexus-m1-amd64.img
+c93c39dd37aba42358dd771a90f7d4761992be74aef29017e081f729796e19c2  nexus-m1-amd64.img
+[nexus] M1 gate stage 2/4: check release rootfs, ESP config, package lock and metadata
+PASS: root password is locked ('*') in /etc/shadow
+PASS: no account has a usable password hash
+PASS: no sshd/dropbear binary
+PASS: no SSH host keys
+PASS: no authorized_keys files
+PASS: probe artifact absent: usr/local/sbin/nexus-m1-probe.sh
+PASS: probe artifact absent: etc/systemd/system/nexus-m1-probe.service
+PASS: probe artifact absent: etc/systemd/system/nexus-m1-probe.timer
+PASS: probe artifact absent: etc/systemd/system/timers.target.wants/nexus-m1-probe.timer
+PASS: serial-getty@ttyS0.service is masked to /dev/null
+PASS: getty@tty1.service is masked to /dev/null
+PASS: apt-daily.timer is masked to /dev/null
+PASS: apt-daily-upgrade.timer is masked to /dev/null
+PASS: /etc/shadow mode 0640
+PASS: /etc/gshadow mode 0640
+PASS: /root mode 0700
+PASS: /tmp is sticky and world-writable (1777)
+PASS: /etc/passwd mode 0644
+PASS: systemd-boot editor disabled
+PASS: recovery boot entry uses rescue.target
+PASS: no passwordless init=/bin/sh or single boot option
+PASS: build info: image_profile=release
+PASS: build info: root_account=locked
+PASS: build info: serial_getty=masked
+PASS: build info: probe=absent
+
+RELEASE CHECK PASS
+PACKAGE LOCK CHECK PASS: 148 packages match config/base/packages.lock
+[nexus] credential policy checks PASS (release refuses test password; test requires strong password)
+[nexus] M1 gate stage 3/4: boot release image in QEMU/OVMF
+release boot: out/nexus-m1-amd64.img (log: build/test-logs/m1-release-boot-serial.log)
+  kernel: 6.12.117+deb13-amd64
+  multi-user.target reached: yes
+  graphical.target reached: yes
+
+RELEASE BOOT PASS
+[nexus] M1 gate stage 4/4: build test image with ephemeral credential and run interactive smoke test
+[nexus] applying Nexus Base configuration to build/rootfs (profile: test)
+[nexus] configuring rootfs at /workspace/chats/6a54aa7f7a7c738610393750/build/rootfs (profile: test)
+root account configured for profile test
+[nexus] WARNING: test profile image contains an ephemeral root credential and probe; do not ship it
+[nexus] rootfs configuration complete
+[nexus] kernel release: 6.12.117+deb13-amd64
+[nexus] creating 128 MiB FAT32 ESP image
+[nexus] creating 768 MiB ext4 root filesystem (rootfs uses 342 MiB)
+restore-ownership: applied 15660 ownership entries from 149 packages
+created build/rootfs.ext4 (768 MiB)
+[nexus] assembling GPT disk image: out/test/nexus-m1-amd64.img
+image: out/test/nexus-m1-amd64.img
+total_bytes: 940590080
+esp_offset_bytes: 1048576
+esp_size_bytes: 134217728
+root_offset_bytes: 135266304
+root_size_bytes: 805306368
+root_partuuid: 6e657875-732d-4d31-8000-000000000002
+[nexus] WARNING: test profile image has an ephemeral root credential and probe; do not distribute it
+[nexus] build complete: out/test/nexus-m1-amd64.img
+04a6ddab9ef8c961090bc0ad1f412af8e4ecc670705f527270f04d0e3d0aade9  nexus-m1-amd64.img
+booting out/test/nexus-m1-amd64.img under QEMU/OVMF (log: build/test-logs/m1-boot-serial.log)
+  kernel: 6.12.117+deb13-amd64
+  os: Debian GNU/Linux 13 (trixie)
+  root_fstype: ext4
+  net_addr: 10.0.2.15/24
+  mem_used_kb: 88512
+  uptime_s: 29.51
+  boot: Bootup is not yet finished (org.freedesktop.systemd1.Manager.FinishTimestampMonotonic=0).
+  network_tls: PASS
+  checks: input_keyboard=PASS input_nodes=PASS kernel_x86_64=PASS network_dns=PASS network_gateway=PASS network_link=PASS network_tls=PASS no_failed_units=PASS pid1_systemd=PASS root_ext4=PASS root_rw=PASS storage_rw=PASS
+  interactive serial login: PASS
+  shell output:
+    uid=0(root) gid=0(root) groups=0(root)
+    6.12.117+deb13-amd64
+    ext4 rw,relatime
+    [36menp0s2           [0m[32mUP             [0m[35m10.0.2.15[0m/24 metric 1024 
+    MemTotal: 466784 kB
+    MemAvailable: 391460 kB
+    Startup finished in 10.519s (kernel) + 19.618s (userspace) = 30.138s 
+    nexus-m1
+    NEXUS_STATE=running
+    CPUS 1328 0 1846 4391 63 0 16 0
+    CPUE 1336 0 1850 5392 63 0 16 0
+  final systemd state: running
+  systemd-analyze: Startup finished in 10.519s (kernel) + 19.618s (userspace) = 30.138s
+  idle CPU (5s sample, guest /proc/stat): 98.8% idle
+  rescue.target prompt: PASS
+  rescue.target shell: PASS
+  rescue.target shell command: PASS
+  return from rescue.target: PASS
+
+PASS: all required M1 smoke checks passed
+[nexus] M1 GATE PASS: release checks, release boot and test-profile smoke tests passed
+[nexus] release image: out/nexus-m1-amd64.img (sha256 c93c39dd37aba42358dd771a90f7d4761992be74aef29017e081f729796e19c2)

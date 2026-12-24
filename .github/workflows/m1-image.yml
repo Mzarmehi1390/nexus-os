@@ -1,21 +1,22 @@
-name: M1 bootable base image
+name: M1 release gate
 
 on:
   push:
     paths:
       - "scripts/**"
       - "config/**"
-      - "tests/smoke/**"
-      - "docs/decisions/0005-compositor-foundation.md"
+      - "tests/**"
       - ".github/workflows/m1-image.yml"
   pull_request:
     paths:
       - "scripts/**"
       - "config/**"
-      - "tests/smoke/**"
-      - "docs/decisions/0005-compositor-foundation.md"
+      - "tests/**"
       - ".github/workflows/m1-image.yml"
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   build-and-boot:
@@ -31,28 +32,39 @@ jobs:
             mmdebstrap debian-archive-keyring \
             dosfstools mtools e2fsprogs \
             qemu-system-x86 ovmf \
-            python3 fakeroot zstd gcc
+            python3 fakeroot zstd gcc openssl
 
-      - name: Validate scripts
+      - name: Validate scripts and tests
         run: |
-          bash -n scripts/build-rootfs.sh scripts/configure-rootfs.sh scripts/build-image.sh scripts/run-qemu.sh
+          set -euo pipefail
+          bash -n scripts/*.sh scripts/lib/*.sh
+          python3 -m py_compile \
+            scripts/make-gpt.py \
+            scripts/restore-ownership.py \
+            tests/smoke/qemu_boot_test.py \
+            tests/smoke/release_boot_test.py \
+            tests/security/check_release_rootfs.py \
+            tests/security/check_package_lock.py
 
-      - name: Build root filesystem (Debian 13 trixie, pinned snapshot)
+      - name: Fetch pinned Debian archive keyring
         run: |
-          sudo env KEYRING_FILE=/usr/share/keyrings/debian-archive-keyring.gpg \
+          set -euo pipefail
+          mkdir -p build/keyring
+          curl -fsSL -o build/keyring.deb \
+            "https://snapshot.debian.org/archive/debian/20261224T083628Z/pool/main/d/debian-archive-keyring/debian-archive-keyring_2025.1_all.deb"
+          echo "9ea7778e443144ca490668737a8ab22dd3e748bb99e805e22ec055abeb3c7fac  build/keyring.deb" | sha256sum -c -
+          dpkg-deb -x build/keyring.deb build/keyring
+
+      - name: Build root filesystem (Debian 13.8 trixie, pinned snapshot and lock)
+        run: |
+          sudo env KEYRING_FILE="$PWD/build/keyring/usr/share/keyrings/debian-archive-keyring.gpg" \
             ./scripts/build-rootfs.sh
 
-      - name: Configure root filesystem and build UEFI image
+      - name: Run M1 release gate (release image, checks, release boot, test boot)
         run: |
-          sudo env DEBIAN_MIRROR="${DEBIAN_MIRROR:-https://snapshot.debian.org/archive/debian/20261224T083628Z}" \
-            ./scripts/build-image.sh
+          sudo ./scripts/m1-gate.sh
 
-      - name: Boot image in QEMU/OVMF and run smoke tests
-        run: |
-          # The image is root-owned and the guest mounts it read-write.
-          sudo python3 -u tests/smoke/qemu_boot_test.py
-
-      - name: Upload serial log and image metadata
+      - name: Upload test logs and build metadata
         if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -63,4 +75,8 @@ jobs:
             out/package-manifest.txt
             out/SHA256SUMS
             out/image-layout.txt
+            out/test/m1-build-info.txt
+            out/test/package-manifest.txt
+            out/test/SHA256SUMS
+            out/test/image-layout.txt
           if-no-files-found: warn

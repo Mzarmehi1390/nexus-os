@@ -27,7 +27,7 @@ curl
 ca-certificates
 
 # Storage, filesystem and process utilities
+# (dosfstools is a build-host tool, not a guest package)
 e2fsprogs
-dosfstools
 util-linux
 procps

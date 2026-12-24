@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
 """Nexus M1 QEMU/OVMF smoke test.
 
-Boots out/nexus-m1-amd64.img in QEMU with OVMF, captures the serial console,
+Boots an M1 test-profile image in QEMU with OVMF, captures the serial console,
 verifies the boot probe, logs in on ttyS0 as root, runs storage/network/memory
 checks and exercises the systemd rescue.target recovery path.
+
+The test profile requires an explicit ephemeral password. Pass it with
+NEXUS_TEST_ROOT_PASSWORD or --root-password. There is no default credential.
 
 Exit status 0 means all required checks passed. The full serial log is written
 to build/test-logs/m1-boot-serial.log (or the path given by --log).
@@ -28,12 +31,11 @@ REQUIRED_CHECKS = [
     "network_link",
     "network_gateway",
     "network_dns",
+    "network_tls",
     "input_nodes",
     "input_keyboard",
     "no_failed_units",
 ]
-
-OPTIONAL_CHECKS = ["network_tls"]
 
 
 class QemuSession:
@@ -113,9 +115,13 @@ def main() -> int:
     ap.add_argument("--mem-mb", type=int, default=int(os.environ.get("MEM_MB", "512")))
     ap.add_argument("--smp", type=int, default=int(os.environ.get("SMP", "2")))
     ap.add_argument("--boot-timeout", type=float, default=float(os.environ.get("BOOT_TIMEOUT", "240")))
-    ap.add_argument("--root-password", default=os.environ.get("NEXUS_ROOT_PASSWORD", "nexus"))
+    ap.add_argument("--root-password", default=os.environ.get("NEXUS_TEST_ROOT_PASSWORD"))
     ap.add_argument("--skip-interactive", action="store_true")
     args = ap.parse_args()
+
+    if not args.skip_interactive and not args.root_password:
+        print("ERROR: no test password. Set NEXUS_TEST_ROOT_PASSWORD or pass --root-password.", file=sys.stderr)
+        return 2
 
     log_path = Path(args.log)
     log_path.parent.mkdir(parents=True, exist_ok=True)

@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
 # Build the bootable Nexus M1 UEFI disk image.
-# Usage: scripts/build-image.sh
-# Inputs:  build/rootfs (from scripts/build-rootfs.sh or manual mmdebstrap)
+# Usage:
+#   scripts/build-image.sh                       # release profile (default)
+#   NEXUS_IMAGE_PROFILE=test NEXUS_TEST_ROOT_PASSWORD=<secret> scripts/build-image.sh
+# Inputs:  build/rootfs (from scripts/build-rootfs.sh)
 # Outputs: out/nexus-m1-amd64.img, out/package-manifest.txt, out/SHA256SUMS,
-#          out/m1-build-info.txt
+#          out/m1-build-info.txt, out/image-layout.txt
 # shellcheck shell=bash
 set -euo pipefail
 
@@ -23,6 +25,23 @@ DEBS_DIR="${DEBS_DIR:-}"
 FAKEROOT_BIN="${FAKEROOT_BIN:-fakeroot}"
 ROOT_PARTUUID="6e657875-732d-4d31-8000-000000000002"
 DEBIAN_MIRROR="${DEBIAN_MIRROR:-https://snapshot.debian.org/archive/debian/20261224T083628Z}"
+PROFILE="${NEXUS_IMAGE_PROFILE:-release}"
+
+case "$PROFILE" in
+    release|test) ;;
+    *) die "invalid NEXUS_IMAGE_PROFILE: $PROFILE (expected release or test)" ;;
+esac
+if [ "$PROFILE" = "test" ]; then
+    [ -n "${NEXUS_TEST_ROOT_PASSWORD-}" ] || die "test profile requires NEXUS_TEST_ROOT_PASSWORD (no default exists)"
+else
+    [ -z "${NEXUS_TEST_ROOT_PASSWORD-}" ] || die "NEXUS_TEST_ROOT_PASSWORD is set but profile is release; refusing to build a release image with a test credential"
+fi
+
+SOURCE_DATE_EPOCH="${SOURCE_DATE_EPOCH:-$(git log -1 --format=%ct 2>/dev/null || date +%s)}"
+case "$SOURCE_DATE_EPOCH" in
+    ''|*[!0-9]*) die "SOURCE_DATE_EPOCH must be an integer Unix time: $SOURCE_DATE_EPOCH" ;;
+esac
+export SOURCE_DATE_EPOCH
 
 need_cmd python3
 need_cmd mkfs.vfat
@@ -36,8 +55,12 @@ need_cmd dpkg-query
 [ -d "$ROOTFS" ] || die "rootfs not found: $ROOTFS (run scripts/build-rootfs.sh first)"
 mkdir -p "$OUT_DIR" "$BUILD_DIR"
 
-log "applying Nexus Base configuration to $ROOTFS"
-DEBIAN_MIRROR="$DEBIAN_MIRROR" "$SCRIPT_DIR/configure-rootfs.sh" "$ROOTFS"
+log "applying Nexus Base configuration to $ROOTFS (profile: $PROFILE)"
+DEBIAN_MIRROR="$DEBIAN_MIRROR" NEXUS_IMAGE_PROFILE="$PROFILE" \
+    "$SCRIPT_DIR/configure-rootfs.sh" "$ROOTFS"
+
+# Normalize mtimes so file content and timestamps are independent of build time.
+find "$ROOTFS" -exec touch -h -d "@$SOURCE_DATE_EPOCH" {} +
 
 KERNEL="$(find "$ROOTFS/boot" -maxdepth 1 -name 'vmlinuz-*' | sort | head -1)"
 INITRD="$(find "$ROOTFS/boot" -maxdepth 1 -name 'initrd.img-*' | sort | head -1)"
@@ -54,7 +77,11 @@ ESP="$BUILD_DIR/esp.img"
 log "creating ${ESP_MIB} MiB FAT32 ESP image"
 rm -f "$ESP"
 truncate -s "${ESP_MIB}M" "$ESP"
-mkfs.vfat -F 32 -n NEXUSESP -i 4e585332 "$ESP" >/dev/null
+MKFS_VFAT_OPTS=(-F 32 -n NEXUSESP -i 4e585332)
+if mkfs.vfat --help 2>&1 | grep -q -- '--invariant'; then
+    MKFS_VFAT_OPTS+=(--invariant)
+fi
+mkfs.vfat "${MKFS_VFAT_OPTS[@]}" "$ESP" >/dev/null
 
 ESP_TREE="$BUILD_DIR/esp-tree"
 rm -rf "$ESP_TREE"
@@ -78,6 +105,7 @@ linux /vmlinuz
 initrd /initrd.img
 options ${COMMON_OPTS} systemd.unit=rescue.target
 EOF
+touch -d "@$SOURCE_DATE_EPOCH" "$ESP_TREE/loader/loader.conf" "$ESP_TREE"/loader/entries/*.conf
 
 export MTOOLS_SKIP_CHECK=1
 mmd -i "$ESP" ::/EFI ::/EFI/BOOT ::/EFI/systemd ::/loader ::/loader/entries
@@ -119,10 +147,24 @@ python3 "$SCRIPT_DIR/make-gpt.py" "$ESP" "$ROOT_IMG" "$IMAGE" | tee "$OUT_DIR/im
 } > "$OUT_DIR/package-manifest.txt"
 
 KERNEL_PKG_VERSION="$(awk '$1=="linux-image-'"$KERNEL_RELEASE"'" || $1 ~ /^linux-image-/ {print $1" "$2}' "$OUT_DIR/package-manifest.txt" | head -1)"
+if [ "$PROFILE" = "test" ]; then
+    ROOT_ACCOUNT="test-credential"
+    SERIAL_GETTY="enabled"
+    PROBE="enabled"
+else
+    ROOT_ACCOUNT="locked"
+    SERIAL_GETTY="masked"
+    PROBE="absent"
+fi
 {
     echo "image=nexus-m1-amd64.img"
+    echo "image_profile=$PROFILE"
+    echo "root_account=$ROOT_ACCOUNT"
+    echo "serial_getty=$SERIAL_GETTY"
+    echo "probe=$PROBE"
     echo "build_date_utc=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-    echo "source_commit=$(git rev-parse --short HEAD 2>/dev/null || echo unknown)"
+    echo "source_date_epoch=$SOURCE_DATE_EPOCH"
+    echo "source_commit=$(git rev-parse HEAD 2>/dev/null || echo unknown)"
     echo "debian_suite=trixie"
     echo "debian_version=$(cat "$ROOTFS/etc/debian_version")"
     echo "debian_mirror=$DEBIAN_MIRROR"
@@ -141,5 +183,8 @@ KERNEL_PKG_VERSION="$(awk '$1=="linux-image-'"$KERNEL_RELEASE"'" || $1 ~ /^linux
 
 ( cd "$OUT_DIR" && sha256sum nexus-m1-amd64.img > SHA256SUMS )
 
+if [ "$PROFILE" = "test" ]; then
+    log "WARNING: test profile image has an ephemeral root credential and probe; do not distribute it"
+fi
 log "build complete: $IMAGE"
 cat "$OUT_DIR/SHA256SUMS"

@@ -15,22 +15,24 @@ The project aims to combine:
 
 The repository was empty at project initialization. The first development milestone is to establish verifiable architecture decisions, feasibility spikes, acceptance criteria, and a reproducible build process before implementing major subsystems.
 
-## Documentation
+## Start here
 
-The detailed architecture, development context, decision records, subsystem specifications, compatibility requirements, roadmap, and contribution rules are maintained on the `context/architecture-and-roadmap` branch.
-
-Start here:
-- `docs/00-project-charter.md`
-- `docs/01-architecture-overview.md`
-- `docs/02-platform-and-kernel.md`
-- `docs/03-vscode-porting-strategy.md`
-- `docs/04-graphics-and-desktop.md`
-- `docs/05-agent-platform.md`
-- `docs/06-storage-networking-security.md`
-- `docs/07-build-test-release.md`
-- `docs/08-roadmap-and-milestones.md`
-- `docs/09-development-context.md`
-- `docs/decisions/README.md`
+- [Coding-agent and contributor context](CONTEXT.md)
+- [Complete documentation index](docs/README.md)
+- [Project charter](docs/00-project-charter.md)
+- [Architecture overview](docs/01-architecture-overview.md)
+- [Platform and kernel](docs/02-platform-and-kernel.md)
+- [VS Code porting strategy](docs/03-vscode-porting-strategy.md)
+- [Graphics and desktop](docs/04-graphics-and-desktop.md)
+- [Agent platform](docs/05-agent-platform.md)
+- [Storage, networking, and security](docs/06-storage-networking-security.md)
+- [Build, test, and release](docs/07-build-test-release.md)
+- [Roadmap and milestones](docs/08-roadmap-and-milestones.md)
+- [Development handoff](docs/09-development-context.md)
+- [Compatibility matrix](docs/10-compatibility-matrix.md)
+- [Platform API contracts](docs/11-platform-api-contracts.md)
+- [Security threat model](docs/12-security-threat-model.md)
+- [Architecture Decision Records](docs/decisions/README.md)
 
 ## Non-negotiable engineering principles
 

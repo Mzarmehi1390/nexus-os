@@ -7,10 +7,13 @@ This roadmap is intentionally finite. The target is a usable v1, not an endless 
 **Exit:** no active guidance instructs agents to use Redox; all current stack decisions match `CONTEXT.md`. M0 is documentation-only; no OS implementation or CI is implied.
 
 ## M1 — Bootable Linux base
+**Status: PASS (2026-12-24, QEMU/OVMF TCG release gate; CI green).** See `docs/14-m1-hardening-and-release-gate.md` and `docs/evidence/m1-hardening/`; the original prototype report is `docs/13-m1-bootable-base.md` (historical).  
 **Deliver:** reproducible x86_64 UEFI image using pinned Linux LTS + Debian Stable Minimal, systemd-boot, systemd, glibc and ext4; QEMU/OVMF logs and initial benchmarks.  
-**Exit:** clean build and repeatable boot, networking, storage, input, serial logs and recovery path. Record image size, boot time and idle RAM.
+**Exit:** clean build and repeatable boot, networking, storage, input, serial logs and recovery path. Record image size, boot time and idle RAM.  
+**Verified exit evidence:** release image root locked and boot-tested without login/probe; test-profile interactive smoke PASS (all 12 checks incl. TLS, login, rescue); package lock match; clean rebuild; CI run `51616801713` success. Limitations: no KVM/physical hardware, ext4 inode timestamps prevent bit-identical disk image hashes.
 
 ## M2 — Minimal graphical desktop
+**Status: NOT STARTED (specification ready in `docs/15-m2-implementation-spec.md`).**  
 **Deliver:** Wayland session using Sway (wlroots) from Debian Stable with Nexus Shell as a separate client, DRM/KMS + Mesa path, libinput, D-Bus, Settings and the compositor adapter; software-rendering fallback (ADR-0005).  
 **Exit:** multi-window desktop, window/workspace actions through the compositor adapter, keyboard/input, clipboard, RTL text smoke tests, crash recovery and measured desktop footprint.
 

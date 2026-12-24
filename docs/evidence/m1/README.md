@@ -1,4 +1,6 @@
-# M1 Evidence Bundle
+# M1 Evidence Bundle (historical prototype)
+
+> **Historical:** this bundle records the original M1 prototype. It used a fixed test password (`nexus`), included the probe in the only profile, and did not use a package lock. The current M1 evidence is `docs/evidence/m1-hardening/`; test images now use an ephemeral random credential and release images lock root. Do not reuse the old test password.
 
 Collected: 2026-12-24  
 Environment: unprivileged gVisor sandbox, QEMU 8.2.2, OVMF 2024.02, `q35`, `accel=tcg`, 512 MiB RAM, 2 vCPU, virtio disk/net/keyboard/tablet/rng, user-mode networking, serial console captured over stdio.

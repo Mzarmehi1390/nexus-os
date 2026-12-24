@@ -3,7 +3,9 @@
 **Milestone:** M1 — Bootable Linux base (see `docs/08-roadmap-and-milestones.md`)  
 **Date:** 2026-12-24  
 **Branch:** `freebuff/6a54aa7f7a7c738610393750` (fast-forwarded to `context/architecture-and-roadmap` at `d18126e`)  
-**Status:** **PASS for the QEMU + OVMF + TCG validation target.** Not yet validated on KVM, physical hardware, or GitHub Actions CI.
+> **Historical report (superseded in part by [docs/14](14-m1-hardening-and-release-gate.md)).** This document records the original M1 prototype: it used a fixed test password (`nexus`), included the probe in the only profile, and did not run `scripts/build-rootfs.sh` end to end. The hardening change removes the fixed password, makes release the default profile, adds package locking and the release gate, and reruns the build/tests. Use `docs/14` and `docs/evidence/m1-hardening/` for current M1 status and evidence; the original evidence remains in `docs/evidence/m1/` for history.
+
+**Status at the time:** **PASS for the QEMU + OVMF + TCG validation target.** Not yet validated on KVM, physical hardware, or GitHub Actions CI.
 
 ## 1. What was built
 

@@ -6,7 +6,7 @@ It combines a custom desktop, the real upstream VS Code / Code - OSS workbench, 
 
 ## Project status
 
-**Status: M1 headless Base image prototype verified in QEMU/OVMF (TCG).** The Debian 13.8 + Linux 6.12 LTS + systemd + systemd-boot + ext4 base image builds from the scripts in this repository and boots in QEMU/OVMF. Desktop, real VS Code, Agent Manager/Orchestrator, Model Center, CI execution and physical hardware support are **not implemented or verified yet**. See [M1 report](docs/13-m1-bootable-base.md) for measured evidence, limitations and exact reproduce commands.
+**Status: M1 is PASS on the QEMU/OVMF (TCG) release gate; GitHub Actions CI is green.** The headless Base image (Debian 13.8 + Linux 6.12 LTS + systemd + systemd-boot + ext4) builds from the pinned snapshot and package lock, boots in QEMU/OVMF, and has a release profile with root locked and no test credential. The explicit test profile uses an ephemeral random password only. Desktop, real VS Code, Agent Manager/Orchestrator, Model Center, KVM and physical hardware support are **not implemented or verified yet**. See the [M1 hardening and release gate report](docs/14-m1-hardening-and-release-gate.md) for current evidence, limitations and exact commands, and the [M2 specification](docs/15-m2-implementation-spec.md) (not implemented). The [original M1 prototype report](docs/13-m1-bootable-base.md) is historical.
 
 ## Start here
 - [Agent operating contract](CONTEXT.md)
@@ -24,7 +24,9 @@ It combines a custom desktop, the real upstream VS Code / Code - OSS workbench, 
 - [Compatibility matrix](docs/10-compatibility-matrix.md)
 - [Platform API contracts](docs/11-platform-api-contracts.md)
 - [Security threat model](docs/12-security-threat-model.md)
-- [M1 bootable base report](docs/13-m1-bootable-base.md)
+- [M1 bootable base report (historical)](docs/13-m1-bootable-base.md)
+- [M1 hardening and release gate report](docs/14-m1-hardening-and-release-gate.md)
+- [M2 implementation specification](docs/15-m2-implementation-spec.md)
 - [Architecture decisions](docs/decisions/README.md)
 
 ## Locked foundation

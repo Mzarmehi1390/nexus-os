@@ -16,7 +16,9 @@ Read `../CONTEXT.md` first. It is the highest-priority agent contract. The archi
 11. [Compatibility matrix](10-compatibility-matrix.md) — evidence-backed platform status.
 12. [Platform API contracts](11-platform-api-contracts.md) — APIs provided by Nexus services.
 13. [Threat model](12-security-threat-model.md) — assets, trust boundaries and mitigations.
-14. [M1 bootable base report](13-m1-bootable-base.md) — implemented Base image, build/test commands, QEMU/OVMF evidence, measurements and limitations.
+14. [M1 bootable base report (historical)](13-m1-bootable-base.md) — original prototype image, build/test commands, QEMU/OVMF evidence, measurements and limitations.
+15. [M1 hardening and release gate report](14-m1-hardening-and-release-gate.md) — independent validation, release/test profiles, credential removal, security checks, package lock, reproducibility, CI result and M1 gate status.
+16. [M2 implementation specification](15-m2-implementation-spec.md) — bounded Sway + Nexus Shell specification, dependencies, work packages, acceptance tests and budgets (not implemented).
 
 ## Working documents
 - [VS Code dependency inventory](ide/DEPENDENCY-INVENTORY.md)

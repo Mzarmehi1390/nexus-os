@@ -38,7 +38,8 @@ M1 pins these inputs in `scripts/build-rootfs.sh`, `scripts/build-image.sh` and 
 | systemd | 257.13-1~deb13u1 | Init, udev, networkd, resolved, timesyncd |
 | systemd-boot | 257.13-1~deb13u1 (`systemd-bootx64.efi` sha256 recorded) | UEFI boot manager |
 | Bootloader layout | systemd-boot type #1 entries in a 128 MiB FAT32 ESP, fixed GPT GUIDs | Reproducible disk layout |
-| Package set | `config/base/packages.list` (149 packages installed, full list in manifest) | Minimal Base profile |
+| Package set | `config/base/packages.list` + `config/base/packages.lock` (148 exact package versions; full list in manifest) | Minimal Base profile; lock verified against installed manifest |
+| Archive keyring | `debian-archive-keyring 2025.1` `.deb` sha256 `9ea7778e443144ca490668737a8ab22dd3e748bb99e805e22ec055abeb3c7fac` | Pinned keyring fetched and verified by CI |
 
 Licenses: Debian base packages are covered by their individual Debian copyright files (predominantly GPL/LGPL/BSD/MIT); systemd is LGPL-2.1-or-later; Linux kernel is GPL-2.0-only; systemd-boot is LGPL-2.1-or-later. The full package manifest is published with each image.
 

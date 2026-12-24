@@ -71,6 +71,8 @@ All active guidance that named Smithay as the v1 compositor (project contract, c
 
 ## Evidence required
 
+The bounded M2 implementation specification (dependencies, adapter API, Shell surfaces, work packages, tests and budgets) is `docs/15-m2-implementation-spec.md`.
+
 M2 must record:
 - QEMU/OVMF session boot with software rendering (`WLR_RENDERER=pixman`) and Sway version from the pinned build.
 - Nexus Shell layer-shell panel and at least two app windows: focus, move, resize, close, fullscreen/maximize mapping, scratchpad/minimize mapping, workspace switching and keyboard shortcuts, driven through the compositor adapter.

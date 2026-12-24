@@ -2,7 +2,7 @@
 
 **Project:** Nexus OS  
 **Architecture:** Linux-based lightweight operating system/distribution  
-**Status:** Architecture baseline plus M1 headless Base image prototype verified in QEMU/OVMF (TCG); see `docs/13-m1-bootable-base.md`. Desktop, IDE, agents and release engineering are not implemented yet.
+**Status:** Architecture baseline plus M1 PASS on the QEMU/OVMF (TCG) release gate with green CI; see `docs/14-m1-hardening-and-release-gate.md`. Desktop, IDE, agents and release engineering are not implemented yet; M2 is specified in `docs/15-m2-implementation-spec.md`.
 
 ## Product definition
 Nexus OS is a lightweight graphical OS for software development and AI-agent workflows. v1 includes Nexus Desktop and Settings, the real upstream VS Code / Code - OSS workbench, Agent Manager, Agent Orchestrator and Model Center.

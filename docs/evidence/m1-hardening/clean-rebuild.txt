@@ -1,0 +1,55 @@
+Clean-workspace rebuild and reproducibility notes (2026-12-24)
+
+Environment: unprivileged gVisor sandbox, no root, no KVM. Rootfs built with
+scripts/build-rootfs.sh constrained sandbox path; image built with
+scripts/build-image.sh under fakeroot with cached .deb archives for ownership
+replay.
+
+Runs made during this task:
+
+1. First build with unpinned config/base/packages.list after adding lock support:
+   - scripts/build-rootfs.sh exit 0, 85 s, 148 installed packages.
+   - Removed dosfstools from the guest list (host tool only); all other package
+     versions matched the earlier M1 manifest (149 -> 148 packages).
+   - Generated config/base/packages.lock from dpkg-query (148 exact versions).
+
+2. Clean rebuild using the lock (removed build/rootfs and build/sandbox-tools):
+   - scripts/build-rootfs.sh exit 0, 95 s.
+   - Installed package list equals config/base/packages.lock exactly (148 packages,
+     diff empty).
+
+3. Clean copy rebuild in /tmp/nexus-repro (source copied without build/ or out/):
+   - scripts/build-rootfs.sh exit 0, 86 s, 148 packages, lock matched.
+   - scripts/build-image.sh release exit 0, 20 s.
+   - Package manifest identical to the gate release manifest (148 packages).
+   - Release rootfs checks PASS, package lock check PASS.
+
+4. Initrd/ESP reproducibility:
+   - First clean copy had a different initrd hash because SOURCE_DATE_EPOCH was
+     not passed into the rootfs build.
+   - scripts/build-rootfs.sh now exports SOURCE_DATE_EPOCH (default: last git
+     commit time). A clean rebuild in the workspace then produced the same
+     initrd hash as the /tmp/nexus-repro build:
+       d469f81ab48703a47d4468ec989e5eb249897dfa3dc5f1b773d7071f05faf95e
+   - Kernel hash (same across builds):
+       14159c607ad9762133db41e479dafecde1d6a5fe715a8d65d292a3262e4b6bed
+   - ESP image hash (same across the clean copy and final workspace build):
+       fd56ce5ec65e1e39e20663c78d4822455fe5c3c0f95736f14515b9f03d20cc39
+
+5. Full image hash:
+   - Clean-copy release image fresh hash (before boot):
+       6de4696417ab1ef4a6a7bb4a88c7542e4e003785500faeeac41e71e568ca03f0
+   - Final gate release image fresh hash:
+       c93c39dd37aba42358dd771a90f7d4761992be74aef29017e081f729796e19c2
+   - These differ because ext4 inode ctime/atime come from the build host and
+     cannot be set with touch(1) (touch sets mtime/atime but ctime becomes the
+     build time). File contents, package versions, kernel, initrd and ESP match.
+   - QEMU boot tests also modify the read-write disk image; recorded SHA256SUMS
+     hashes are for fresh builds only.
+
+Blockers/limitations:
+   - The normal root build path (scripts/build-rootfs.sh run_normal) was not run
+     in this sandbox; only the constrained sandbox path and the equivalent
+     unprivileged image build were run. GitHub Actions CI runs the normal root
+     path (status in docs/14).
+   - No KVM or physical hardware is available here.
